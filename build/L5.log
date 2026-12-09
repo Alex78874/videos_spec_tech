@@ -1,0 +1,9 @@
+..\build\L5_gamification.mp4  28.33 s, 1920x1080 at 60 fps, 1.1 MB (rendered in 6.8 s)
+storyboard: ..\build\L5_gamification.storyboard.png, ..\build\L5_gamification.storyboard-2.png, ..\build\L5_gamification.storyboard-3.png, ..\build\L5_gamification.storyboard-4.png, ..\build\L5_gamification.storyboard-5.png, ..\build\L5_gamification.storyboard-6.png, ..\build\L5_gamification.storyboard-7.png, ..\build\L5_gamification.storyboard-8.png
+layout: 6 problems
+  [1] t=5.4s (lot5_gamification.py:38)  c1[1] (Text '+10') and c2[1] (Text '+100'): texts overlap
+  [2] t=5.4s (lot5_gamification.py:38)  c1[1] (Text '+10') and c2[0] (Circle): Circle is drawn over 100% of it
+  [3] t=6.4s (lot5_gamification.py:39)  self.b[1] (Text '30') and c1[1] (Text '+10'): texts overlap
+  [4] t=6.4s (lot5_gamification.py:39)  lv (Text 'niveau 4') and c2[0] (Circle): Circle has its edge through the text
+  [5] t=6.4s (lot5_gamification.py:39)  self.b[1] (Text '30') and c1[0] (Circle): Circle has its edge through the text
+  [6] t=8.9s (lot5_gamification.py:48)  lv2 (Text 'niveau 5') and st (Star): Star has its edge through the text

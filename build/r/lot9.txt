@@ -1,0 +1,6 @@
+file 'C:/Users/garib/OneDrive/Bureau/video_spec/build/r/titre9.mp4'
+file 'C:/Users/garib/OneDrive/Bureau/video_spec/videos/clips/UC-FAQ-01.mp4'
+file 'C:/Users/garib/OneDrive/Bureau/video_spec/videos/clips/UC-FAQ-02.mp4'
+file 'C:/Users/garib/OneDrive/Bureau/video_spec/videos/clips/UC-FAQ-03.mp4'
+file 'C:/Users/garib/OneDrive/Bureau/video_spec/videos/clips/UC-FAQ-04.mp4'
+file 'C:/Users/garib/OneDrive/Bureau/video_spec/videos/clips/UC-FAQ-05.mp4'

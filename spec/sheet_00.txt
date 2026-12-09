@@ -1,0 +1,28 @@
+Sommaire
+A1=Clean My Calanques — Lots fonctionnels
+A2=Lot fonctionnel › fonctionnalité › cas d'utilisation, d'après le board Figma « Lots fonctionnels et fonctionnalités ». Un onglet par lot ; chaque cas d'utilisation suit la structure du cours (fiche + scénario nominal).
+A3=Version actuelle : v1.2 du 26/11/2026 (voir l'onglet « Version »)
+A4=N° | B4=Lot fonctionnel | C4=Périmètre couvert | D4=Fonctionnalités | E4=Cas d'utilisation | F4=Validation MOA | G4=Validation MOE | H4=Relecture Recette
+A5=L1 | B5=Gestion des comptes users | C5=Onboarding et cadre légal · Authentification, rôles et permissions | D5=7 | E5=17 | F5=Valide | G5=Valide | H5=Guillaume
+A6=L2 | B6=Gestion des brigades | C6=Brigades et gestion | D6=3 | E6=10 | F6=Valide | G6=Valide | H6=Marco
+A7=L3 | B7=Ramassages | C7=Ramassage et leur gestion (participation) · Bilan et données terrain · Suggestion des thématiques de ramassages | D7=3 | E7=14 | F7=Valide | G7=Valide | H7=Fares
+A8=L4 | B8=Messagerie | C8=Système de messagerie | D8=0 | E8=12 | F8=Valide | G8=Valide | H8=Lucas. V
+A9=L5 | B9=Gamification | C9=Gamification | D9=4 | E9=9 | F9=Valide | G9=Valide | H9=Julian
+A10=L6 | B10=Commerçants | C10=Partenariat commerçants · Gestion de la fiche commerçant | D10=4 | E10=12 | F10=Valide | G10=Valide | H10=Chantal
+A11=L7 | B11=Carte interactive | C11=Carte interactive | D11=4 | E11=8 | F11=Valide | G11=Valide | H11=Maxime
+A12=L8 | B12=Back-office | C12=Pilotage et reporting · Saisie des bilans d'event publique par l'asso · Suivi du matériel · Gestion de la FAQ et des tickets | D12=6 | E12=59 | F12=Valide | G12=Valide
+A13=L9 | B13=FAQ | C13=FAQ dans l'application mobile · Questions à l'association (tickets) | D13=3 | E13=5 | F13=Valide | G13=Valide
+B14=Total | D14=34 | E14=146
+A16=Légende | H16=Legendes:
+A17=UC-GAM-01 / UC-GAM-01-3 | C17=Cas d'utilisation n°1 du lot Gamification ; 3ᵉ étape de son scénario nominal. Le N° d'étape se remplit tout seul dès qu'une étape est saisie. | H17=En cours | I17=Valide | J17=Correction
+A18=À compléter (gris) | C18=Champ à renseigner. Pour ajouter un cas d'utilisation à une fonctionnalité, copier un bloc (fiche + scénario) juste sous sa bande verte, ou depuis l'onglet « Modèle », puis changer l'ID.
+A19=(à découper) | C19=Fonctionnalité sans cas d'usage dans le Figma : un seul bloc provisoire sous sa bande verte, à découper en autant de cas d'utilisation que nécessaire.
+A20=CRUD / Acteur | C20=Create, Read, Update, Delete. L'acteur vient des crochets du Figma ([Admin], [Ref], [Com], [All]) ; sinon « À compléter ».
+A22=Point ouvert
+A23=« + Paramètres in-app ? » | C23=Note isolée au centre du board, rattachée à aucun lot : à affecter (probablement L1 Gestion des comptes users).
+A25=Ce que l'hydratation a produit
+B26=Compté sur les onglets de ce classeur, et non recopié du sommaire ci-dessus.
+A27=Lots | B27=9
+A28=Cas d'utilisation | B28=146
+A29=Étapes | B29=647
+A30=Lignes d'opération | B30=304 — 179 opérations distinctes du contrat

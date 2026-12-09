@@ -1,0 +1,4 @@
+build\UC-RAM_14.mp4  27.10 s, 1920x1080 at 60 fps, 1.0 MB (rendered in 6.6 s)
+storyboard: build\UC-RAM_14.storyboard.png, build\UC-RAM_14.storyboard-2.png, build\UC-RAM_14.storyboard-3.png, build\UC-RAM_14.storyboard-4.png, build\UC-RAM_14.storyboard-5.png, build\UC-RAM_14.storyboard-6.png, build\UC-RAM_14.storyboard-7.png
+layout: 1 problem
+  [1] t=7.55s (uc_ram_14.py:30)  b[1] (Text 'Envoyer') and d (Circle): Circle has its edge through the text

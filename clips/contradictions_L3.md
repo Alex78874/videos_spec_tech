@@ -1,0 +1,11 @@
+- **UC-RAM-07** : le tableau d'API donne les droits de référent·e éphémère via `users_brigades_lead_brigade`, qui lie une personne à toute la brigade ; RG-RAM-27 les limite à ce seul ramassage. Le clip suit la RG et ne montre pas cette table.
+- **UC-RAM-09** : RG-RAM-34 ouvre l'inscription aux non-membres ; l'API répond 403 à un·e non-membre. Le clip suit la RG.
+- **UC-RAM-09, UC-RAM-10** : RG-RAM-37 dit que le matériel ne bloque jamais ; l'API renvoie 409 « équipement bloquant épuisé ». Le clip suit la RG.
+- **UC-RAM-11** : RG-RAM-13 rend le matériel prévu modifiable jusqu'au bilan ; l'API refuse (409) dès que le ramassage est terminé, ou sous la quantité « déjà réservée ». Le clip ne montre pas ces refus.
+- **UC-RAM-11** : RG-RAM-13 s'oppose aussi à l'exception de UC-RAM-03, « ramassage déjà commencé : modification impossible ». Le clip UC-RAM-03 ne montre le refus que pour la date.
+- **UC-RAM-12** : RG-RAM-47 permet d'ajouter un·e membre de l'application non inscrit·e ; l'API refuse (409) une personne hors de la brigade, et la recherche `GET /users` est réservée au back-office. Le clip ne montre pas cet ajout.
+- **UC-RAM-13** : le tableau d'API range le signalement dans `users_cleanups_register` ; le MLD a une table dédiée, `users_cleanups_report_absence`. Le clip montre la table dédiée.
+- **UC-RAM-14** : l'étape fonctionnelle met le bilan envoyé au statut « Soumis » ; l'API et le lot 8 (UC-BKO-34) disent « À vérifier ». RG-RAM-58 ne tranche pas ; le clip montre « à vérifier », comme le lot 8.
+- **UC-RAM-15** : RG-RAM-59 ne demande aucune inscription préalable ; le tableau d'API appelle `POST /cleanups/{id}/registration`, qui refuse les grands événements (409). Le clip suit la RG.
+- **UC-RAM-02, UC-RAM-15** : RG-RAM-11 et RG-RAM-59 rendent les grands événements visibles sans compte ; `GET /cleanups` exige un compte. Le clip UC-RAM-02 suit la RG.
+- **UC-RAM-15** : RG-RAM-60 prévoit un QR code et un code court ; le MLD n'a qu'une colonne (`qr_code_token`). Le clip montre les deux.

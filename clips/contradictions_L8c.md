@@ -1,0 +1,9 @@
+- **UC-BKO-45** : le scénario nomme les statuts d'une FAQ « Publié » / « Dépublié », le tableau API dit « Masquée ». Le clip montre « dépublié ».
+- **UC-BKO-50** : dans le scénario, le ou la commerçant·e valide et le débit a lieu à ce moment ; l'opération citée (`POST /shops/{id}/redemption`) est lancée par le ou la bénévole, crée une commande en attente et « ne débite rien ». L'opération de validation après scan manque dans le tableau API. Le clip suit le scénario.
+- **UC-BKO-50 / UC-BKO-52** : l'archive est dite « en ajout seul, jamais modifiée » et une annulation « crée un nouvel état tracé », mais UC-BKO-52 passe la transaction existante au statut « Annulée ». UC-BKO-52 montre le changement de statut.
+- **UC-BKO-54** : l'exception A2 garde la demande « À envoyer », statut absent des étapes (« Demandée » puis « Envoyée »). Le clip montre « à envoyer » en cas d'échec.
+- **UC-BKO-64** : l'étape 1 rend bloquants les coûts non justifiés ; l'exception A2 et l'API préparent le reçu en excluant les lots concernés. Le clip montre des coûts justifiés, sans trancher.
+- **UC-BKO-64** : l'étape 1 exige une convention-cadre active, sans objet pour une note demandée par un commerce (UC-COM-10). Le clip montre un don de lots.
+- **UC-BKO-64** : le reçu passe « À signer » deux fois, au pré-remplissage (étape 3) et à la soumission (étape 5). Le clip le montre une fois, à la soumission.
+- **UC-BKO-70, 73, 74, 75, 76** : aucune opération API ne lit, traite, publie ou classe un ticket. Les clips affichent « opération à définir ».
+- **UC-BKO-70, 73, 74, 76** : le #numéro de ticket exigé à l'écran et dans les mails n'a pas de colonne dans `support_tickets`, pas plus que la date de réponse. Les clips ne montrent pas de numéro.

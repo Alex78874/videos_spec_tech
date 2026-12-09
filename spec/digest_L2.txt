@@ -1,0 +1,68 @@
+
+### Fonctionnalité : Affecter un utilisateur à une brigade
+
+== UC-BRI-01 Rejoindre une brigade
+  step UC-BRI-01-4 [users_brigades_join ; brigades] POST /brigades/{id}/membership ; joinBrigade
+POST: Le bénévole est membre de la brigade : il voit ses sorties, accède à son chat (L4) et reçoit ses notifications push (nouvelles sorties, annonces). ; Le nombre de membres est mis à jour et l'arrivée figure dans le résumé quotidien du·de la référent·e.
+  step  [Opération] Réponse
+  OP POST /brigades/{id}/membership | joinBrigade | Bearer ; Tout compte authentifié | BrigadeJoin ; occurredAt | 201 BrigadeMember ; user ; isLeader ; chartersAccepted ; joinedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 brigade qui n'est pas Active — En création, En cours de fermeture ou Fermée ; 409 déjà membre | Adhésion immédiate, sans validation du·de la référent·e ; Accès au chat de la brigade ouvert ; L'arrivée entre dans le résumé quotidien du·de la référent·e, SANS notification push, en indiquant si les chartes sont validées | Non, réseau requis | Pas de limite : on rejoint autant de brigades qu'on veut ; occurredAt et clé d'idempotence hors réseau
+
+== UC-BRI-02 Quitter une brigade
+  step UC-BRI-02-3 [users_brigades_join] POST /brigades/{id}/departure ; leaveBrigade
+POST: Le bénévole n'est plus membre de la brigade ; la raison du départ est enregistrée. ; Il n'a plus accès au chat et ses inscriptions aux sorties à venir de la brigade sont annulées (L3).
+  step  [Opération] Réponse
+  OP POST /brigades/{id}/departure | leaveBrigade | Bearer ; Membre de la brigade | BrigadeDeparture ; reason ; comment ; occurredAt | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 référent·e non encore remplacé·e : sa demande part aux admins en alerte « Référent·e à remplacer », avec la raison ; 404 pas membre de cette brigade | Adhésion retirée, accès au chat retiré, désinscription des sorties à venir de cette brigade ; Participations passées conservées | Non, réseau requis | Raison obligatoire, choisie dans une liste ; occurredAt et clé d'idempotence hors réseau
+
+== UC-BRI-03 Ajouter ou retirer un membre (back-office)
+  step UC-BRI-03-3 [users_brigades_join ; audit_logs] POST /brigades/{id}/members ; addBrigadeMember
+POST: L'adhésion est créée (ou retirée) et inscrite dans l'historique de la brigade (admin, date) ; le bénévole a reçu une notification push. ; Le nombre de membres de la brigade est mis à jour.
+  step  [Opération] Réponse
+  OP POST /brigades/{id}/members | addBrigadeMember | Bearer ; Back-office | BrigadeMemberAddition ; userId | 201 BrigadeMember ; user ; isLeader ; chartersAccepted ; joinedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 référent·e : rejoindre est une démarche que la personne fait elle-même ; 409 déjà membre ; 404 compte inconnu ou supprimé | Rattachement inscrit à l'historique de la brigade (auteur, date) ; Notification push « Tu as été ajouté·e à la brigade X » | Non, réseau requis | Contrairement à joinBrigade, qui n'alerte personne
+
+### Fonctionnalité : Gérer les brigades
+
+== UC-BRI-04 Créer une brigade
+  step UC-BRI-04-6 [brigades ; districts ; conversations] POST /brigades ; createBrigade
+POST: La brigade est enregistrée au statut En création, avec un identifiant unique, et son chat est créé (L4). ; La création est inscrite dans l'historique de la brigade (auteur, date). ; Elle pourra être ouverte (UC-BRI-05) une fois un·e référent·e nommé·e (L8, UC-BKO-11).
+  step  [Opération] Réponse
+  OP POST /brigades | createBrigade | Bearer ; Back-office — 403 pour un compte de l'application | BrigadeCreation ; type ; name ; districtId ; foundedOn ; description ; photoUrl | 201 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 403 compte de l'application ; 409 quartier qui a déjà une brigade verte non fermée | Brigade créée au statut En création, visible du back-office seulement ; Son chat est créé avec elle ; Création inscrite à l'historique de la brigade (auteur, date) | Non, réseau requis | Le statut n'est pas dans le corps : passer à Active exige activateBrigade, et donc son contrôle « au moins un·e référent·e »
+
+== UC-BRI-05 Modifier une brigade
+  step UC-BRI-05-4 [brigades ; brigade_status_history ; users_brigades_lead_brigade] PATCH /brigades/{id} ; updateBrigade ;  ; POST /brigades/{id}/activation ; activateBrigade ;  ; POST /brigades
+POST: La brigade est à jour et la modification est historisée. ; En cas de changement de statut, les membres reçoivent une notification push.
+  step  [Opération] Réponse
+  OP PATCH /brigades/{id} | updateBrigade | Bearer ; Admin : nom, quartier, date, description, photo — référent·e : description et photo de ses brigades | BrigadeUpdate ; name ; districtId ; foundedOn ; description ; photoUrl | 200 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 référent·e qui envoie un autre champ ; 409 nouveau quartier déjà pris par une brigade verte ; 400 PATCH vide | Modifications publiées tout de suite, sans validation ; Historisées : champ, ancienne et nouvelle valeur, auteur, date ; Changer le quartier d'une brigade verte ne modifie pas ses membres | Non, réseau requis | Ni le type ni le statut ne se modifient ici : chaque transition est une action nommée ; Modifiable sans réseau, avec clé d'idempotence
+  OP POST /brigades/{id}/activation | activateBrigade | Bearer ; Back-office | — | 200 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 brigade sans référent·e : « Nommez d'abord un·e référent·e » ; 409 brigade Fermée, qui se rouvre par reopenBrigade | Statut → Active ; Notification push aux membres : « La brigade X est ouverte », ou « La fermeture de la brigade X est annulée » | Non, réseau requis | Idempotente : une brigade déjà Active renvoie 200 sans rien notifier ; Perdre ensuite son dernier·ère référent·e ne la referme pas
+  OP POST /brigades/{id}/reopening | reopenBrigade | Bearer ; Back-office | — | 200 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 brigade qui n'est pas Fermée | Statut → En création, la brigade redevient invisible de l'application ; LES ANCIENS MEMBRES NE SONT PAS RÉAFFECTÉS : ils devront rejoindre eux-mêmes | Non, réseau requis | Il reste à nommer un·e référent·e puis à l'ouvrir avec activateBrigade
+
+== UC-BRI-06 Supprimer une brigade
+  step UC-BRI-06-4 [brigades ; cleanups ; conversations ; users_brigades_join ; audit_logs] POST /brigades/{id}/deletion ; deleteBrigade
+POST: La brigade n'existe plus dans l'app ni dans le back-office. ; Les sorties à venir sont annulées, le chat est supprimé, les membres sont détachés et reçoivent une notification push. ; L'historique des sorties reste dans les chiffres ; la suppression est inscrite dans le journal du back-office.
+  step  [Opération] Réponse
+  OP POST /brigades/{id}/deletion | deleteBrigade | Bearer ; Back-office | BrigadeDeletion ; reason ; comment ; nameConfirmation ; cancelUpcomingCleanups | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 400 nameConfirmation qui ne reprend pas exactement le nom : rien n'est supprimé ; 400 cancelUpcomingCleanups à false : la suppression est abandonnée ; 403 compte de l'application | deleted_at posé — rien ne quitte la base (ADR 0013) ; Sorties publiées à venir annulées et inscrit·es prévenu·es ; Brigade et chat disparus, membres détachés et prévenus par push ; Sorties, bilans et kilos passés conservés sous le libellé « Brigade supprimée » ; Suppression inscrite au journal du back-office : nom, auteur, date, raison | Non, réseau requis | La double confirmation est contrôlée côté serveur, pas seulement dans l'écran
+
+== UC-BRI-07 Modifier les informations de sa brigade
+  step UC-BRI-07-4 [brigades] PATCH /brigades/{id} ; updateBrigade
+POST: La fiche de la brigade est à jour pour tous les membres. ; La modification est historisée (auteur, date).
+  step  [Opération] Réponse
+  OP PATCH /brigades/{id} | updateBrigade | Bearer ; Admin : nom, quartier, date, description, photo — référent·e : description et photo de ses brigades | BrigadeUpdate ; name ; districtId ; foundedOn ; description ; photoUrl | 200 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 référent·e qui envoie un autre champ ; 409 nouveau quartier déjà pris par une brigade verte ; 400 PATCH vide | Modifications publiées tout de suite, sans validation ; Historisées : champ, ancienne et nouvelle valeur, auteur, date ; Changer le quartier d'une brigade verte ne modifie pas ses membres | Non, réseau requis | Ni le type ni le statut ne se modifient ici : chaque transition est une action nommée ; Modifiable sans réseau, avec clé d'idempotence
+
+== UC-BRI-08 Consulter une brigade
+POST: Aucune donnée modifiée (lecture seule).
+  step  [Opération] Réponse
+
+== UC-BRI-09 Fermer une brigade
+  step UC-BRI-09-2 [brigades ; brigade_status_history] POST /brigades/{id}/closing-notice ; announceBrigadeClosing
+  step UC-BRI-09-5 [brigades ; cleanups ; brigade_status_history] POST /brigades/{id}/closure ; closeBrigade
+POST: La brigade est Fermée ; date, motif et auteur sont inscrits dans l'historique de la brigade. ; Elle disparaît de l'app et de la carte et reste consultable dans le back-office (filtre « Fermées »). ; Ses données passées restent dans le reporting (L8) et le compteur.
+  step  [Opération] Réponse
+  OP POST /brigades/{id}/closing-notice | announceBrigadeClosing | Bearer ; Back-office | BrigadeClosingNotice ; reason ; plannedClosingDate | 200 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 brigade qui n'est pas Active | Statut → En cours de fermeture ; La brigade n'accepte plus de nouveaux membres ; Notification push « La brigade X va fermer » ; Membres, chat et sorties conservés | Non, réseau requis | La date prévue ne déclenche rien : aucune brigade ne se ferme toute seule, c'est closeBrigade qui ferme
+  OP POST /brigades/{id}/closure | closeBrigade | Bearer ; Back-office | BrigadeClosure ; cancelUpcomingCleanups | 200 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 brigade qui n'est pas En cours de fermeture ; 400 cancelUpcomingCleanups à false : la brigade reste En cours de fermeture | Statut → Fermée ; Sorties publiées à venir annulées et inscrit·es prévenu·es par push ; Toutes les adhésions retirées ; Chat en lecture seule ; Push « La brigade X est fermée » à chaque membre, avec un lien vers la liste des brigades | Non, réseau requis | Sorties, bilans et kilos passés conservés dans le reporting et le compteur ; La brigade reste consultable au back-office, filtre « Fermées »
+
+### Fonctionnalité : Suivi des brigades
+
+== UC-BRI-10 Suivre l'activité des brigades
+  step UC-BRI-10-4 [data_export_requests ; audit_logs] POST /brigade-monitoring/exports ; requestBrigadeMonitoringExport ;  ; GET /brigade-monitoring/exports/{id} ; 
+POST: Aucune donnée modifiée ; les exports sont inscrits dans le journal du back-office.
+  step  [Opération] Réponse
+  OP POST /brigade-monitoring/exports | requestBrigadeMonitoringExport | Bearer ; Back-office | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 403 compte de l'application | Export CSV de la vue affichée demandé ; INSCRIT AU JOURNAL DU BACK-OFFICE (auteur, date, contenu) : c'est la seule opération du lot qui fasse sortir des adresses e-mail ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Non, réseau requis | Données limitées au strict nécessaire : prénom, nom, adresse e-mail et date d'arrivée ; Les filtres repris sont ceux de listBrigadeMonitoring

@@ -1,0 +1,11 @@
+- **UC-BKO-26** : les règles permettent de modifier un badge (nom, illustration) et de l'attribuer à la main (A2), mais aucune opération ne fait l'un ni l'autre. La catégorie et la condition du formulaire n'ont pas de colonne dédiée dans `badges`. Le clip montre la création et le renommage, pas l'attribution.
+- **UC-BKO-27** : les règles disent qu'une nouvelle version ne bloque pas l'accès, charte de bonne conduite comprise ; le contrat dit que celle-ci bloque la messagerie. Le clip montre « Plus tard » pour la charte générale.
+- **UC-BKO-31** : rien ne dit si le nouvel e-mail vaut dès l'enregistrement ou seulement après confirmation, et `PATCH /users/{id}` ne mentionne aucune confirmation. Le clip suit les étapes : enregistrement, puis mail.
+- **UC-BKO-33** : l'export CSV ou PDF n'a pas d'opération dans le cas. Le clip le montre.
+- **UC-BKO-34, 35, 36, 68, 69** : l'administrateur·ice ouvre le bilan par `GET /cleanups/{id}/report`, dont l'accès est donné comme « Membre de la brigade ». Les clips suivent les étapes.
+- **UC-BKO-36, UC-BKO-37** : l'admin saisit ou corrige le nombre de participant·es, mais `reports` n'a pas cette colonne et le contrat (`PUT /cleanups/{id}/report`) dit ce nombre calculé par le serveur. Les clips montrent seulement les kilos.
+- **UC-BKO-38** : les retards sont dits visibles dans « Bilans à vérifier », or UC-BKO-34 n'y liste que les bilans au statut « À vérifier » ; une sortie sans bilan n'en a pas. Le clip montre une liste « Bilans en retard ».
+- **UC-BKO-42, UC-BKO-43, UC-BKO-44** : le sujet et le #numéro sont demandés, mais `faq_questions` n'a ni l'un ni l'autre.
+- **UC-BKO-43** : publication immédiate sans brouillon selon les règles ; le contrat crée un brouillon invisible. Le clip publie tout de suite.
+- **UC-BKO-44** : une FAQ publiée ne se modifie pas selon les règles ; le contrat l'autorise, avec effet immédiat. Le clip montre le refus.
+- **UC-BKO-68, UC-BKO-69** : ni règles métier, ni exceptions, ni postconditions dans la spec. Les clips suivent les étapes.

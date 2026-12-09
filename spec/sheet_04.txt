@@ -1,0 +1,1338 @@
+L2 brigades
+A1=L2 — Gestion des brigades
+A2=Périmètre couvert : Brigades et gestion | H2=← Retour au sommaire
+A3=Fares
+A4=Lot fonctionnel : Gestion des brigades
+A6=Fonctionnalité : Affecter un utilisateur à une brigade
+A7=ID unique | B7=UC-BRI-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=Rejoindre une brigade | D8=UC-BRI-01-1 | E8=Le bénévole ouvre le choix de brigade | F8=Compte actif | G8=Le système affiche toutes les brigades, en liste et sur la carte | H8=Brigades En création, Fermées ou supprimées non affichées | I8=brigades
+districts | J8=items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | K8=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L8=jeton requis
+filtres : search, districtId, type, status | M8=GET /brigades
+listBrigades
+A9=Acteur concerné | B9=Bénévole | D9=UC-BRI-01-2 | E9=Le bénévole cherche ou filtre | F9=Liste affichée | G9=Le système filtre par nom, par quartier ou par type (verte, bleue) | I9=— | J9=— | K9=— | L9=— | M9=— (côté client) : le filtre rappelle listBrigades avec ses paramètres
+A10=Préconditions | B10=Compte actif (L1).
+Au moins une brigade est Active. | D10=UC-BRI-01-3 | E10=Le bénévole sélectionne une brigade | F10=Liste ou carte affichée | G10=Le système affiche la fiche : type, nom, quartier, statut, référent·es, nombre de membres, prochaines sorties | H10=Déjà membre : bouton « Quitter » ; En cours de fermeture : pas de bouton « Rejoindre » | I10=brigades
+districts
+users_brigades_lead_brigade | J10=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K10=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L10=jeton requis | M10=GET /brigades/{id}
+getBrigade
+A11=Déclencheur | B11=Action « Rejoindre une brigade » de l'accueil (L1, UC-CPT-03), liste « Brigades », ou bouton « Rejoindre » sur la fiche d'une brigade (UC-BRI-08). | D11=UC-BRI-01-4 | E11=Le bénévole appuie sur « Rejoindre » | F11=Fiche affichée, brigade Active | G11=Le système enregistre l'adhésion | H11=Pas de réseau : adhésion mise en attente et envoyée au retour du réseau (RG-BRI-06) | I11=users_brigades_join
+brigades | J11=occurredAt
+user
+isLeader
+chartersAccepted
+joinedAt | K11=occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (UserProfile)
+users_brigades_lead_brigade — être référent·e est une LIGNE, pas une colonne (ADR 0009)
+— chartersAccepted → calculé : la personne a accepté la version en vigueur
+joined_at TIMESTAMPTZ | L11=occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M11=POST /brigades/{id}/membership
+joinBrigade
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre | D12=UC-BRI-01-5 | E12=Le système souhaite la bienvenue | F12=Adhésion enregistrée | G12=Le système affiche « Bienvenue dans la brigade X » et ouvre l'accès au chat de la brigade (L4) | H12=RG-BRI-07 | I12=— | J12=— | K12=— | L12=— | M12=— (côté client)
+A13=Règles métier | B13=- Toutes les brigades se valent : il n'y a ni brigade principale ni brigade secondaire (RG-BRI-01).
+- Pas de limite : un membre rejoint autant de brigades qu'il le souhaite (RG-BRI-02).
+- Rejoindre est libre et immédiat, sans validation du·de la référent·e. Ni la validation des chartes ni une adhésion payante ne sont demandées (RG-BRI-03).
+- Le·la référent·e voit, pour chaque membre de sa brigade, s'il·elle a validé les chartes ou non (L1). Il·elle n'est pas prévenu·e à chaque arrivée : il·elle reçoit un résumé quotidien des nouveaux membres, dans le centre de notifications de l'app, sans notification push (RG-BRI-04).
+- Seules les brigades Active peuvent être rejointes (RG-BRI-05).
+- Mode hors ligne : sans réseau, l'action est enregistrée sur le téléphone et envoyée automatiquement au retour du réseau (RG-BRI-06).
+- Être membre d'une brigade donne accès à son chat dans l'app (L4) ; quitter la brigade retire cet accès (RG-BRI-07). | D13=UC-BRI-01-6 | E13=Le système ajoute l'arrivée au résumé du·de la référent·e | F13=Adhésion enregistrée | G13=Le système regroupe les arrivées du jour dans un résumé envoyé une fois par jour au·à la référent·e, dans le centre de notifications de l'app (sans push), en indiquant pour chaque membre s'il·elle a validé les chartes | H13=RG-BRI-04 | I13=— | J13=— | K13=— | L13=— | M13=— (côté serveur) : résumé quotidien au·à la référent·e, sans push (RG-BRI-04)
+A14=Exceptions / cas alternatifs | B14=- Déjà membre de la brigade : bouton « Quitter » à la place de « Rejoindre ».
+- Brigade En cours de fermeture : visible, sans bouton « Rejoindre ».
+- Pas encore de brigade : l'accueil propose « Rejoindre une brigade » (L1, UC-CPT-03).
+- Pas de réseau : adhésion « En attente de réseau » sur le téléphone, envoyée au retour du réseau (RG-BRI-06).
+A15=Postconditions | B15=Le bénévole est membre de la brigade : il voit ses sorties, accède à son chat (L4) et reçoit ses notifications push (nouvelles sorties, annonces).
+Le nombre de membres est mis à jour et l'arrivée figure dans le résumé quotidien du·de la référent·e.
+I17=Opérations API — UC-BRI-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=GET /brigades | J19=listBrigades | K19=Bearer
+Tout compte authentifié | L19=— | M19=200 BrigadeList
+items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | N19=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O19=403 filtre status demandé par un compte de l'application : les brigades En création sont réservées au back-office | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=Visibles dans l'application : Active et En cours de fermeture
+Hors réseau, le client affiche la dernière version enregistrée : cette opération a à être cachée, pas à répondre
+I20=GET /brigades/{id} | J20=getBrigade | K20=Bearer
+Tout compte authentifié | L20=— | M20=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N20=401 UNAUTHORIZED
+404 NOT_FOUND | O20=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P20=— lecture seule | Q20=Lecture : dernière version connue affichée hors réseau | R20=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés
+I21=POST /brigades/{id}/membership | J21=joinBrigade | K21=Bearer
+Tout compte authentifié | L21=BrigadeJoin
+occurredAt | M21=201 BrigadeMember
+user
+isLeader
+chartersAccepted
+joinedAt | N21=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O21=409 brigade qui n'est pas Active — En création, En cours de fermeture ou Fermée
+409 déjà membre | P21=Adhésion immédiate, sans validation du·de la référent·e
+Accès au chat de la brigade ouvert
+L'arrivée entre dans le résumé quotidien du·de la référent·e, SANS notification push, en indiquant si les chartes sont validées | Q21=Non, réseau requis | R21=Pas de limite : on rejoint autant de brigades qu'on veut
+occurredAt et clé d'idempotence hors réseau
+A23=ID unique | B23=UC-BRI-02 | D23=N° | E23=Étape | F23=Contexte | G23=Comportement du système | H23=Règles / Exceptions | I23=Table cible | J23=Donnée | K23=Type | L23=Validation | M23=Opération
+A24=Nom | B24=Quitter une brigade | D24=UC-BRI-02-1 | E24=Le bénévole ouvre « Mes brigades » | F24=Membre d'au moins une brigade | G24=Le système liste ses brigades avec le bouton « Quitter » | I24=brigades
+users_brigades_join | J24=items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | K24=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L24=jeton requis
+filtres : search, districtId, type, status | M24=GET /brigades
+listBrigades
+A25=Acteur concerné | B25=Bénévole (membre de la brigade) | D25=UC-BRI-02-2 | E25=Le bénévole appuie sur « Quitter » | F25=Liste affichée | G25=Le système demande la raison du départ (liste + « Autre ») et une confirmation | H25=Raison obligatoire (RG-BRI-08) | I25=— | J25=— | K25=— | L25=— | M25=— (côté client) : la raison est choisie dans une liste
+A26=Préconditions | B26=Le bénévole est connecté et membre de la brigade. | D26=UC-BRI-02-3 | E26=Le bénévole choisit la raison et confirme | F26=Raison demandée | G26=Le système vérifie si le bénévole est référent·e de cette brigade | H26=Référent·e : départ bloqué, admins alertés dans le back-office avec la raison (RG-BRI-09) | I26=users_brigades_join | J26=reason
+comment
+occurredAt | K26=leave_reason VARCHAR(50)
+leave_comment VARCHAR(255)
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006) | L26=reason : obligatoire, valeurs : moved, no_time, joined_another, other
+comment : ≤ 255 car.
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M26=POST /brigades/{id}/departure
+leaveBrigade
+A27=Déclencheur | B27=Bouton « Quitter » dans « Mes brigades ». | D27=UC-BRI-02-4 | E27=Le système retire l'adhésion | F27=Pas référent·e de la brigade | G27=Le système retire l'adhésion et enregistre la raison du départ | H27=Pas de réseau : départ envoyé au retour du réseau (RG-BRI-06) | I27=— | J27=— | K27=— | L27=— | M27=— (côté serveur, dans leaveBrigade) : la raison est enregistrée, les participations passées restent
+A28=Scénario nominal | B28=→ Voir le scénario nominal ci-contre | D28=UC-BRI-02-5 | E28=Le système met à jour les accès | F28=Adhésion retirée | G28=Le système retire l'accès au chat (L4), annule les inscriptions aux sorties à venir de la brigade (L3) et confirme « Tu as quitté la brigade X » | H28=RG-BRI-10 | I28=— | J28=— | K28=— | L28=— | M28=— (côté serveur) : accès au chat retiré (L4), désinscription des sorties à venir (L3)
+A29=Règles métier | B29=- Quitter une brigade est libre, avec une raison obligatoire choisie dans une liste (déménagement, manque de temps, rejoint une autre brigade, autre) (RG-BRI-08).
+- Un·e référent·e ne peut pas quitter une brigade qu'il·elle anime tant qu'il·elle n'a pas été remplacé·e (L8, UC-BKO-11) ; sa demande de départ est envoyée aux admins, sous forme d'alerte dans le back-office (RG-BRI-09).
+- Quitter retire l'accès au chat de la brigade (L4) et désinscrit des sorties à venir de cette brigade (L3) ; les participations passées sont conservées (RG-BRI-10).
+- Sans réseau, le départ est envoyé au retour du réseau (RG-BRI-06).
+A30=Exceptions / cas alternatifs | B30=- Bénévole référent·e de la brigade : départ bloqué, message « Tu dois d'abord être remplacé·e comme référent·e » ; les admins reçoivent dans le back-office l'alerte « Référent·e à remplacer » avec la raison (RG-BRI-09).
+- Dernière brigade quittée : l'accueil propose « Rejoindre une brigade » (L1, UC-CPT-03).
+- Pas de réseau : départ mis en attente et envoyé au retour du réseau (RG-BRI-06).
+A31=Postconditions | B31=Le bénévole n'est plus membre de la brigade ; la raison du départ est enregistrée.
+Il n'a plus accès au chat et ses inscriptions aux sorties à venir de la brigade sont annulées (L3).
+I33=Opérations API — UC-BRI-02
+I34=Opération | J34=operationId | K34=Accès | L34=Requête | M34=Réponse | N34=Erreurs | O34=Exceptions | P34=Conséquences | Q34=Hors ligne | R34=Informations techniques
+I35=GET /brigades | J35=listBrigades | K35=Bearer
+Tout compte authentifié | L35=— | M35=200 BrigadeList
+items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | N35=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O35=403 filtre status demandé par un compte de l'application : les brigades En création sont réservées au back-office | P35=— lecture seule | Q35=Lecture : dernière version connue affichée hors réseau | R35=Visibles dans l'application : Active et En cours de fermeture
+Hors réseau, le client affiche la dernière version enregistrée : cette opération a à être cachée, pas à répondre
+I36=POST /brigades/{id}/departure | J36=leaveBrigade | K36=Bearer
+Membre de la brigade | L36=BrigadeDeparture
+reason
+comment
+occurredAt | M36=204
+ | N36=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O36=409 référent·e non encore remplacé·e : sa demande part aux admins en alerte « Référent·e à remplacer », avec la raison
+404 pas membre de cette brigade | P36=Adhésion retirée, accès au chat retiré, désinscription des sorties à venir de cette brigade
+Participations passées conservées | Q36=Non, réseau requis | R36=Raison obligatoire, choisie dans une liste
+occurredAt et clé d'idempotence hors réseau
+A38=ID unique | B38=UC-BRI-03 | D38=N° | E38=Étape | F38=Contexte | G38=Comportement du système | H38=Règles / Exceptions | I38=Table cible | J38=Donnée | K38=Type | L38=Validation | M38=Opération
+A39=Nom | B39=Ajouter ou retirer un membre (back-office) | D39=UC-BRI-03-1 | E39=L'admin ouvre la fiche d'une brigade, onglet « Membres » | F39=Connecté au back-office | G39=Le système liste les membres (nom, référent·e ou non, chartes validées ou non, date d'arrivée) et le bouton « Ajouter un membre » | I39=users_brigades_join
+users | J39=items[].user
+items[].isLeader
+items[].chartersAccepted
+items[].joinedAt
+total
+page
+limit | K39=— user : objet imbriqué (UserProfile)
+users_brigades_lead_brigade — être référent·e est une LIGNE, pas une colonne (ADR 0009)
+— chartersAccepted → calculé : la personne a accepté la version en vigueur
+joined_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L39=jeton requis
+filtres : search, page, limit | M39=GET /brigades/{id}/members
+listBrigadeMembers
+A40=Acteur concerné | B40=Admin | D40=UC-BRI-03-2 | E40=L'admin clique « Ajouter un membre » et cherche un utilisateur | F40=Onglet Membres affiché | G40=Le système cherche par nom, prénom ou e-mail parmi les comptes actifs | H40=Aucun résultat : « Aucun compte trouvé » | I40=users | J40=items[].id
+items[].email
+items[].firstName
+items[].lastName
+items[].photoUrl
+items[].role
+items[].status
+items[].districtId
+items[].onboardingSeenAt
+items[].createdAt
+total
+page
+limit | K40=id_users UUID
+email VARCHAR(255)
+first_name VARCHAR(100)
+last_name VARCHAR(100)
+photo_url VARCHAR(255)
+id_roles UUID
+status VARCHAR(20)
+id_districts UUID (nullable)
+onboarding_seen_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L40=jeton requis
+filtres : page, limit, role, status | M40=GET /users
+listUsers
+A41=Préconditions | B41=Admin connecté au back-office. | D41=UC-BRI-03-3 | E41=L'admin sélectionne l'utilisateur et valide | F41=Utilisateur trouvé | G41=Le système enregistre l'adhésion et l'inscrit dans l'historique de la brigade (admin qui l'a faite, date) | H41=RG-BRI-11, RG-BRI-12 | I41=users_brigades_join
+audit_logs | J41=userId
+user
+isLeader
+chartersAccepted
+joinedAt | K41=id_users UUID
+— user : objet imbriqué (UserProfile)
+users_brigades_lead_brigade — être référent·e est une LIGNE, pas une colonne (ADR 0009)
+— chartersAccepted → calculé : la personne a accepté la version en vigueur
+joined_at TIMESTAMPTZ | L41=userId : obligatoire, format uuid
+aucun champ non déclaré accepté
+jeton requis | M41=POST /brigades/{id}/members
+addBrigadeMember
+A42=Déclencheur | B42=Bénévole peu à l'aise avec l'application qui demande de l'aide, correction d'une erreur, ou mise en place des membres existants. | D42=UC-BRI-03-4 | E42=Le système prévient le bénévole | F42=Adhésion enregistrée | G42=Le système envoie au bénévole la notification push « Tu as été ajouté·e à la brigade X » et ouvre l'accès au chat (L4) | H42=RG-BRI-07 | I42=— | J42=— | K42=— | L42=— | M42=— (côté serveur) : notification push, aussi visible dans le centre de notifications
+A43=Scénario nominal | B43=→ Voir le scénario nominal ci-contre
+A44=Règles métier | B44=- L'admin ajoute ou retire librement un membre de n'importe quelle brigade, sans condition (RG-BRI-11).
+- Chaque ajout ou retrait est inscrit dans l'historique de la brigade (admin qui l'a fait, date), consultable dans le suivi des brigades (UC-BRI-10). Le bénévole reçoit une notification push, aussi visible dans le centre de notifications de l'app (RG-BRI-12).
+A45=Exceptions / cas alternatifs | B45=- Retirer un membre : bouton « Retirer » sur sa ligne, puis confirmation ; le système retire l'adhésion (RG-BRI-10), l'inscrit dans l'historique de la brigade et envoie une notification push au bénévole.
+- Membre déjà présent dans la brigade : message « Déjà membre ».
+- Retrait du dernier·ère référent·e : la brigade reste Active sans référent·e (voir RG-BRI-16).
+A46=Postconditions | B46=L'adhésion est créée (ou retirée) et inscrite dans l'historique de la brigade (admin, date) ; le bénévole a reçu une notification push.
+Le nombre de membres de la brigade est mis à jour.
+I48=Opérations API — UC-BRI-03
+I49=Opération | J49=operationId | K49=Accès | L49=Requête | M49=Réponse | N49=Erreurs | O49=Exceptions | P49=Conséquences | Q49=Hors ligne | R49=Informations techniques
+I50=GET /brigades/{id}/members | J50=listBrigadeMembers | K50=Bearer
+Référent·e de cette brigade, ou back-office | L50=— | M50=200 BrigadeMemberList
+items[].user
+items[].isLeader
+items[].chartersAccepted
+items[].joinedAt
+total
+page
+limit | N50=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O50=403 membre ordinaire : la fiche de brigade lui donne le nombre, pas la liste nominative | P50=— lecture seule | Q50=Lecture : dernière version connue affichée hors réseau | R50=Aucune adresse e-mail : seul l'export CSV du suivi en porte, et il est journalisé
+L'état des chartes dit au·à la référent·e qui relancer, il n'empêche rien
+I51=GET /users | J51=listUsers | K51=Bearer
+Back-office | L51=— | M51=200 UserList
+items[].id
+items[].email
+items[].firstName
+items[].lastName
+items[].photoUrl
+items[].role
+items[].status
+items[].districtId
+items[].onboardingSeenAt
+items[].createdAt
+total
+page
+limit | N51=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O51=403 compte de l'application : l'e-mail n'est visible que des administrateur·ices | P51=— lecture seule | Q51=Lecture : dernière version connue affichée hors réseau | R51=Les comptes supprimés n'y figurent jamais (ADR 0013)
+I52=POST /brigades/{id}/members | J52=addBrigadeMember | K52=Bearer
+Back-office | L52=BrigadeMemberAddition
+userId | M52=201 BrigadeMember
+user
+isLeader
+chartersAccepted
+joinedAt | N52=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O52=403 référent·e : rejoindre est une démarche que la personne fait elle-même
+409 déjà membre
+404 compte inconnu ou supprimé | P52=Rattachement inscrit à l'historique de la brigade (auteur, date)
+Notification push « Tu as été ajouté·e à la brigade X » | Q52=Non, réseau requis | R52=Contrairement à joinBrigade, qui n'alerte personne
+A54=Fonctionnalité : Gérer les brigades
+A55=ID unique | B55=UC-BRI-04 | D55=N° | E55=Étape | F55=Contexte | G55=Comportement du système | H55=Règles / Exceptions | I55=Table cible | J55=Donnée | K55=Type | L55=Validation | M55=Opération
+A56=Nom | B56=Créer une brigade | D56=UC-BRI-04-1 | E56=L'admin ouvre « Brigades » et clique « Créer une brigade » | F56=Connecté au back-office | G56=Le système affiche le formulaire : type, nom, quartier, date de création, description, photo | I56=— | J56=— | K56=— | L56=— | M56=— (côté client) : formulaire
+A57=Acteur concerné | B57=Admin | D57=UC-BRI-04-2 | E57=L'admin choisit le type (verte ou bleue) | F57=Formulaire affiché | G57=Le système adapte le formulaire : quartier demandé pour une verte, aucun pour une bleue | H57=Type non modifiable ensuite (RG-BRI-14) | I57=— | J57=— | K57=— | L57=— | M57=— (côté client) : le type décide des champs affichés
+A58=Préconditions | B58=Admin connecté au back-office.
+Brigade verte : le quartier existe dans la liste fournie par l'association (L7) et n'a pas déjà de brigade verte non fermée. | D58=UC-BRI-04-3 | E58=L'admin saisit le nom | F58=Type choisi | G58=Le système enregistre le nom saisi | H58=Nom obligatoire | I58=— | J58=— | K58=— | L58=— | M58=— (côté client)
+A59=Déclencheur | B59=Ouverture d'une brigade décidée par l'association. | D59=UC-BRI-04-4 | E59=L'admin choisit le quartier (brigade verte) | F59=Nom saisi | G59=Le système ne propose que les quartiers sans brigade verte non fermée | H59=Brigade bleue : étape sautée | I59=districts
+brigades | J59=items[].id
+items[].name
+items[].borough
+items[].freshness
+items[].lastCleanupAt
+items[].stalenessPercent
+items[].isArchived
+items[].perimeter
+averageIntervalDays | K59=id_districts UUID
+name VARCHAR(100)
+borough VARCHAR(100)
+— freshness → calculé : palier d'ancienneté du dernier ramassage validé
+— lastCleanupAt → calculé : dernier ramassage terminé du quartier
+— stalenessPercent → calculé : (temps écoulé / délai moyen) × 100
+archived_at TIMESTAMPTZ — exposé en booléen
+— perimeter : objet imbriqué (Polygon)
+— averageIntervalDays → calculé : délai moyen entre deux ramassages, tous quartiers | L59=jeton requis
+filtres : withPerimeter | M59=GET /districts
+listDistricts
+A60=Scénario nominal | B60=→ Voir le scénario nominal ci-contre | D60=UC-BRI-04-5 | E60=L'admin renseigne les champs facultatifs (date de création, description, photo) | F60=Quartier choisi ou brigade bleue | G60=Le système enregistre les champs tels quels | H60=Date de création par défaut : aujourd'hui | I60=— | J60=— | K60=— | L60=— | M60=— (côté client)
+A61=Règles métier | B61=- Seule l'association (admin) crée une brigade (RG-BRI-13).
+- Deux types : brigade verte (ramassage en ville), rattachée à un seul quartier, avec une seule brigade verte non fermée par quartier ; brigade bleue (plage et mer), sans quartier. Plusieurs brigades bleues peuvent exister (RG-BRI-14).
+- Cycle de vie : En création → Active → En cours de fermeture → Fermée ; En cours de fermeture → Active (fermeture annulée) ; Fermée → En création (réouverture) (RG-BRI-15).
+- Pour passer Active, une brigade doit avoir au moins un·e référent·e (rôle attribué dans le back-office, L8, UC-BKO-11). Si elle perd ensuite son dernier·ère référent·e, elle reste Active ; le tableau de suivi l'affiche sans référent·e (UC-BRI-10) (RG-BRI-16).
+- Une brigade En création n'est visible que dans le back-office (RG-BRI-17).
+- Chaque brigade a son chat dans l'app (L4) : il est créé avec la brigade, passe en lecture seule à sa fermeture et disparaît avec elle si elle est supprimée. Il n'y a pas de groupe WhatsApp (RG-BRI-18).
+- La liste des quartiers est fournie par l'association (L7) ; L2 l'utilise telle quelle (RG-BRI-19). | D61=UC-BRI-04-6 | E61=L'admin enregistre | F61=Formulaire complet | G61=Le système crée la brigade au statut En création, crée son chat (L4) et inscrit la création dans l'historique de la brigade (admin, date) | H61=RG-BRI-17, RG-BRI-18 | I61=brigades
+districts
+conversations | J61=type
+name
+districtId
+foundedOn
+description
+photoUrl
+id
+status
+leaders
+memberCount
+plannedClosingDate
+statistics | K61=type VARCHAR(20)
+name VARCHAR(100)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+id_brigades UUID
+status VARCHAR(20)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L61=type : obligatoire, valeurs : green, blue
+name : obligatoire, ≥ 1 car., ≤ 100 car.
+districtId : format uuid
+foundedOn : format date
+photoUrl : format uri
+aucun champ non déclaré accepté
+jeton requis | M61=POST /brigades
+createBrigade
+A62=Exceptions / cas alternatifs | B62=- Quartier qui a déjà une brigade verte : refus, lien vers cette brigade.
+- Perte de connexion avant l'enregistrement : rien n'est créé, message d'erreur. | D62=UC-BRI-04-7 | E62=Le système affiche la fiche de la brigade | F62=Brigade créée | G62=Le système affiche la fiche avec le rappel « Nommer un·e référent·e (L8, UC-BKO-11) puis ouvrir la brigade » | H62=RG-BRI-16 | I62=— | J62=— | K62=— | L62=— | M62=— (côté client) : createBrigade a renvoyé la fiche
+A63=Postconditions | B63=La brigade est enregistrée au statut En création, avec un identifiant unique, et son chat est créé (L4).
+La création est inscrite dans l'historique de la brigade (auteur, date).
+Elle pourra être ouverte (UC-BRI-05) une fois un·e référent·e nommé·e (L8, UC-BKO-11).
+I65=Opérations API — UC-BRI-04
+I66=Opération | J66=operationId | K66=Accès | L66=Requête | M66=Réponse | N66=Erreurs | O66=Exceptions | P66=Conséquences | Q66=Hors ligne | R66=Informations techniques
+I67=GET /districts | J67=listDistricts | K67=Bearer
+Tout compte authentifié | L67=— | M67=200 DistrictList
+items[].id
+items[].name
+items[].borough
+items[].freshness
+items[].lastCleanupAt
+items[].stalenessPercent
+items[].isArchived
+items[].perimeter
+averageIntervalDays | N67=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O67=— | P67=— lecture seule | Q67=Lecture : dernière version connue affichée hors réseau | R67=La couleur est décidée par le SERVEUR, en paliers d'ancienneté : deux écrans qui appliqueraient les bornes coloreraient la carte différemment
+Palier recalculé chaque jour, et remis au plus frais dès qu'un ramassage est validé
+perimeter peut être absent
+I68=POST /brigades | J68=createBrigade | K68=Bearer
+Back-office — 403 pour un compte de l'application | L68=BrigadeCreation
+type
+name
+districtId
+foundedOn
+description
+photoUrl | M68=201 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N68=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+409 CONFLICT | O68=403 compte de l'application
+409 quartier qui a déjà une brigade verte non fermée | P68=Brigade créée au statut En création, visible du back-office seulement
+Son chat est créé avec elle
+Création inscrite à l'historique de la brigade (auteur, date) | Q68=Non, réseau requis | R68=Le statut n'est pas dans le corps : passer à Active exige activateBrigade, et donc son contrôle « au moins un·e référent·e »
+A70=ID unique | B70=UC-BRI-05 | D70=N° | E70=Étape | F70=Contexte | G70=Comportement du système | H70=Règles / Exceptions | I70=Table cible | J70=Donnée | K70=Type | L70=Validation | M70=Opération
+A71=Nom | B71=Modifier une brigade | D71=UC-BRI-05-1 | E71=L'admin ouvre la fiche de la brigade et clique « Modifier » | F71=Brigade non fermée | G71=Le système affiche le formulaire pré-rempli | I71=brigades
+districts | J71=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K71=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L71=jeton requis | M71=GET /brigades/{id}
+getBrigade
+A72=Acteur concerné | B72=Admin | D72=UC-BRI-05-2 | E72=L'admin modifie un ou plusieurs champs (nom, quartier, date, description, photo) | F72=Formulaire affiché | G72=Si le quartier change, le système vérifie que le nouveau quartier n'a pas déjà une brigade verte non fermée (même contrôle qu'à la création, UC-BRI-04) | H72=Le type ne change pas (RG-BRI-14) | I72=— | J72=— | K72=— | L72=— | M72=— (côté client) : contrôle de forme avant l'envoi
+A73=Préconditions | B73=Admin connecté au back-office.
+La brigade n'est pas supprimée (si elle est Fermée, seule la réouverture est possible). | D73=UC-BRI-05-3 | E73=L'admin change le statut | F73=Formulaire affiché | G73=Le système ne propose que les transitions autorisées | H73=En création → Active ; En cours de fermeture → Active (RG-BRI-15, RG-BRI-16) | I73=— | J73=— | K73=— | L73=— | M73=— (côté client) : seules les transitions prévues sont proposées, d'après le statut reçu
+A74=Déclencheur | B74=Mise à jour d'une information, ouverture d'une brigade ou annulation d'une fermeture. | D74=UC-BRI-05-4 | E74=L'admin enregistre | F74=Formulaire complet | G74=Le système enregistre et historise chaque changement | H74=RG-BRI-20 | I74=brigades
+brigade_status_history
+users_brigades_lead_brigade | J74=updateBrigade :
+name
+districtId
+foundedOn
+description
+photoUrl
+id
+type
+status
+leaders
+memberCount
+plannedClosingDate
+statistics
+
+activateBrigade :
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics
+
+reopenBrigade :
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K74=updateBrigade :
+name VARCHAR(100)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+id_brigades UUID
+type VARCHAR(20)
+status VARCHAR(20)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics)
+
+activateBrigade :
+id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics)
+
+reopenBrigade :
+id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L74=updateBrigade :
+name : ≥ 1 car., ≤ 100 car.
+districtId : format uuid
+foundedOn : format date
+photoUrl : format uri
+aucun champ non déclaré accepté
+jeton requis
+
+activateBrigade :
+jeton requis
+
+reopenBrigade :
+jeton requis | M74=PATCH /brigades/{id}
+updateBrigade
+
+POST /brigades/{id}/activation
+activateBrigade
+
+POST /brigades/{id}/reopening
+reopenBrigade
+A75=Scénario nominal | B75=→ Voir le scénario nominal ci-contre | D75=UC-BRI-05-5 | E75=Le système informe les membres | F75=Statut changé | G75=Le système envoie une notification push aux membres : « La brigade X est ouverte » ou « La fermeture de la brigade X est annulée » | H75=Nom, description ou photo changés : pas de notification | I75=— | J75=— | K75=— | L75=— | M75=— (côté serveur) : notification push aux membres en cas de changement de statut
+A76=Règles métier | B76=- Seules les transitions de statut prévues sont proposées (RG-BRI-15).
+- Pas de passage à Active sans référent·e (RG-BRI-16).
+- Toute modification est historisée (champ, ancienne et nouvelle valeur, auteur, date) (RG-BRI-20).
+- Changer le quartier d'une brigade verte ne modifie pas ses membres (RG-BRI-21).
+A77=Exceptions / cas alternatifs | B77=- Brigade fermée : seule l'action « Rouvrir » est proposée (retour En création).
+- Nouveau quartier qui a déjà une brigade verte : refus.
+- Passage à Active sans référent·e : refus, « Nommez d'abord un·e référent·e (L8, UC-BKO-11) ».
+- Passage En cours de fermeture : se fait depuis « Fermer la brigade » (UC-BRI-09).
+A78=Postconditions | B78=La brigade est à jour et la modification est historisée.
+En cas de changement de statut, les membres reçoivent une notification push.
+I80=Opérations API — UC-BRI-05
+I81=Opération | J81=operationId | K81=Accès | L81=Requête | M81=Réponse | N81=Erreurs | O81=Exceptions | P81=Conséquences | Q81=Hors ligne | R81=Informations techniques
+I82=GET /brigades/{id} | J82=getBrigade | K82=Bearer
+Tout compte authentifié | L82=— | M82=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N82=401 UNAUTHORIZED
+404 NOT_FOUND | O82=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P82=— lecture seule | Q82=Lecture : dernière version connue affichée hors réseau | R82=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés
+I83=PATCH /brigades/{id} | J83=updateBrigade | K83=Bearer
+Admin : nom, quartier, date, description, photo — référent·e : description et photo de ses brigades | L83=BrigadeUpdate
+name
+districtId
+foundedOn
+description
+photoUrl | M83=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N83=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O83=403 référent·e qui envoie un autre champ
+409 nouveau quartier déjà pris par une brigade verte
+400 PATCH vide | P83=Modifications publiées tout de suite, sans validation
+Historisées : champ, ancienne et nouvelle valeur, auteur, date
+Changer le quartier d'une brigade verte ne modifie pas ses membres | Q83=Non, réseau requis | R83=Ni le type ni le statut ne se modifient ici : chaque transition est une action nommée
+Modifiable sans réseau, avec clé d'idempotence
+I84=POST /brigades/{id}/activation | J84=activateBrigade | K84=Bearer
+Back-office | L84=— | M84=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N84=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O84=409 brigade sans référent·e : « Nommez d'abord un·e référent·e »
+409 brigade Fermée, qui se rouvre par reopenBrigade | P84=Statut → Active
+Notification push aux membres : « La brigade X est ouverte », ou « La fermeture de la brigade X est annulée » | Q84=Non, réseau requis | R84=Idempotente : une brigade déjà Active renvoie 200 sans rien notifier
+Perdre ensuite son dernier·ère référent·e ne la referme pas
+I85=POST /brigades/{id}/reopening | J85=reopenBrigade | K85=Bearer
+Back-office | L85=— | M85=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N85=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O85=409 brigade qui n'est pas Fermée | P85=Statut → En création, la brigade redevient invisible de l'application
+LES ANCIENS MEMBRES NE SONT PAS RÉAFFECTÉS : ils devront rejoindre eux-mêmes | Q85=Non, réseau requis | R85=Il reste à nommer un·e référent·e puis à l'ouvrir avec activateBrigade
+A87=ID unique | B87=UC-BRI-06 | D87=N° | E87=Étape | F87=Contexte | G87=Comportement du système | H87=Règles / Exceptions | I87=Table cible | J87=Donnée | K87=Type | L87=Validation | M87=Opération
+A88=Nom | B88=Supprimer une brigade | D88=UC-BRI-06-1 | E88=L'admin ouvre la fiche de la brigade et clique « Supprimer » | F88=Connecté au back-office | G88=Le système affiche l'impact : membres, référent·es, sorties à venir (qui seront annulées), sorties et bilans passés | H88=RG-BRI-23 | I88=brigades
+cleanups
+users_brigades_join | J88=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K88=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L88=jeton requis | M88=GET /brigades/{id}
+getBrigade
+A89=Acteur concerné | B89=Admin | D89=UC-BRI-06-2 | E89=L'admin choisit la raison | F89=Impact affiché | G89=Le système propose : création par erreur, doublon ou autre | H89=RG-BRI-22 | I89=— | J89=— | K89=— | L89=— | M89=— (côté client) : la raison est choisie dans une liste
+A90=Préconditions | B90=Admin connecté au back-office. | D90=UC-BRI-06-3 | E90=L'admin recopie le nom de la brigade pour confirmer | F90=Raison choisie | G90=Le système active le bouton « Supprimer définitivement » quand le nom est exact | H90=Double confirmation (RG-BRI-25) | I90=— | J90=— | K90=— | L90=— | M90=— (côté client) : le nom recopié débloque le bouton
+A91=Déclencheur | B91=Brigade créée par erreur, doublon, ou autre raison décidée par l'association. | D91=UC-BRI-06-4 | E91=L'admin confirme | F91=Nom exact | G91=Le système annule les sorties à venir, supprime la brigade et son chat, et détache les membres | H91=RG-BRI-18, RG-BRI-23 | I91=brigades
+cleanups
+conversations
+users_brigades_join
+audit_logs | J91=reason
+comment
+nameConfirmation
+cancelUpcomingCleanups | K91=deletion_reason VARCHAR(255)
+leave_comment VARCHAR(255)
+— nameConfirmation → intention : le nom recopié, comparé puis oublié
+— cancelUpcomingCleanups → intention : confirme l'annulation des sorties à venir, jamais stockée | L91=reason : obligatoire, valeurs : created_by_mistake, duplicate, other
+comment : ≤ 255 car.
+nameConfirmation : obligatoire, ≥ 1 car., ≤ 100 car.
+cancelUpcomingCleanups : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M91=POST /brigades/{id}/deletion
+deleteBrigade
+A92=Scénario nominal | B92=→ Voir le scénario nominal ci-contre | D92=UC-BRI-06-5 | E92=Le système conserve l'historique et trace | F92=Brigade supprimée | G92=Le système rattache les sorties et bilans passés à « Brigade supprimée », inscrit la suppression dans le journal du back-office et envoie une notification push aux membres | H92=RG-BRI-24 | I92=— | J92=— | K92=— | L92=— | M92=— (côté serveur) : deleted_at posé (ADR 0013) ; les sorties restent sous « Brigade supprimée »
+A93=Règles métier | B93=- Seul un admin supprime une brigade, en choisissant la raison : création par erreur, doublon ou autre (RG-BRI-22).
+- Les sorties publiées à venir sont annulées par l'admin au moment de la suppression ; les inscrit·es reçoivent une notification push (L3) (RG-BRI-23).
+- Les sorties, bilans et kilos passés de la brigade restent dans le compteur et le reporting, sous le libellé « Brigade supprimée » (RG-BRI-24).
+- La suppression est définitive et inscrite dans le journal du back-office (nom, auteur, date, raison) ; elle demande une double confirmation (RG-BRI-25).
+A94=Exceptions / cas alternatifs | B94=- L'admin refuse d'annuler les sorties à venir : suppression abandonnée, rien n'est modifié.
+- Nom mal recopié à la confirmation : bouton « Supprimer » inactif.
+- Brigade sans aucun historique (ni membre, ni sortie) : suppression complète, sans libellé « Brigade supprimée ».
+A95=Postconditions | B95=La brigade n'existe plus dans l'app ni dans le back-office.
+Les sorties à venir sont annulées, le chat est supprimé, les membres sont détachés et reçoivent une notification push.
+L'historique des sorties reste dans les chiffres ; la suppression est inscrite dans le journal du back-office.
+I97=Opérations API — UC-BRI-06
+I98=Opération | J98=operationId | K98=Accès | L98=Requête | M98=Réponse | N98=Erreurs | O98=Exceptions | P98=Conséquences | Q98=Hors ligne | R98=Informations techniques
+I99=GET /brigades/{id} | J99=getBrigade | K99=Bearer
+Tout compte authentifié | L99=— | M99=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N99=401 UNAUTHORIZED
+404 NOT_FOUND | O99=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P99=— lecture seule | Q99=Lecture : dernière version connue affichée hors réseau | R99=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés
+I100=POST /brigades/{id}/deletion | J100=deleteBrigade | K100=Bearer
+Back-office | L100=BrigadeDeletion
+reason
+comment
+nameConfirmation
+cancelUpcomingCleanups | M100=204
+ | N100=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O100=400 nameConfirmation qui ne reprend pas exactement le nom : rien n'est supprimé
+400 cancelUpcomingCleanups à false : la suppression est abandonnée
+403 compte de l'application | P100=deleted_at posé — rien ne quitte la base (ADR 0013)
+Sorties publiées à venir annulées et inscrit·es prévenu·es
+Brigade et chat disparus, membres détachés et prévenus par push
+Sorties, bilans et kilos passés conservés sous le libellé « Brigade supprimée »
+Suppression inscrite au journal du back-office : nom, auteur, date, raison | Q100=Non, réseau requis | R100=La double confirmation est contrôlée côté serveur, pas seulement dans l'écran
+A102=ID unique | B102=UC-BRI-07 | D102=N° | E102=Étape | F102=Contexte | G102=Comportement du système | H102=Règles / Exceptions | I102=Table cible | J102=Donnée | K102=Type | L102=Validation | M102=Opération
+A103=Nom | B103=Modifier les informations de sa brigade | D103=UC-BRI-07-1 | E103=Le·la référent·e ouvre la fiche de sa brigade | F103=Connecté·e, référent·e de la brigade | G103=Le système affiche la fiche avec le bouton « Modifier » | H103=Plusieurs brigades animées : sélecteur de brigade | I103=brigades | J103=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K103=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L103=jeton requis | M103=GET /brigades/{id}
+getBrigade
+A104=Acteur concerné | B104=Référent·e de la brigade | D104=UC-BRI-07-2 | E104=Le·la référent·e clique « Modifier » | F104=Fiche affichée | G104=Le système rend modifiables la description et la photo ; type, nom, quartier, statut et référent·es restent en lecture seule | H104=RG-BRI-26 | I104=— | J104=— | K104=— | L104=— | M104=— (côté client)
+A105=Préconditions | B105=Référent·e connecté·e.
+La brigade est Active ou En cours de fermeture. | D105=UC-BRI-07-3 | E105=Le·la référent·e modifie la description et/ou la photo | F105=Formulaire affiché | G105=Le système enregistre la saisie | I105=— | J105=— | K105=— | L105=— | M105=— (côté client) : la photo monte au stockage objet par URL signée (ADR 0016)
+A106=Déclencheur | B106=Le·la référent·e veut mettre à jour la description ou la photo de sa brigade. | D106=UC-BRI-07-4 | E106=Le·la référent·e enregistre | F106=Saisie faite | G106=Le système publie la fiche pour tous les membres et historise la modification | H106=RG-BRI-27 ; pas de réseau : publié au retour du réseau | I106=brigades | J106=name
+districtId
+foundedOn
+description
+photoUrl
+id
+type
+status
+leaders
+memberCount
+plannedClosingDate
+statistics | K106=name VARCHAR(100)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+id_brigades UUID
+type VARCHAR(20)
+status VARCHAR(20)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L106=name : ≥ 1 car., ≤ 100 car.
+districtId : format uuid
+foundedOn : format date
+photoUrl : format uri
+aucun champ non déclaré accepté
+jeton requis | M106=PATCH /brigades/{id}
+updateBrigade
+A107=Scénario nominal | B107=→ Voir le scénario nominal ci-contre
+A108=Règles métier | B108=- Un·e référent·e modifie seulement la description et la photo des brigades qu'il·elle anime (RG-BRI-26).
+- Les modifications sont publiées tout de suite, sans validation, et historisées (RG-BRI-20) (RG-BRI-27).
+- Sans réseau, la modification est publiée au retour du réseau (RG-BRI-06).
+A109=Exceptions / cas alternatifs | B109=- Pas de réseau : modification enregistrée sur le téléphone et publiée au retour du réseau (RG-BRI-06).
+A110=Postconditions | B110=La fiche de la brigade est à jour pour tous les membres.
+La modification est historisée (auteur, date).
+I112=Opérations API — UC-BRI-07
+I113=Opération | J113=operationId | K113=Accès | L113=Requête | M113=Réponse | N113=Erreurs | O113=Exceptions | P113=Conséquences | Q113=Hors ligne | R113=Informations techniques
+I114=GET /brigades/{id} | J114=getBrigade | K114=Bearer
+Tout compte authentifié | L114=— | M114=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N114=401 UNAUTHORIZED
+404 NOT_FOUND | O114=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P114=— lecture seule | Q114=Lecture : dernière version connue affichée hors réseau | R114=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés
+I115=PATCH /brigades/{id} | J115=updateBrigade | K115=Bearer
+Admin : nom, quartier, date, description, photo — référent·e : description et photo de ses brigades | L115=BrigadeUpdate
+name
+districtId
+foundedOn
+description
+photoUrl | M115=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N115=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O115=403 référent·e qui envoie un autre champ
+409 nouveau quartier déjà pris par une brigade verte
+400 PATCH vide | P115=Modifications publiées tout de suite, sans validation
+Historisées : champ, ancienne et nouvelle valeur, auteur, date
+Changer le quartier d'une brigade verte ne modifie pas ses membres | Q115=Non, réseau requis | R115=Ni le type ni le statut ne se modifient ici : chaque transition est une action nommée
+Modifiable sans réseau, avec clé d'idempotence
+A117=ID unique | B117=UC-BRI-08 | D117=N° | E117=Étape | F117=Contexte | G117=Comportement du système | H117=Règles / Exceptions | I117=Table cible | J117=Donnée | K117=Type | L117=Validation | M117=Opération
+A118=Nom | B118=Consulter une brigade | D118=UC-BRI-08-1 | E118=L'utilisateur ouvre « Brigades » | F118=Connecté | G118=Le système affiche toutes les brigades visibles (type, nom, quartier, statut, nombre de membres), les siennes en premier | H118=RG-BRI-28 | I118=brigades
+districts | J118=items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | K118=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L118=jeton requis
+filtres : search, districtId, type, status | M118=GET /brigades
+listBrigades
+A119=Acteur concerné | B119=Utilisateur connecté | D119=UC-BRI-08-2 | E119=L'utilisateur cherche ou filtre | F119=Liste affichée | G119=Le système filtre par nom, quartier ou type | I119=— | J119=— | K119=— | L119=— | M119=— (côté client) : le filtre rappelle listBrigades avec ses paramètres
+A120=Préconditions | B120=Utilisateur connecté. | D120=UC-BRI-08-3 | E120=L'utilisateur ouvre une brigade | F120=Liste affichée | G120=Le système affiche la fiche : type, nom, quartier, statut, date de création, description, photo, référent·es (prénom, initiale, avatar), membres, prochaines sorties, sorties et kilos sur 12 mois | H120=RG-BRI-29, RG-BRI-30 ; En cours de fermeture : bandeau « Cette brigade va fermer » | I120=brigades
+districts
+users_brigades_lead_brigade
+reports | J120=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K120=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L120=jeton requis | M120=GET /brigades/{id}
+getBrigade
+A121=Déclencheur | B121=Liste « Brigades », « Mes brigades », ou clic sur un quartier de la carte (L7). | D121=UC-BRI-08-4 | E121=Le système adapte les actions au profil | F121=Fiche affichée | G121=Non-membre : « Rejoindre » ; membre : chat de la brigade (L4) et « Quitter » ; référent·e : « Modifier » et liste des membres avec l'état des chartes (validées ou non) | H121=Renvoie vers UC-BRI-01, UC-BRI-02 ou UC-BRI-07 ; RG-BRI-04 | I121=— | J121=— | K121=— | L121=— | M121=— (côté client) : les actions dépendent du rôle, déjà renvoyé par la fiche
+A122=Scénario nominal | B122=→ Voir le scénario nominal ci-contre
+A123=Règles métier | B123=- Sont visibles dans l'app les brigades Active et En cours de fermeture (RG-BRI-28).
+- Les chiffres de toutes les brigades sont visibles par tous les membres ; ils ne comptent que les bilans validés (même source que le compteur et le reporting) (RG-BRI-29).
+- Aucun numéro de téléphone ni e-mail affiché ; un visiteur sans compte ne voit aucune donnée de brigade (RG-BRI-30).
+- Le·la référent·e voit la liste des membres et s'ils ont validé les chartes (RG-BRI-04).
+A124=Exceptions / cas alternatifs | B124=- Aucun résultat : « Aucune brigade trouvée ».
+- Visiteur sans compte : invitation à créer un compte.
+- Pas de réseau : dernière version enregistrée sur le téléphone affichée, avec sa date (RG-BRI-06).
+A125=Postconditions | B125=Aucune donnée modifiée (lecture seule).
+I127=Opérations API — UC-BRI-08
+I128=Opération | J128=operationId | K128=Accès | L128=Requête | M128=Réponse | N128=Erreurs | O128=Exceptions | P128=Conséquences | Q128=Hors ligne | R128=Informations techniques
+I129=GET /brigades | J129=listBrigades | K129=Bearer
+Tout compte authentifié | L129=— | M129=200 BrigadeList
+items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | N129=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O129=403 filtre status demandé par un compte de l'application : les brigades En création sont réservées au back-office | P129=— lecture seule | Q129=Lecture : dernière version connue affichée hors réseau | R129=Visibles dans l'application : Active et En cours de fermeture
+Hors réseau, le client affiche la dernière version enregistrée : cette opération a à être cachée, pas à répondre
+I130=GET /brigades/{id} | J130=getBrigade | K130=Bearer
+Tout compte authentifié | L130=— | M130=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N130=401 UNAUTHORIZED
+404 NOT_FOUND | O130=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P130=— lecture seule | Q130=Lecture : dernière version connue affichée hors réseau | R130=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés
+A132=ID unique | B132=UC-BRI-09 | D132=N° | E132=Étape | F132=Contexte | G132=Comportement du système | H132=Règles / Exceptions | I132=Table cible | J132=Donnée | K132=Type | L132=Validation | M132=Opération
+A133=Nom | B133=Fermer une brigade | D133=UC-BRI-09-1 | E133=L'admin ouvre la fiche de la brigade et clique « Fermer la brigade » | F133=Brigade Active | G133=Le système affiche l'impact : membres, référent·es, sorties à venir | I133=brigades
+cleanups
+users_brigades_join | J133=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K133=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L133=jeton requis | M133=GET /brigades/{id}
+getBrigade
+A134=Acteur concerné | B134=Admin | D134=UC-BRI-09-2 | E134=L'admin indique le motif et la date de fermeture prévue | F134=Impact affiché | G134=Le système passe la brigade En cours de fermeture | H134=Motif et date facultatifs | I134=brigades
+brigade_status_history | J134=reason
+plannedClosingDate
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+statistics | K134=deletion_reason VARCHAR(255)
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+— statistics : objet imbriqué (BrigadeStatistics) | L134=reason : ≤ 255 car.
+plannedClosingDate : format date
+aucun champ non déclaré accepté
+jeton requis | M134=POST /brigades/{id}/closing-notice
+announceBrigadeClosing
+A135=Préconditions | B135=Admin connecté au back-office.
+La brigade est Active (étape 1) ou En cours de fermeture (étape 4). | D135=UC-BRI-09-3 | E135=Le système prévient les membres | F135=Brigade En cours de fermeture | G135=Le système envoie aux membres la notification push « La brigade X va fermer », affiche le bandeau et bloque les nouvelles adhésions | H135=RG-BRI-32 | I135=— | J135=— | K135=— | L135=— | M135=— (côté serveur) : notification push « Cette brigade va fermer »
+A136=Déclencheur | B136=L'association décide d'arrêter une brigade (ex. Montredon « en cours de fermeture »). | D136=UC-BRI-09-4 | E136=L'admin clique « Confirmer la fermeture » | F136=Brigade En cours de fermeture | G136=Le système liste les sorties publiées à venir et propose de les annuler | H136=Aucune sortie à venir : étape suivante directement | I136=cleanups | J136=items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | K136=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L136=jeton requis
+filtres : brigadeId, status, type, mine, page, limit | M136=GET /cleanups
+listCleanups
+A137=Scénario nominal | B137=→ Voir le scénario nominal ci-contre | D137=UC-BRI-09-5 | E137=L'admin confirme l'annulation des sorties et la fermeture | F137=Sorties listées | G137=Le système annule les sorties (les inscrit·es reçoivent une notification push), passe la brigade au statut Fermée et enregistre date et auteur | H137=RG-BRI-33 | I137=brigades
+cleanups
+brigade_status_history | J137=cancelUpcomingCleanups
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K137=— cancelUpcomingCleanups → intention : confirme l'annulation des sorties à venir, jamais stockée
+id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L137=cancelUpcomingCleanups : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M137=POST /brigades/{id}/closure
+closeBrigade
+A138=Règles métier | B138=- La fermeture se fait en deux temps : En cours de fermeture (annonce), puis Fermée (RG-BRI-31).
+- En cours de fermeture : la brigade reste visible avec un bandeau « Cette brigade va fermer » et n'accepte plus de nouveaux membres (RG-BRI-32).
+- Avant le passage à Fermée, les sorties publiées à venir sont annulées par l'admin depuis l'écran de fermeture ; les inscrit·es reçoivent une notification push (L3) (RG-BRI-33).
+- Une brigade Fermée n'a plus de membres ; ses sorties, bilans et kilos passés sont conservés ; son chat passe en lecture seule (RG-BRI-18) (RG-BRI-34).
+- Une brigade Fermée peut être rouverte (retour En création) ; les anciens membres ne sont pas réaffectés (RG-BRI-35). | D138=UC-BRI-09-6 | E138=Le système détache les membres | F138=Brigade fermée | G138=Le système retire toutes les adhésions, passe le chat en lecture seule (L4) et envoie à chaque membre la notification push « La brigade X est fermée », avec un lien vers la liste des brigades pour en rejoindre une autre (UC-BRI-01) | H138=RG-BRI-34 | I138=— | J138=— | K138=— | L138=— | M138=— (côté serveur) : adhésions retirées, chat en lecture seule (RG-BRI-18)
+A139=Exceptions / cas alternatifs | B139=- L'admin refuse d'annuler les sorties à venir : la brigade reste En cours de fermeture.
+- L'association change d'avis : retour à Active depuis « Modifier » (UC-BRI-05), membres informés par notification push.
+- Perte de connexion : rien n'est modifié.
+A140=Postconditions | B140=La brigade est Fermée ; date, motif et auteur sont inscrits dans l'historique de la brigade.
+Elle disparaît de l'app et de la carte et reste consultable dans le back-office (filtre « Fermées »).
+Ses données passées restent dans le reporting (L8) et le compteur.
+I142=Opérations API — UC-BRI-09
+I143=Opération | J143=operationId | K143=Accès | L143=Requête | M143=Réponse | N143=Erreurs | O143=Exceptions | P143=Conséquences | Q143=Hors ligne | R143=Informations techniques
+I144=GET /brigades/{id} | J144=getBrigade | K144=Bearer
+Tout compte authentifié | L144=— | M144=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N144=401 UNAUTHORIZED
+404 NOT_FOUND | O144=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P144=— lecture seule | Q144=Lecture : dernière version connue affichée hors réseau | R144=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés
+I145=POST /brigades/{id}/closing-notice | J145=announceBrigadeClosing | K145=Bearer
+Back-office | L145=BrigadeClosingNotice
+reason
+plannedClosingDate | M145=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N145=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O145=409 brigade qui n'est pas Active | P145=Statut → En cours de fermeture
+La brigade n'accepte plus de nouveaux membres
+Notification push « La brigade X va fermer »
+Membres, chat et sorties conservés | Q145=Non, réseau requis | R145=La date prévue ne déclenche rien : aucune brigade ne se ferme toute seule, c'est closeBrigade qui ferme
+I146=GET /cleanups | J146=listCleanups | K146=Bearer
+Tout compte authentifié | L146=— | M146=200 CleanupList
+items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | N146=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O146=— | P146=— lecture seule | Q146=Lecture : dernière version connue affichée hors réseau | R146=Annulés et terminés absents par défaut
+Une demande pas encore validée n'est visible que de son auteur·rice, des référent·es et des admins
+Hors réseau : cache du client
+I147=POST /brigades/{id}/closure | J147=closeBrigade | K147=Bearer
+Back-office | L147=BrigadeClosure
+cancelUpcomingCleanups | M147=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N147=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O147=409 brigade qui n'est pas En cours de fermeture
+400 cancelUpcomingCleanups à false : la brigade reste En cours de fermeture | P147=Statut → Fermée
+Sorties publiées à venir annulées et inscrit·es prévenu·es par push
+Toutes les adhésions retirées
+Chat en lecture seule
+Push « La brigade X est fermée » à chaque membre, avec un lien vers la liste des brigades | Q147=Non, réseau requis | R147=Sorties, bilans et kilos passés conservés dans le reporting et le compteur
+La brigade reste consultable au back-office, filtre « Fermées »
+A149=Fonctionnalité : Suivi des brigades
+A150=ID unique | B150=UC-BRI-10 | D150=N° | E150=Étape | F150=Contexte | G150=Comportement du système | H150=Règles / Exceptions | I150=Table cible | J150=Donnée | K150=Type | L150=Validation | M150=Opération
+A151=Nom | B151=Suivre l'activité des brigades | D151=UC-BRI-10-1 | E151=L'admin ouvre « Suivi des brigades » | F151=Connecté au back-office | G151=Le système affiche le tableau : type, brigade, quartier, statut, référent·es, membres, arrivées et départs sur 30 jours, sorties et participant·es sur 30 jours, dernière sortie, kilos sur 12 mois | H151=RG-BRI-37 | I151=brigades
+reports
+cleanups | J151=items[].brigade
+items[].joinedLast30Days
+items[].leftLast30Days
+items[].cleanupsLast30Days
+items[].participantsLast30Days
+items[].wasteKgLast12Months | K151=— brigade : objet imbriqué (Brigade)
+— joinedLast30Days → calculé : adhésions des 30 derniers jours
+— leftLast30Days → calculé : départs des 30 derniers jours
+— cleanupsLast30Days → calculé : bilans validés des 30 derniers jours
+— participantsLast30Days → calculé : présences validées des 30 derniers jours
+— wasteKgLast12Months → calculé : kilos des bilans validés sur 12 mois | L151=jeton requis
+filtres : type, status, districtId | M151=GET /brigade-monitoring
+listBrigadeMonitoring
+A152=Acteur concerné | B152=Admin | D152=UC-BRI-10-2 | E152=L'admin filtre et trie | F152=Tableau affiché | G152=Le système filtre par type, statut ou quartier et trie par colonne | I152=— | J152=— | K152=— | L152=— | M152=— (côté client) : les filtres rappellent listBrigadeMonitoring
+A153=Préconditions | B153=Admin connecté au back-office. | D153=UC-BRI-10-3 | E153=L'admin ouvre une brigade | F153=Tableau affiché | G153=Le système affiche le détail mois par mois (sorties, participant·es, kilos), les arrivées et les départs avec leur raison, et l'historique des modifications | H153=RG-BRI-37 | I153=brigades
+reports
+cleanups | J153=brigade
+monthlyActivity
+movements | K153=— brigade : objet imbriqué (Brigade)
+— monthlyActivity : objet imbriqué (BrigadeMonthlyActivity)
+— movements : objet imbriqué (BrigadeMovement) | L153=jeton requis
+filtres : from, to | M153=GET /brigades/{id}/monitoring
+getBrigadeMonitoring
+A154=Déclencheur | B154=Menu « Suivi des brigades » (suivi courant, préparation des réunions trimestrielles des référent·es). | D154=UC-BRI-10-4 | E154=L'admin exporte | F154=Tableau ou détail affiché | G154=Le système génère un fichier CSV de la vue affichée | H154=Liste des membres : prénom, nom, e-mail, date d'arrivée seulement (RG-BRI-38) | I154=data_export_requests
+audit_logs | J154=requestBrigadeMonitoringExport :
+id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt
+
+getBrigadeMonitoringExport :
+id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | K154=requestBrigadeMonitoringExport :
+id_data_export_requests UUID
+status VARCHAR(20)
+file_url VARCHAR(255)
+requested_at TIMESTAMPTZ
+expires_at TIMESTAMPTZ
+downloaded_at TIMESTAMPTZ
+
+getBrigadeMonitoringExport :
+id_data_export_requests UUID
+status VARCHAR(20)
+file_url VARCHAR(255)
+requested_at TIMESTAMPTZ
+expires_at TIMESTAMPTZ
+downloaded_at TIMESTAMPTZ | L154=requestBrigadeMonitoringExport :
+jeton requis
+filtres : type, status, districtId, includeMembers
+
+getBrigadeMonitoringExport :
+jeton requis | M154=POST /brigade-monitoring/exports
+requestBrigadeMonitoringExport
+
+GET /brigade-monitoring/exports/{id}
+getBrigadeMonitoringExport
+A155=Scénario nominal | B155=→ Voir le scénario nominal ci-contre
+A156=Règles métier | B156=- Suivi réservé aux admins (RG-BRI-36).
+- Mêmes chiffres que le reporting (L8) : bilans validés, comptés à la date de la sortie. Le détail mois par mois reprend les colonnes des tableurs actuels des brigades : sorties, participant·es, kilos (RG-BRI-37).
+- Tout export de données personnelles est inscrit dans le journal du back-office (auteur, date, contenu) et limité au strict nécessaire (RG-BRI-38).
+- Point ouvert : les indicateurs ci-dessus sont une première proposition. La liste définitive sera construite avec l'équipe de l'association et les bénévoles, puis envoyée à l'association pour validation. L'association préfère une liste réfléchie et consolidée, sans date imposée (RG-BRI-39).
+A157=Exceptions / cas alternatifs | B157=- Brigade sans sortie : indicateurs à 0, dernière sortie « Jamais ».
+- Aucune brigade ne correspond aux filtres : message.
+
+A158=Postconditions | B158=Aucune donnée modifiée ; les exports sont inscrits dans le journal du back-office.
+I160=Opérations API — UC-BRI-10
+I161=Opération | J161=operationId | K161=Accès | L161=Requête | M161=Réponse | N161=Erreurs | O161=Exceptions | P161=Conséquences | Q161=Hors ligne | R161=Informations techniques
+I162=GET /brigade-monitoring | J162=listBrigadeMonitoring | K162=Bearer
+Back-office | L162=— | M162=200 BrigadeMonitoringList
+items[].brigade
+items[].joinedLast30Days
+items[].leftLast30Days
+items[].cleanupsLast30Days
+items[].participantsLast30Days
+items[].wasteKgLast12Months | N162=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O162=403 compte de l'application | P162=— lecture seule | Q162=Lecture : dernière version connue affichée hors réseau | R162=Deux fenêtres de temps dans la même ligne : mouvement sur 30 jours, volume sur 12 mois
+Réponse non paginée, l'association comptant une vingtaine de brigades
+I163=GET /brigades/{id}/monitoring | J163=getBrigadeMonitoring | K163=Bearer
+Back-office | L163=— | M163=200 BrigadeMonitoringDetail
+brigade
+monthlyActivity
+movements | N163=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O163=403 compte de l'application
+404 brigade inconnue | P163=— lecture seule | Q163=Lecture : dernière version connue affichée hors réseau | R163=Mêmes chiffres que le reporting : bilans validés seulement, comptés à la date de la sortie
+Un mois sans activité figure à zéro
+I164=POST /brigade-monitoring/exports | J164=requestBrigadeMonitoringExport | K164=Bearer
+Back-office | L164=— | M164=202 FileExport
+id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | N164=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O164=403 compte de l'application | P164=Export CSV de la vue affichée demandé
+INSCRIT AU JOURNAL DU BACK-OFFICE (auteur, date, contenu) : c'est la seule opération du lot qui fasse sortir des adresses e-mail
+Travail de fond : la réponse est 202 et porte l'avancement
+Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Q164=Non, réseau requis | R164=Données limitées au strict nécessaire : prénom, nom, adresse e-mail et date d'arrivée
+Les filtres repris sont ceux de listBrigadeMonitoring
+I165=GET /brigade-monitoring/exports/{id} | J165=getBrigadeMonitoringExport | K165=Bearer
+Back-office | L165=— | M165=200 FileExport
+id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | N165=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O165=404 export d'un·e autre admin
+403 compte de l'application | P165=— lecture seule | Q165=Lecture : dernière version connue affichée hors réseau | R165=L'URL signée est à usage unique et valable 24 h ; un lien expiré se remplace par un nouvel export

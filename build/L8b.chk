@@ -1,0 +1,36 @@
+UC-BKO-26 ok 20.65 s  layout: 9 problems
+  [1] t=5.2–8.85s (base.py:288)  Text 'Catégorie : événement' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.2–8.85s (base.py:288)  Text 'Catégorie : événement' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–9] the same for Text, Text, Text, Text, Text, Text, Text
+UC-BKO-27 ok 21.85 s  layout: 3 problems
+  [1] t=5.2s (base.py:288)  Text 'version mineure' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.2s (base.py:288)  Text 'version mineure' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+  [3] t=5.2s (base.py:288)  Text 'version mineure' and k[1][1] (TypstGlyph): TypstGlyph has its edge through the text
+UC-BKO-28 ok 3.00 s  layout: no problems in 5 samples
+UC-BKO-29 ok 22.60 s  layout: no problems in 53 samples
+UC-BKO-30 ok 21.35 s  layout: no problems in 50 samples
+UC-BKO-31 ok 21.75 s  layout: no problems in 51 samples
+UC-BKO-32 ok 21.40 s  layout: no problems in 48 samples
+UC-BKO-33 ok 15.80 s  layout: no problems in 36 samples
+UC-BKO-34 ok 14.80 s  layout: no problems in 34 samples
+UC-BKO-35 ok 25.44 s  layout: no problems in 68 samples
+UC-BKO-36 ok 28.35 s  layout: 7 problems
+  [1] t=9.45–13.9s (base.py:288)  Text 'Total 49 kg' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=9.45–13.9s (base.py:288)  Text 'Total 49 kg' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–7] the same for Text, Text, Text, Text, Text
+UC-BKO-37 ok 27.04 s  layout: 5 problems
+  [1] t=8.85s (base.py:288)  Text 'Total 65 kg' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=8.85s (base.py:288)  Text 'Total 65 kg' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–5] the same for Text, Text, Text
+UC-BKO-38 ok 18.05 s  layout: no problems in 39 samples
+UC-BKO-39 ok 19.65 s  layout: no problems in 42 samples
+UC-BKO-40 ok 13.65 s  layout: no problems in 29 samples
+UC-BKO-68 ok 28.85 s  layout: no problems in 67 samples
+UC-BKO-69 ok 22.80 s  layout: no problems in 53 samples
+UC-BKO-42 ok 18.25 s  layout: no problems in 44 samples
+UC-BKO-43 ok 21.30 s  layout: 7 problems
+  [1] t=5.2s (base.py:288)  Text '« Oui, on les prête »' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.2s (base.py:288)  Text '« Oui, on les prête »' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–7] the same for Text, Text, Text, Text, Text
+UC-BKO-44 ok 21.15 s  layout: no problems in 47 samples
+20 clips, 0 échecs

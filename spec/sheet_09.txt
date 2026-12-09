@@ -1,0 +1,862 @@
+L7 carte
+A1=L7 — Carte interactive
+A2=Périmètre couvert : Carte interactive | H2=← Retour au sommaire
+A3=Maxime
+A4=Lot fonctionnel : Carte interactive
+A5=Fonctionnalité : Accéder à la carte
+A6=ID unique | B6=UC-CAR-00 | D6=N° | E6=Étape | F6=Contexte | G6=Comportement du système | H6=Règles / Exceptions | I6=Table cible | J6=Donnée | K6=Type | L6=Validation | M6=Opération
+A7=Nom | B7=Accéder à la carte | D7=UC-CAR-00-1 | E7=L'utilisateur·rice sélectionne l'onglet « Carte » | F7=L'application est ouverte, l'utilisateur·rice est connecté·e (UC-CPT-02) | G7=Le système affiche la carte :
+- Centrée sur le point (43.2919367, 5.4215229)
+- Échelle : 1:1000
+- L'ensemble des filtres sont sélectionnés (commerçants, événements, quartiers)
+- Limites de latitude : 43.2042071 - 43.3860240
+- Limites de longitude : 5.3217169 - 5.5078250 | I7=districts
+cleanups
+brigades
+shops | J7=listDistricts :
+items[].id
+items[].name
+items[].borough
+items[].freshness
+items[].lastCleanupAt
+items[].stalenessPercent
+items[].isArchived
+items[].perimeter
+averageIntervalDays
+
+listCleanups :
+items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit
+
+listShops :
+items[].id
+items[].name
+items[].address
+items[].latitude
+items[].longitude
+items[].districtId
+items[].status
+items[].suspensionReason
+items[].description
+items[].openingHours
+items[].photoUrls
+items[].merchantUserId
+items[].invitationSentAt
+items[].invitationAcceptedAt
+items[].isTrustModeEnabled
+total
+page
+limit | K7=listDistricts :
+id_districts UUID
+name VARCHAR(100)
+borough VARCHAR(100)
+— freshness → calculé : palier d'ancienneté du dernier ramassage validé
+— lastCleanupAt → calculé : dernier ramassage terminé du quartier
+— stalenessPercent → calculé : (temps écoulé / délai moyen) × 100
+archived_at TIMESTAMPTZ — exposé en booléen
+— perimeter : objet imbriqué (Polygon)
+— averageIntervalDays → calculé : délai moyen entre deux ramassages, tous quartiers
+
+listCleanups :
+id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD
+
+listShops :
+id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L7=listDistricts :
+jeton requis
+filtres : withPerimeter
+
+listCleanups :
+jeton requis
+filtres : brigadeId, status, type, mine, page, limit
+
+listShops :
+jeton requis
+filtres : search, districtId, status, page, limit | M7=GET /districts
+listDistricts
+
+GET /cleanups
+listCleanups
+
+GET /shops
+listShops
+A8=Acteur concerné | B8=Utilisateur·rice authentifié·e
+A9=Préconditions | B9=L'utilisateur·rice a un compte actif (UC-CPT-01) et est connecté·e (UC-CPT-02).
+A10=Déclencheur | B10=L'utilisateur·rice sélectionne l'onglet « Carte ».
+A11=Scénario nominal | B11=→ Voir le scénario nominal ci-contre
+A12=Règles métier | B12=La carte s'ouvre toujours sur la même vue : point central, échelle 1:1000 et tous les filtres actifs (UC-CAR-30).
+A13=Exceptions / cas alternatifs | B13=Échec du chargement : message d'erreur.
+A14=Postconditions | B14=La carte est affichée. Suite : UC-CAR-12-2 ou UC-CAR-13-2.
+I16=Opérations API — UC-CAR-00
+I17=Opération | J17=operationId | K17=Accès | L17=Requête | M17=Réponse | N17=Erreurs | O17=Exceptions | P17=Conséquences | Q17=Hors ligne | R17=Informations techniques
+I18=GET /districts | J18=listDistricts | K18=Bearer
+Tout compte authentifié | L18=— | M18=200 DistrictList
+items[].id
+items[].name
+items[].borough
+items[].freshness
+items[].lastCleanupAt
+items[].stalenessPercent
+items[].isArchived
+items[].perimeter
+averageIntervalDays | N18=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O18=— | P18=— lecture seule | Q18=Lecture : dernière version connue affichée hors réseau | R18=La couleur est décidée par le SERVEUR, en paliers d'ancienneté : deux écrans qui appliqueraient les bornes coloreraient la carte différemment
+Palier recalculé chaque jour, et remis au plus frais dès qu'un ramassage est validé
+perimeter peut être absent
+I19=GET /cleanups | J19=listCleanups | K19=Bearer
+Tout compte authentifié | L19=— | M19=200 CleanupList
+items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | N19=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O19=— | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=Annulés et terminés absents par défaut
+Une demande pas encore validée n'est visible que de son auteur·rice, des référent·es et des admins
+Hors réseau : cache du client
+I20=GET /shops | J20=listShops | K20=Bearer
+Tout compte authentifié | L20=— | M20=200 ShopList
+items[].id
+items[].name
+items[].address
+items[].latitude
+items[].longitude
+items[].districtId
+items[].status
+items[].suspensionReason
+items[].description
+items[].openingHours
+items[].photoUrls
+items[].merchantUserId
+items[].invitationSentAt
+items[].invitationAcceptedAt
+items[].isTrustModeEnabled
+total
+page
+limit | N20=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O20=403 filtre status=suspended demandé par un compte de l'application | P20=— lecture seule | Q20=Lecture : dernière version connue affichée hors réseau | R20=Les commerces suspendus sont absents pour un compte de l'application
+A24=Fonctionnalité : Accéder à de l'information
+A25=Cas d'utilisation : Zones colorées
+A26=ID unique | B26=UC-CAR-10 | D26=N° | E26=Étape | F26=Contexte | G26=Comportement du système | H26=Règles / Exceptions | I26=Table cible | J26=Donnée | K26=Type | L26=Validation | M26=Opération
+A27=Nom | B27=Accéder à l’information - Zones colorées | D27=UC-CAR-10-1 | E27=L'utilisateur·rice sélectionne un quartier | F27=UC-CAR-00-1 | G27=Le système affiche une bottom sheet pliée avec un résumé (carte sur le reste de l'écran) :
+- Nom du quartier et date du dernier ramassage
+- Bouton « + Création d'événement »
+- Nombre de personnes dont c'est le quartier de référence
+- Nombre de commerces
+- Nombre d'événements en préparation dans le quartier | H27=Clic sur une zone sans quartier : rien ne se passe | I27=districts
+cleanups
+shops
+users_brigades_join | J27=district
+referenceUserCount
+shops
+upcomingCleanups | K27=— district : objet imbriqué (District)
+— referenceUserCount → calculé : compte des comptes dont le quartier de référence est celui-ci
+— shops : objet imbriqué (Shop)
+— upcomingCleanups : objet imbriqué (Cleanup) | L27=jeton requis | M27=GET /districts/{id}
+getDistrict
+A28=Acteur concerné | B28=Utilisateur·rice authentifié·e | D28=UC-CAR-10-2 | E28=L'utilisateur·rice déplie la bottom sheet (clic sur la bottom sheet pliée ou glissement vers le haut) | F28=Bottom sheet pliée | G28=Le système affiche la fiche en plein écran (bottom sheet dépliée) avec toutes les informations :
+- Nom du quartier et date du dernier ramassage (en-tête)
+- Bouton « + Création d'événement » (en-tête)
+- Nombre de personnes dont c'est le quartier de référence (en-tête)
+- Prévisualisation des commerces
+- Prévisualisation des événements en préparation dans le quartier | I28=— | J28=— | K28=— | L28=— | M28=— (côté client) : getDistrict a déjà renvoyé la fiche entière
+A29=Préconditions | B29=L'utilisateur·rice a un compte actif, l'onglet « Carte » est ouvert (UC-CAR-00), les filtres sont sélectionnés. | D29=UC-CAR-10-3 | E29=L'utilisateur·rice sélectionne un élément | F29=Bottom sheet dépliée | G29=Le système ouvre la fiche concernée : événement (UC-CAR-12-2) ou commerce (UC-CAR-13-2) | I29=cleanups
+shops | J29=getCleanup :
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt
+
+getShop :
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K29=getCleanup :
+id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+
+getShop :
+id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L29=getCleanup :
+jeton requis
+
+getShop :
+jeton requis | M29=GET /cleanups/{id}
+getCleanup
+
+GET /shops/{id}
+getShop
+A30=Déclencheur | B30=L'utilisateur·rice sélectionne un quartier sur la carte.
+A31=Scénario nominal | B31=→ Voir le scénario nominal ci-contre
+A32=Règles métier | B32=La couleur de la zone dépend de l'ancienneté du dernier ramassage (UC-CAR-11). Les filtres de la carte ne concernent que la carte et n'ont aucun effet sur la fiche quartier.
+A33=Exceptions / cas alternatifs | B33=Clic hors d'un quartier : rien ne se passe. Aucun commerce ou événement dans le quartier : prévisualisation vide.
+A34=Postconditions | B34=Fiche du quartier affichée. Suite : UC-CAR-12-2, UC-CAR-13-2.
+I36=Opérations API — UC-CAR-10
+I37=Opération | J37=operationId | K37=Accès | L37=Requête | M37=Réponse | N37=Erreurs | O37=Exceptions | P37=Conséquences | Q37=Hors ligne | R37=Informations techniques
+I38=GET /districts/{id} | J38=getDistrict | K38=Bearer
+Tout compte authentifié | L38=— | M38=200 DistrictDetail
+district
+referenceUserCount
+shops
+upcomingCleanups | N38=401 UNAUTHORIZED
+404 NOT_FOUND | O38=404 quartier inconnu | P38=— lecture seule | Q38=Lecture : dernière version connue affichée hors réseau | R38=Les filtres de la carte n'ont aucun effet ici
+Le nombre de personnes est un nombre, et aucun nom
+I39=GET /cleanups/{id} | J39=getCleanup | K39=Bearer
+Tout compte authentifié | L39=— | M39=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N39=401 UNAUTHORIZED
+404 NOT_FOUND | O39=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P39=— lecture seule | Q39=Lecture : dernière version connue affichée hors réseau | R39=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I40=GET /shops/{id} | J40=getShop | K40=Bearer
+Tout compte authentifié | L40=— | M40=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N40=401 UNAUTHORIZED
+404 NOT_FOUND | O40=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P40=— lecture seule | Q40=Lecture : dernière version connue affichée hors réseau | R40=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+A42=Cas d'utilisation : Mettre à jour la couleur des quartiers
+A43=ID unique | B43=UC-CAR-11 | D43=N° | E43=Étape | F43=Contexte | G43=Comportement du système | H43=Règles / Exceptions | I43=Table cible | J43=Donnée | K43=Type | L43=Validation | M43=Opération
+A44=Nom | B44=Mettre à jour la couleur d'un quartier | D44=UC-CAR-11-1 | E44=Le ou la référent·e valide la fin d'un ramassage | F44=Fin du ramassage (L3, Saisie de la donnée en fin de ramassage) | G44=Le système met à jour la date du dernier ramassage du quartier | I44=— | J44=— | K44=— | L44=— | M44=— (côté serveur, dérivé du bilan validé — UC-RAM-14)
+A45=Acteur concerné | B45=Système | D45=UC-CAR-11-2 | E45=Le système remet le quartier au vert foncé | F45=Date du dernier ramassage mise à jour | G45=La progression repart à 0 % | H45=Le quartier est délimité par un trait gras (≈ 2 points) et remplie par la couleur adaptée avec une opacité de 30%. | I45=— | J45=— | K45=— | L45=— | M45=— (côté serveur, calculé à la lecture)
+A46=Préconditions | B46=Le délai moyen global D entre deux ramassages est calculé (tous quartiers confondus). | D46=UC-CAR-11-3 | E46=Le système recalcule la progression chaque jour | F46=Temps écoulé depuis le dernier ramassage | G46=Progression = (temps écoulé / D) × 100 | H46=La progression peut dépasser 150 % | I46=— | J46=— | K46=— | L46=— | M46=— (côté serveur, calculé à la lecture)
+A47=Déclencheur | B47=Un ramassage est déclaré terminé (remise au vert), et quotidiennement (dégradation de la couleur). | D47=UC-CAR-11-4 | E47=Le système applique la couleur du palier | F47=Nouvelle progression | G47=Il attribue la couleur du palier atteint | H47=Bornes sans chevauchement : 75 % vert clair, 100 % jaune, 125 % orange, au-delà de 150 % rouge | I47=— | J47=— | K47=— | L47=— | M47=— (côté serveur, calculé à la lecture)
+A48=Scénario nominal | B48=→ Voir le scénario nominal ci-contre | D48=UC-CAR-11-5 | E48=Le système affiche la couleur | F48=Carte (UC-CAR-00) | G48=La zone du quartier prend sa nouvelle couleur sur la carte | H48=Quartier sans ramassage : Vert | I48=districts | J48=items[].id
+items[].name
+items[].borough
+items[].freshness
+items[].lastCleanupAt
+items[].stalenessPercent
+items[].isArchived
+items[].perimeter
+averageIntervalDays | K48=id_districts UUID
+name VARCHAR(100)
+borough VARCHAR(100)
+— freshness → calculé : palier d'ancienneté du dernier ramassage validé
+— lastCleanupAt → calculé : dernier ramassage terminé du quartier
+— stalenessPercent → calculé : (temps écoulé / délai moyen) × 100
+archived_at TIMESTAMPTZ — exposé en booléen
+— perimeter : objet imbriqué (Polygon)
+— averageIntervalDays → calculé : délai moyen entre deux ramassages, tous quartiers | L48=jeton requis
+filtres : withPerimeter | M48=GET /districts
+listDistricts
+A49=Règles métier | B49=Progression = (temps écoulé depuis le dernier ramassage / D) × 100. Paliers : vert foncé (0 à moins de 75 %), vert clair (75 à moins de 100 %), jaune (100 à moins de 125 %), orange (125 à 150 %), rouge (au-delà de 150 %). La couleur indique l'ancienneté du dernier ramassage.
+A50=Exceptions / cas alternatifs | B50=Quartier sans ramassage enregistré : Vert, et la dégradation de la couleur démarre à la création du quartier
+A51=Postconditions | B51=Couleur du quartier à jour sur la carte (UC-CAR-00) et dans sa fiche (UC-CAR-10).
+I53=Opérations API — UC-CAR-11
+I54=Opération | J54=operationId | K54=Accès | L54=Requête | M54=Réponse | N54=Erreurs | O54=Exceptions | P54=Conséquences | Q54=Hors ligne | R54=Informations techniques
+I55=GET /districts | J55=listDistricts | K55=Bearer
+Tout compte authentifié | L55=— | M55=200 DistrictList
+items[].id
+items[].name
+items[].borough
+items[].freshness
+items[].lastCleanupAt
+items[].stalenessPercent
+items[].isArchived
+items[].perimeter
+averageIntervalDays | N55=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O55=— | P55=— lecture seule | Q55=Lecture : dernière version connue affichée hors réseau | R55=La couleur est décidée par le SERVEUR, en paliers d'ancienneté : deux écrans qui appliqueraient les bornes coloreraient la carte différemment
+Palier recalculé chaque jour, et remis au plus frais dès qu'un ramassage est validé
+perimeter peut être absent
+A58=Cas d'utilisation : Information liée à un événement
+A59=ID unique | B59=UC-CAR-12 | D59=N° | E59=Étape | F59=Contexte | G59=Comportement du système | H59=Règles / Exceptions | I59=Table cible | J59=Donnée | K59=Type | L59=Validation | M59=Opération
+A60=Nom | B60=Accéder à l'information - Événements | D60=UC-CAR-12-1 | E60=L'utilisateur·rice sélectionne un événement | F60=UC-CAR-00-1 | G60=Le système affiche une bottom sheet pliée avec un résumé (carte sur le reste de l'écran) :
+- Nombre de personnes inscrites
+- Nom du ou de la référent·e de l'événement
+- Date de l'événement
+- Adresse de l'événement
+- Bouton « Rejoindre » | H60=Parmi les éléments, ne pas afficher les éléments qui n'ont pas été saisis lors de la création de l'événement (facultative).  | I60=cleanups
+brigades | J60=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K60=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L60=jeton requis | M60=GET /cleanups/{id}
+getCleanup
+A61=Acteur concerné | B61=Utilisateur·rice authentifié·e | D61=UC-CAR-12-2 | E61=L'utilisateur·rice ouvre la fiche événement (clic sur la bottom sheet pliée ou glissement vers le haut) | F61=Bottom sheet pliée ou UC-CAR-10-3 | G61=Le système affiche la fiche en plein écran (bottom sheet dépliée) avec toutes les informations :
+- Nombre de personnes inscrites (en-tête)
+- Adresse de l'événement (en-tête)
+- Nom du ou de la référent·e de l'événement (en-tête)
+- Date de l'événement (en-tête)
+- Bouton « Rejoindre » (en-tête)
+- Note d'information facultative
+- Label « Événement accessible aux membres de l'association uniquement » | H61=Parmi les éléments, ne pas afficher les éléments qui n'ont pas été saisis lors de la création de l'événement (facultative).  | I61=cleanups
+brigades
+users_cleanups_register | J61=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K61=attendance_claims.id UUID — idem
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L61=jeton requis | M61=GET /cleanups/{id}
+getCleanup
+A62=Préconditions | B62=L'utilisateur·rice a un compte actif, l'onglet « Carte » est ouvert (UC-CAR-00), le filtre « Événements » est sélectionné.
+A63=Déclencheur | B63=L'utilisateur·rice sélectionne un événement sur la carte.
+A64=Scénario nominal | B64=→ Voir le scénario nominal ci-contre
+A65=Règles métier | B65=Seuls les événements validés apparaissent (pas de brouillon). Les événements passés n'apparaissent pas.
+A66=Exceptions / cas alternatifs | B66=Clic sur « Rejoindre » : inscription à l'événement (L3, Participer à un ramassage).
+A67=Postconditions | B67=Fiche de l'événement affichée.
+I69=Opérations API — UC-CAR-12
+I70=Opération | J70=operationId | K70=Accès | L70=Requête | M70=Réponse | N70=Erreurs | O70=Exceptions | P70=Conséquences | Q70=Hors ligne | R70=Informations techniques
+I71=GET /cleanups/{id} | J71=getCleanup | K71=Bearer
+Tout compte authentifié | L71=— | M71=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N71=401 UNAUTHORIZED
+404 NOT_FOUND | O71=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P71=— lecture seule | Q71=Lecture : dernière version connue affichée hors réseau | R71=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I72=GET /cleanups/{id} | J72=getCleanup | K72=Bearer
+Tout compte authentifié | L72=— | M72=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N72=401 UNAUTHORIZED
+404 NOT_FOUND | O72=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P72=— lecture seule | Q72=Lecture : dernière version connue affichée hors réseau | R72=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+A74=Cas d'utilisation : Afficher la fiche commerçant et commander avec la monnaie virtuelle
+A75=ID unique | B75=UC-CAR-13 | D75=N° | E75=Étape | F75=Contexte | G75=Comportement du système | H75=Règles / Exceptions | I75=Table cible | J75=Donnée | K75=Type | L75=Validation | M75=Opération
+A76=Nom | B76=Accéder à l'information - Commerçant | D76=UC-CAR-13-1 | E76=L'utilisateur·rice sélectionne un commerce | F76=UC-CAR-00-1 | G76=Le système affiche une bottom sheet pliée avec un résumé (carte sur le reste de l'écran) :
+- Nom du commerce
+- Bouton « Commander »
+- Avantages et promotions, avec les labels « Pourcentage de remise » ou « Points de participation »
+- Conditions d'accès aux avantages : en vert si elles sont remplies, en rouge sinon | H76=Parmi les éléments, ne pas afficher les éléments qui n'ont pas été saisis lors de la création de la fiche commerçante (facultatifs).  | I76=shops
+shop_photos | J76=id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K76=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L76=jeton requis | M76=GET /shops/{id}
+getShop
+A77=Acteur concerné | B77=Utilisateur·rice authentifié·e
+A78=Préconditions | B78=L'utilisateur·rice a un compte actif, l'onglet « Carte » est ouvert (UC-CAR-00), le filtre « Commerçants » est sélectionné. | D78=UC-CAR-13-2 | E78=L'utilisateur·rice ouvre la fiche du commerce (clic sur la bottom sheet pliée ou glissement vers le haut) | F78=Bottom sheet pliée | G78=Le système affiche la fiche en plein écran (bottom sheet dépliée) avec toutes les informations :
+- Nom du commerce (en-tête)
+- Bouton « Commander », (en-tête)
+- Adresse, horaires d'ouverture et description du commerce (UC-COM-02)
+- Conditions d'accès aux avantages, en vert ou en rouge (en-tête)
+- Articles proposés par le commerce
+- Détail de l'offre partenaire : par exemple X % de remise, ou un article A en échange de B points
+- Le solde de monnaie virtuelle | H78=Parmi les éléments, ne pas afficher les éléments qui n'ont pas été saisis lors de la création de la fiche commerçante (facultatifs). 
+Le bouton "Commander" est bloqué si les conditions d'accès aux avantages ne sont pas remplies, et tant qu'aucun produit n'est sélectionné.  | I78=shops
+shop_photos
+perks | J78=getShop :
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled
+
+listPerks :
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | K78=getShop :
+id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN
+
+listPerks :
+id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L78=getShop :
+jeton requis
+
+listPerks :
+jeton requis
+filtres : status | M78=GET /shops/{id}
+getShop
+
+GET /shops/{id}/perks
+listPerks
+A79=Déclencheur | B79=L'utilisateur·rice sélectionne un commerce sur la carte.
+A80=Scénario nominal | B80=→ Voir le scénario nominal ci-contre | D80=UC-CAR-13-3 | I80=— | J80=— | K80=— | L80=— | M80=— (côté client) : le panier se constitue dans l'écran, rien n'est envoyé
+A81=Règles métier | B81=Les articles sont publiés par le commerce, sans validation de l'association (UC-COM-04). Les commerces suspendus n'apparaissent pas (UC-COM-12). Conditions d'accès en vert si elles sont remplies, en rouge sinon. | E81=L'utilisateur-ice sélectionne les produits et leur quantité pour sa commande. | F81=Bottom sheet dépliée | G81=Le système actualise le solde de monnaie virtuelle  à chaque sélection / déselection.  
+ | H81=Le bouton "Commander" se débloque lorsque l'utilisateur sélectionne au moins 1 produit, si les conditions d'accès aux avantages sont remplies
+A82=Exceptions / cas alternatifs | B82=Clic sur « Commander » en UC-CAR-13-2 : Le bouton "commander" est bloqué si les conditions d'accès aux avantages ne sont pas remplies (affichage en rouge) et si aucun produit n'est sélectionné.   | D82=UC-CAR-13-4 | E82=L'utilisateur valide sa commande en cliquant sur le bouton "Commander".  | F82=Commande constituée | G82=
+Le système génère un QR code associé à la commande, affiche la commande en question, et propose un lien "Mode confiance" | I82=transactions
+contains
+perks
+point_operations | J82=lines
+id
+shopId
+volunteerFirstName
+volunteerUserId
+status
+totalPointsCost
+amountDue
+qrToken
+qrExpiresAt
+validatedAt
+cancelledAt
+cancellationReason
+createdAt | K82=— lines : objet imbriqué (liste)
+id_transactions UUID
+id_shops UUID
+— volunteerFirstName → jointure : first_name
+id_users UUID
+status VARCHAR(20)
+— totalPointsCost → calculé : somme des lignes du panier
+— amountDue → calculé : prix du produit moins la remise (UC-COM-08)
+qr_code_token VARCHAR(255)
+qr_expires_at TIMESTAMPTZ
+validated_at TIMESTAMPTZ
+cancelled_at TIMESTAMPTZ
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L82=lines : obligatoire, ≥ 1 élément(s)
+aucun champ non déclaré accepté
+jeton requis | M82=POST /shops/{id}/redemption
+redeemPerks
+A83=Postconditions | B83=La transaction est enregistrée en base | E83=Le commerçant scan le QR Code, ou le mode confiance est utilisé. | F83=Commande validée | G83=Le système actualise le solde de monnaie virtuelle. La commande est archivée et historisée
+ | H83=Animation en vert ou rouge sur tout l'écran, infirmant ou confirmant la transaction, avec une croix pour revenir à la carte (UC-CAR-00-1)
+I85=Opérations API — UC-CAR-13
+I86=Opération | J86=operationId | K86=Accès | L86=Requête | M86=Réponse | N86=Erreurs | O86=Exceptions | P86=Conséquences | Q86=Hors ligne | R86=Informations techniques
+I87=GET /shops/{id} | J87=getShop | K87=Bearer
+Tout compte authentifié | L87=— | M87=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N87=401 UNAUTHORIZED
+404 NOT_FOUND | O87=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P87=— lecture seule | Q87=Lecture : dernière version connue affichée hors réseau | R87=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+I88=GET /shops/{id} | J88=getShop | K88=Bearer
+Tout compte authentifié | L88=— | M88=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N88=401 UNAUTHORIZED
+404 NOT_FOUND | O88=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P88=— lecture seule | Q88=Lecture : dernière version connue affichée hors réseau | R88=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+I89=GET /shops/{id}/perks | J89=listPerks | K89=Bearer
+Tout compte authentifié | L89=— | M89=200 PerkList
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | N89=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O89=404 commerce suspendu, pour un compte de l'application | P89=— lecture seule | Q89=Lecture : dernière version connue affichée hors réseau | R89=Application : dotations ACTIVES seulement, avec isEligible
+Commerçant·e et back-office : les trois statuts
+I90=POST /shops/{id}/redemption | J90=redeemPerks | K90=Bearer
+Bénévole authentifié·e | L90=RedemptionRequest
+lines | M90=201 Transaction
+id
+shopId
+volunteerFirstName
+volunteerUserId
+status
+lines
+totalPointsCost
+amountDue
+qrToken
+qrExpiresAt
+validatedAt
+cancelledAt
+cancellationReason
+createdAt | N90=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O90=409 solde insuffisant, niveau minimum, nombre de ramassages, limite par personne ou stock — le refus dit lequel
+409 commerce suspendu
+409 ou 400 dotation en pause, archivée, ou d'un autre commerce | P90=Commande créée EN ATTENTE et jeton rendu pour le QR code
+ELLE NE DÉBITE RIEN : les points restent au·à la bénévole jusqu'au scan, et la commande expire au bout de CINQ MINUTES sans rien avoir prélevé
+En mode confiance, la commande est validée sans scan et la réponse porte déjà le statut validated | Q90=Non, réseau requis | R90=Pas de clé d'idempotence et pas d'occurredAt : on commande au comptoir, c'est une action synchrone
+A92=Fonctionnalité : Naviguer sur la carte
+A93=Cas d'utilisation : Zoomer / Dézoomer sur la carte
+A94=ID unique | B94=UC-CAR-20 | D94=N° | E94=Étape | F94=Contexte | G94=Comportement du système | H94=Règles / Exceptions | I94=Table cible | J94=Donnée | K94=Type | L94=Validation | M94=Opération
+A95=Nom | B95=Zoomer / Dézoomer sur la carte | D95=UC-CAR-20-1 | E95=L'utilisateur·rice écarte ou pince deux doigts sur la carte | F95=UC-CAR-00-1 | G95=Le système agrandit ou rapetisse la carte | H95=Échelle maximale : 1:2000. Échelle minimale : 1:≈5 | I95=— | J95=— | K95=— | L95=— | M95=— (côté client)
+A96=Acteur concerné | B96=Utilisateur·rice authentifié·e
+A97=Préconditions | B97=L'utilisateur·rice a un compte actif, l'onglet « Carte » est ouvert (UC-CAR-00).
+A98=Déclencheur | B98=L'utilisateur·rice écarte ou pince deux doigts sur la carte.
+A99=Scénario nominal | B99=→ Voir le scénario nominal ci-contre
+A100=Règles métier | B100=Le zoom s'arrête aux échelles minimale et maximale.
+A101=Exceptions / cas alternatifs | B101=Échelle limite atteinte : la carte ne zoome ou dezoome plus.
+A102=Postconditions | B102=Carte affichée à la nouvelle échelle.
+A104=Cas d'utilisation : Se déplacer sur la carte
+A105=ID unique | B105=UC-CAR-21 | D105=N° | E105=Étape | F105=Contexte | G105=Comportement du système | H105=Règles / Exceptions | I105=Table cible | J105=Donnée | K105=Type | L105=Validation | M105=Opération
+A106=Nom | B106=Se déplacer sur la carte | D106=UC-CAR-21-1 | E106=L'utilisateur·rice fait glisser un doigt sur la carte | F106=UC-CAR-00-1 | G106=Le système fait défiler la carte dans le sens du déplacement du doigt | H106=Action active tant que le doigt reste appuyé, à distinguer d'un simple clic | I106=— | J106=— | K106=— | L106=— | M106=— (côté client)
+A107=Acteur concerné | B107=Utilisateur·rice authentifié·e
+A108=Préconditions | B108=L'utilisateur·rice a un compte actif, l'onglet « Carte » est ouvert (UC-CAR-00).
+A109=Déclencheur | B109=L'utilisateur·rice fait glisser un doigt sur la carte.
+A110=Scénario nominal | B110=→ Voir le scénario nominal ci-contre
+A111=Règles métier | B111=Le déplacement reste dans les limites de la carte (UC-CAR-00).
+A112=Exceptions / cas alternatifs | B112=Limite atteinte : la carte ne défile plus.
+A113=Postconditions | B113=Carte affichée sur la nouvelle zone.
+A115=Fonctionnalité : Filtrer la carte interactive
+A116=ID unique | B116=UC-CAR-30 | D116=N° | E116=Étape | F116=Contexte | G116=Comportement du système | H116=Règles / Exceptions | I116=Table cible | J116=Donnée | K116=Type | L116=Validation | M116=Opération
+A117=Nom | B117=Filtrer les éléments affichés sur la carte | D117=UC-CAR-30-1 | E117=L'utilisateur·rice désélectionne un ou plusieurs éléments du filtre | F117=UC-CAR-00-1 | G117=Le système masque les éléments désélectionnés | I117=— | J117=— | K117=— | L117=— | M117=— (côté client) : le filtre masque des éléments déjà chargés
+A118=Acteur concerné | B118=Utilisateur·rice authentifié·e | D118=UC-CAR-30-2 | E118=L'utilisateur·rice resélectionne un ou plusieurs éléments du filtre | F118=UC-CAR-30-1 | G118=Le système affiche de nouveau les éléments resélectionnés | I118=— | J118=— | K118=— | L118=— | M118=— (côté client) : le filtre masque des éléments déjà chargés
+A119=Préconditions | B119=L'utilisateur·rice a un compte actif, l'onglet « Carte » est ouvert (UC-CAR-00).
+A120=Déclencheur | B120=L'utilisateur·rice touche un filtre de la carte.
+A121=Scénario nominal | B121=→ Voir le scénario nominal ci-contre
+A122=Règles métier | B122=La désélection et la resélection sont possibles sans limite. Les filtres agissent uniquement sur la carte, pas sur la fiche quartier (UC-CAR-10).
+A123=Exceptions / cas alternatifs | B123=Tous les filtres désélectionnés : la carte n'affiche que le fond de plan.
+A124=Postconditions | B124=Carte filtrée affichée

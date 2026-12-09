@@ -1,0 +1,2096 @@
+L6 commerçants
+A1=L6 — Commerçants
+A2=Périmètre couvert : Partenariat commerçants · Gestion de la fiche commerçant | H2=← Retour au sommaire
+A3=Chantal
+A4=Lot fonctionnel : Commerçants
+A6=Fonctionnalité : Gérer les commerçant·es
+A7=ID unique | B7=UC-COM-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=Créer un commerce | D8=UC-COM-01-1 | E8=L'administrateur·rice ouvre la gestion des commerçant·es | F8=Administrateur·rice connecté·e au back-office | G8=Le système affiche la liste des commerces (nom, quartier, statut) et le bouton « Ajouter un commerce » | H8=Accès réservé à l'administrateur·rice | I8=shops
+districts | J8=items[].id
+items[].name
+items[].address
+items[].latitude
+items[].longitude
+items[].districtId
+items[].status
+items[].suspensionReason
+items[].description
+items[].openingHours
+items[].photoUrls
+items[].merchantUserId
+items[].invitationSentAt
+items[].invitationAcceptedAt
+items[].isTrustModeEnabled
+total
+page
+limit | K8=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L8=jeton requis
+filtres : search, districtId, status, page, limit | M8=GET /shops
+listShops
+A9=Acteur concerné | B9=Administrateur·rice | D9=UC-COM-01-2 | E9=L'administrateur·rice clique sur « Ajouter un commerce » | F9=Liste affichée | G9=Le système affiche le formulaire : nom du commerce, adresse, e-mail du·de la commerçant·e | I9=— | J9=— | K9=— | L9=— | M9=— (côté client) : formulaire
+A10=Préconditions | B10=L'administrateur·rice est connecté·e au back-office. | D10=UC-COM-01-3 | E10=L'administrateur·rice saisit les informations | F10=Formulaire affiché | G10=Le système géolocalise l'adresse et en déduit le quartier (L7) | H10=Adresse introuvable : champ en erreur | I10=— | J10=— | K10=— | L10=— | M10=— (côté client) : la géolocalisation de l'adresse est faite par le serveur à l'enregistrement
+A11=Déclencheur | B11=L'administrateur·rice clique sur « Ajouter un commerce » dans la gestion des commerçant·es. | D11=UC-COM-01-4 | E11=L'administrateur·rice enregistre | F11=Formulaire complet | G11=Le système crée le commerce au statut Actif et envoie l'invitation par e-mail au·à la commerçant·e | H11=E-mail déjà rattaché à un autre commerce : refus | I11=shops
+verification_tokens
+districts | J11=name
+address
+merchantEmail
+id
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K11=name VARCHAR(255)
+address VARCHAR(255)
+email VARCHAR(255)
+id_shops UUID
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L11=name : obligatoire, ≥ 1 car., ≤ 255 car.
+address : obligatoire, ≥ 1 car., ≤ 255 car.
+merchantEmail : obligatoire, format email, ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M11=POST /shops
+createShop
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre | D12=UC-COM-01-5 | E12=Le système affiche la fiche du commerce | F12=Commerce créé | G12=Le système affiche la fiche avec l'état de l'invitation (envoyée, acceptée) | H12=Invitation non reçue : bouton « Renvoyer l'invitation » | I12=— | J12=— | K12=— | L12=— | M12=— (côté client) : createShop a renvoyé la fiche
+A13=Règles métier | B13=La création des commerces est réservée à l'association, dans le back-office : il n'y a pas d'inscription libre. Champs obligatoires : nom du commerce, adresse, e-mail du·de la commerçant·e. L'adresse est géolocalisée et détermine le quartier de rattachement (L7). À la création, une invitation est envoyée par e-mail au·à la commerçant·e pour créer son compte (rôle Commerçant·e, L1). Un commerce n'est jamais supprimé : il est suspendu (UC-COM-12), pour conserver l'historique des transactions.
+A14=Exceptions / cas alternatifs | B14=Champ obligatoire manquant ou adresse introuvable : enregistrement bloqué, champ en erreur. E-mail déjà rattaché à un autre commerce : refus. Échec d'envoi de l'invitation : le commerce est créé et l'invitation peut être renvoyée.
+A15=Postconditions | B15=Le commerce est créé au statut Actif et rattaché à son quartier. L'invitation est envoyée au·à la commerçant·e.
+I17=Opérations API — UC-COM-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=GET /shops | J19=listShops | K19=Bearer
+Tout compte authentifié | L19=— | M19=200 ShopList
+items[].id
+items[].name
+items[].address
+items[].latitude
+items[].longitude
+items[].districtId
+items[].status
+items[].suspensionReason
+items[].description
+items[].openingHours
+items[].photoUrls
+items[].merchantUserId
+items[].invitationSentAt
+items[].invitationAcceptedAt
+items[].isTrustModeEnabled
+total
+page
+limit | N19=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O19=403 filtre status=suspended demandé par un compte de l'application | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=Les commerces suspendus sont absents pour un compte de l'application
+I20=POST /shops | J20=createShop | K20=Bearer
+Back-office — 403 pour un compte de l'application | L20=ShopCreation
+name
+address
+merchantEmail | M20=201 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N20=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+409 CONFLICT | O20=400 adresse introuvable à la géolocalisation
+409 adresse e-mail déjà rattachée à un autre commerce | P20=Commerce créé Actif, quartier de rattachement calculé depuis l'adresse
+Invitation envoyée par e-mail au·à la commerçant·e pour créer son compte | Q20=Non, réseau requis | R20=L'échec d'envoi NE FAIT PAS échouer la création : l'e-mail part par un travail de fond, et l'invitation se renvoie (resendShopInvitation)
+A22=ID unique | B22=UC-COM-11 | D22=N° | E22=Étape | F22=Contexte | G22=Comportement du système | H22=Règles / Exceptions | I22=Table cible | J22=Donnée | K22=Type | L22=Validation | M22=Opération
+A23=Nom | B23=Modifier un commerce (back-office) | D23=UC-COM-11-1 | E23=L'administrateur·rice ouvre la fiche d'un commerce et clique sur « Modifier » | F23=Commerce existant | G23=Le système affiche le formulaire pré-rempli | I23=shops | J23=id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K23=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L23=jeton requis | M23=GET /shops/{id}
+getShop
+A24=Acteur concerné | B24=Administrateur·rice | D24=UC-COM-11-2 | E24=L'administrateur·rice modifie le nom, l'adresse ou l'e-mail | F24=Formulaire affiché | G24=Le système contrôle les champs et recalcule le quartier si l'adresse change | H24=Adresse introuvable : champ en erreur | I24=— | J24=— | K24=— | L24=— | M24=— (côté client) : contrôle de forme avant l'envoi
+A25=Préconditions | B25=L'administrateur·rice est connecté·e au back-office. Le commerce existe. | D25=UC-COM-11-3 | E25=L'administrateur·rice enregistre | F25=Formulaire valide | G25=Le système enregistre la modification dans l'historique du commerce (auteur, date) | H25=Nouvel e-mail : nouvelle invitation envoyée | I25=shops
+audit_logs | J25=name
+address
+merchantEmail
+id
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K25=name VARCHAR(255)
+address VARCHAR(255)
+email VARCHAR(255)
+id_shops UUID
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L25=name : ≥ 1 car., ≤ 255 car.
+address : ≥ 1 car., ≤ 255 car.
+merchantEmail : format email, ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M25=PATCH /shops/{id}
+updateShop
+A26=Déclencheur | B26=L'administrateur·rice clique sur « Modifier » dans la fiche d'un commerce.
+A27=Scénario nominal | B27=→ Voir le scénario nominal ci-contre
+A28=Règles métier | B28=L'administrateur·rice modifie le nom, l'adresse et l'e-mail rattaché. Un changement d'adresse recalcule le quartier (L7). La description, les photos et les horaires restent gérés par le·la commerçant·e (UC-COM-02). Chaque modification est enregistrée dans l'historique du commerce (auteur, date).
+A29=Exceptions / cas alternatifs | B29=Adresse introuvable : champ en erreur. Nouvel e-mail déjà rattaché à un autre commerce : refus. Changement d'e-mail : une nouvelle invitation est envoyée à la nouvelle adresse.
+A30=Postconditions | B30=La fiche du commerce est à jour et la modification est enregistrée dans son historique.
+I32=Opérations API — UC-COM-11
+I33=Opération | J33=operationId | K33=Accès | L33=Requête | M33=Réponse | N33=Erreurs | O33=Exceptions | P33=Conséquences | Q33=Hors ligne | R33=Informations techniques
+I34=GET /shops/{id} | J34=getShop | K34=Bearer
+Tout compte authentifié | L34=— | M34=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N34=401 UNAUTHORIZED
+404 NOT_FOUND | O34=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P34=— lecture seule | Q34=Lecture : dernière version connue affichée hors réseau | R34=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+I35=PATCH /shops/{id} | J35=updateShop | K35=Bearer
+Back-office — 403 pour un·e commerçant·e | L35=ShopUpdate
+name
+address
+merchantEmail | M35=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N35=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O35=403 commerçant·e, qui tient sa vitrine par updateStorefront
+409 adresse e-mail déjà rattachée ailleurs | P35=Nom, adresse ou adresse e-mail modifiés
+Un changement d'adresse RECALCULE le quartier de rattachement
+Un changement d'adresse e-mail ENVOIE UNE NOUVELLE INVITATION : c'est un transfert de compte
+Chaque modification est enregistrée à l'historique du commerce | Q35=Non, réseau requis | R35=Partage explicite : l'adresse appartient à l'association, la vitrine au·à la commerçant·e
+A37=ID unique | B37=UC-COM-12 | D37=N° | E37=Étape | F37=Contexte | G37=Comportement du système | H37=Règles / Exceptions | I37=Table cible | J37=Donnée | K37=Type | L37=Validation | M37=Opération
+A38=Nom | B38=Suspendre ou réactiver un commerce | D38=UC-COM-12-1 | E38=L'administrateur·rice ouvre la fiche du commerce et clique sur « Suspendre » | F38=Commerce Actif | G38=Le système demande le motif et une confirmation | H38=Motif obligatoire | I38=— | J38=— | K38=— | L38=— | M38=— (côté client) : le motif est obligatoire
+A39=Acteur concerné | B39=Administrateur·rice | D39=UC-COM-12-2 | E39=L'administrateur·rice confirme | F39=Motif saisi | G39=Le système passe le commerce au statut Suspendu, le retire de la carte et de la liste, retire ses offres et bloque le scan des QR codes | H39=Historique des transactions conservé | I39=shops | J39=reason
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K39=suspension_reason VARCHAR(255)
+id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L39=reason : obligatoire, ≥ 1 car., ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M39=POST /shops/{id}/suspension
+suspendShop
+A40=Préconditions | B40=L'administrateur·rice est connecté·e au back-office. Le commerce existe. | D40=UC-COM-12-3 | E40=Le système informe le·la commerçant·e | F40=Commerce suspendu | G40=Le système envoie un e-mail au·à la commerçant·e et enregistre l'action dans l'historique du commerce (auteur, date, motif) | I40=— | J40=— | K40=— | L40=— | M40=— (côté serveur) : e-mail au·à la commerçant·e — il n'a plus accès à sa vitrine (ADR 0020)
+A41=Déclencheur | B41=Fin ou pause du partenariat, ou compte commerçant·e désactivé (L1) : l'administrateur·rice clique sur « Suspendre » ou « Réactiver » dans la fiche du commerce. | D41=UC-COM-12-4 | E41=Plus tard, l'administrateur·rice clique sur « Réactiver » | F41=Commerce Suspendu | G41=Le système repasse le commerce au statut Actif et remet en ligne ses offres actives | H41=Commerçant·e informé·e par e-mail | I41=shops | J41=id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K41=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L41=jeton requis | M41=POST /shops/{id}/reactivation
+reactivateShop
+A42=Scénario nominal | B42=→ Voir le scénario nominal ci-contre
+A43=Règles métier | B43=Un commerce n'est jamais supprimé : il est suspendu, pour conserver l'historique des transactions et des dotations (UC-COM-09, UC-COM-10). Un commerce suspendu disparaît de la carte et de la liste des commerces (L7, UC-COM-03), ses offres ne sont plus proposées et le scan des QR codes est bloqué ; le·la commerçant·e garde l'accès à son historique et à ses justificatifs. Le motif de suspension est obligatoire. La réactivation remet en ligne le commerce et ses offres actives.
+A44=Exceptions / cas alternatifs | B44=Commerce déjà suspendu : seule l'action « Réactiver » est proposée. QR code scanné par un commerce suspendu : refus.
+A45=Postconditions | B45=Le commerce est Suspendu (ou de nouveau Actif). Le·la commerçant·e est informé·e par e-mail et l'action est enregistrée dans l'historique du commerce.
+I47=Opérations API — UC-COM-12
+I48=Opération | J48=operationId | K48=Accès | L48=Requête | M48=Réponse | N48=Erreurs | O48=Exceptions | P48=Conséquences | Q48=Hors ligne | R48=Informations techniques
+I49=POST /shops/{id}/suspension | J49=suspendShop | K49=Bearer
+Back-office | L49=ShopSuspension
+reason | M49=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N49=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O49=409 commerce déjà suspendu | P49=Commerce retiré de la carte et de la liste, ses dotations retirées, et LE SCAN DE SES QR CODES BLOQUÉ
+Motif obligatoire, envoyé par e-mail au·à la commerçant·e : c'est la seule explication qu'il·elle recevra
+Action enregistrée à l'historique du commerce | Q49=Non, réseau requis | R49=UN COMMERCE N'EST JAMAIS SUPPRIMÉ : l'historique des échanges est conservé, et le·la commerçant·e garde l'accès à sa comptabilité
+I50=POST /shops/{id}/reactivation | J50=reactivateShop | K50=Bearer
+Back-office | L50=— | M50=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N50=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O50=409 commerce déjà actif | P50=Commerce remis en ligne, ses dotations ACTIVES remises en circulation
+Le·la commerçant·e est informé·e par e-mail | Q50=Non, réseau requis | R50=Les dotations en pause ou archivées restent comme elles étaient
+A52=ID unique | B52=UC-COM-02 | D52=N° | E52=Étape | F52=Contexte | G52=Comportement du système | H52=Règles / Exceptions | I52=Table cible | J52=Donnée | K52=Type | L52=Validation | M52=Opération
+A53=Nom | B53=Modifier son commerce  | D53=UC-COM-02-1 | E53=Le·la commerçant·e accède à l'onglet « Vitrine » | F53=Commerçant·e authentifié·e et compte actif. | G53=Le système affiche la fiche actuelle du commerce | H53=Accès réservé au·à la commerçant·e associé·e à la fiche | I53=shops
+shop_photos | J53=id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K53=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L53=jeton requis | M53=GET /shops/{id}
+getShop
+A54=Acteur concerné | B54=Commerçant·e | D54=UC-COM-02-2 | E54=Le·la commerçant·e consulte les informations de sa vitrine | F54=Fiche commerçant·e affichée | G54=Le système présente la description, les photos, les horaires et l'adresse enregistrés | H54=La vitrine comporte ces quatre catégories d'informations | I54=— | J54=— | K54=— | L54=— | M54=— (côté client)
+A55=Préconditions | B55=Le commerce existe dans le référentiel de l'association. Le·la commerçant·e est authentifié·e et son compte est actif. Une fiche commerçant·e est associée au compte | D55=UC-COM-02-3 | E55=Le·la commerçant·e sélectionne une information à modifier | F55=Informations de la vitrine consultables | G55=Le système affiche les champs modifiables avec leurs valeurs actuelles | H55=L'adresse (et donc le quartier) n'est modifiable que par l'administrateur·rice (UC-COM-11) | I55=— | J55=— | K55=— | L55=— | M55=— (côté client)
+A56=Déclencheur | B56=Le·la commerçant·e accède à l'onglet "vitrine" et souhaite modifier les informations de son établissement | D56=UC-COM-02-4 | E56=Le·la commerçant·e modifie la description, les horaires et/ou les photos | F56=Formulaire de modification affiché | G56=Le système contrôle les informations saisies et les fichiers transmis | H56=Photos JPG ou PNG, 5 Mo maximum chacune, 5 photos au plus | I56=— | J56=— | K56=— | L56=— | M56=— (côté client) : les photos montent au stockage objet par URL signée (ADR 0016)
+A57=Scénario nominal | B57=→ Voir le scénario nominal ci-contre | D57=UC-COM-02-5 | E57=Le·la commerçant·e confirme l'enregistrement des modifications | F57=Informations modifiées | G57=Le système sauvegarde les modifications et affiche une confirmation. | H57=Une confirmation explicite est nécessaire avant l'enregistrement | I57=shops
+shop_photos | J57=description
+openingHours
+photoUrls
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K57=description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L57=description : ≤ 2000 car.
+openingHours : ≤ 1000 car.
+aucun champ non déclaré accepté
+jeton requis | M57=PUT /shops/{id}/storefront
+updateStorefront
+A58=Règles métier | B58=La vitrine contient une description, des photos, les horaires et l'adresse du commerce. Les modifications doivent être confirmées avant leur enregistrement | D58=UC-COM-02-6 | E58=Le·la commerçant·e consulte à nouveau sa vitrine | F58=Modifications enregistrées | G58=Le système affiche les dernières informations enregistrées | H58=Les informations affichées doivent correspondre aux données sauvegardées | I58=shops
+shop_photos | J58=id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K58=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L58=jeton requis | M58=GET /shops/{id}
+getShop
+A59=Exceptions / cas alternatifs | B59=Description vide ou trop longue ; photo non conforme ou trop volumineuse ; échec du chargement d'une photo ; perte de connexion lors de l'enregistrement
+A60=Postconditions | B60=Les modifications autorisées sont enregistrées et les informations actualisées sont affichées dans la vitrine du commerce
+I62=Opérations API — UC-COM-02
+I63=Opération | J63=operationId | K63=Accès | L63=Requête | M63=Réponse | N63=Erreurs | O63=Exceptions | P63=Conséquences | Q63=Hors ligne | R63=Informations techniques
+I64=GET /shops/{id} | J64=getShop | K64=Bearer
+Tout compte authentifié | L64=— | M64=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N64=401 UNAUTHORIZED
+404 NOT_FOUND | O64=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P64=— lecture seule | Q64=Lecture : dernière version connue affichée hors réseau | R64=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+I65=PUT /shops/{id}/storefront | J65=updateStorefront | K65=Bearer
+Commerçant·e de CE commerce | L65=StorefrontUpdate
+description
+openingHours
+photoUrls | M65=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N65=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O65=403 autre commerçant·e — un·e admin passe par updateShop
+409 commerce suspendu
+400 plus de cinq photos | P65=Description, horaires et photos mis à jour | Q65=Non, réseau requis | R65=NI NOM NI ADRESSE : un·e commerçant·e qui pourrait déplacer son commerce changerait son quartier sur la carte
+Un PUT : retirer une photo se fait en l'omettant
+Format et poids (JPG ou PNG, 5 Mo) contrôlés à la demande d'URL signée, le fichier ne passe pas par l'API
+I66=GET /shops/{id} | J66=getShop | K66=Bearer
+Tout compte authentifié | L66=— | M66=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N66=401 UNAUTHORIZED
+404 NOT_FOUND | O66=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P66=— lecture seule | Q66=Lecture : dernière version connue affichée hors réseau | R66=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+A68=ID unique | B68=UC-COM-03 | D68=N° | E68=Étape | F68=Contexte | G68=Comportement du système | H68=Règles / Exceptions | I68=Table cible | J68=Donnée | K68=Type | L68=Validation | M68=Opération
+A69=Nom | B69=Afficher les informations d'un·e commerçant·e | D69=UC-COM-03-1 | E69=L'utilisateur·rice accède à la liste ou à la carte des commerces | F69=Application accessible | G69=Le système affiche les commerces disponibles à la consultation | H69=Seuls les commerces publiés sont présentés | I69=shops
+districts | J69=items[].id
+items[].name
+items[].address
+items[].latitude
+items[].longitude
+items[].districtId
+items[].status
+items[].suspensionReason
+items[].description
+items[].openingHours
+items[].photoUrls
+items[].merchantUserId
+items[].invitationSentAt
+items[].invitationAcceptedAt
+items[].isTrustModeEnabled
+total
+page
+limit | K69=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L69=jeton requis
+filtres : search, districtId, status, page, limit | M69=GET /shops
+listShops
+A70=Acteur concerné | B70=Tous·tes les utilisateur·rice·s | D70=UC-COM-03-2 | E70=L'utilisateur·rice sélectionne un commerce | F70=Liste ou carte affichée | G70=Le système identifie le commerce sélectionné et ouvre sa fiche | H70=La fiche doit correspondre au commerce choisi | I70=— | J70=— | K70=— | L70=— | M70=— (côté client)
+A71=Préconditions | B71=Une fiche commerçant·e existe et contient des informations consultables | D71=UC-COM-03-3 | E71=L'utilisateur·rice consulte les informations du commerce | F71=Fiche commerçant·e ouverte | G71=Le système affiche la description, les photos, les horaires et l'adresse | H71=Les informations correspondent à la vitrine enregistrée | I71=shops
+shop_photos | J71=id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | K71=id_shops UUID
+name VARCHAR(255)
+address VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_districts UUID (nullable)
+status VARCHAR(20)
+suspension_reason VARCHAR(255)
+description TEXT
+opening_hours TEXT
+— photoUrls : objet imbriqué (liste)
+id_users UUID (nullable)
+invitation_sent_at TIMESTAMPTZ
+invitation_accepted_at TIMESTAMPTZ
+is_trust_mode_enabled BOOLEAN | L71=jeton requis | M71=GET /shops/{id}
+getShop
+A72=Déclencheur | B72=Un·e utilisateur·rice souhaite consulter les informations d'un commerce depuis l'application | D72=UC-COM-03-4 | E72=L'utilisateur·rice parcourt les informations de la fiche | F72=Informations affichées | G72=Le système permet de consulter les différents éléments disponibles | H72=Consultation uniquement : aucune modification n'est autorisée dans ce parcours | I72=perks
+levels | J72=items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | K72=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L72=jeton requis
+filtres : status | M72=GET /shops/{id}/perks
+listPerks
+A73=Scénario nominal | B73=→ Voir le scénario nominal ci-contre
+A74=Règles métier | B74=La fiche présente les informations de la vitrine : description, photos, horaires et adresse. Les informations affichées doivent correspondre aux données enregistrées dans la vitrine du commerce, sous réserve des règles de publication
+A75=Exceptions / cas alternatifs | B75=Fiche commerçant·e introuvable ; informations non disponibles ; échec du chargement de la fiche ou de ses photos
+A76=Postconditions | B76=L'utilisateur·rice a pu consulter les informations disponibles sur le·la commerçant·e sans modifier sa fiche
+I78=Opérations API — UC-COM-03
+I79=Opération | J79=operationId | K79=Accès | L79=Requête | M79=Réponse | N79=Erreurs | O79=Exceptions | P79=Conséquences | Q79=Hors ligne | R79=Informations techniques
+I80=GET /shops | J80=listShops | K80=Bearer
+Tout compte authentifié | L80=— | M80=200 ShopList
+items[].id
+items[].name
+items[].address
+items[].latitude
+items[].longitude
+items[].districtId
+items[].status
+items[].suspensionReason
+items[].description
+items[].openingHours
+items[].photoUrls
+items[].merchantUserId
+items[].invitationSentAt
+items[].invitationAcceptedAt
+items[].isTrustModeEnabled
+total
+page
+limit | N80=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O80=403 filtre status=suspended demandé par un compte de l'application | P80=— lecture seule | Q80=Lecture : dernière version connue affichée hors réseau | R80=Les commerces suspendus sont absents pour un compte de l'application
+I81=GET /shops/{id} | J81=getShop | K81=Bearer
+Tout compte authentifié | L81=— | M81=200 Shop
+id
+name
+address
+latitude
+longitude
+districtId
+status
+suspensionReason
+description
+openingHours
+photoUrls
+merchantUserId
+invitationSentAt
+invitationAcceptedAt
+isTrustModeEnabled | N81=401 UNAUTHORIZED
+404 NOT_FOUND | O81=404 commerce suspendu, pour un compte de l'application ; sa fiche reste visible du back-office et de son·sa commerçant·e | P81=— lecture seule | Q81=Lecture : dernière version connue affichée hors réseau | R81=Mode confiance et état de l'invitation ne sont rendus qu'au back-office et au·à la commerçant·e concerné·e
+I82=GET /shops/{id}/perks | J82=listPerks | K82=Bearer
+Tout compte authentifié | L82=— | M82=200 PerkList
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | N82=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O82=404 commerce suspendu, pour un compte de l'application | P82=— lecture seule | Q82=Lecture : dernière version connue affichée hors réseau | R82=Application : dotations ACTIVES seulement, avec isEligible
+Commerçant·e et back-office : les trois statuts
+A84=Fonctionnalité : Gérer les produits 
+A85=ID unique | B85=UC-COM-04 | D85=N° | E85=Étape | F85=Contexte | G85=Comportement du système | H85=Règles / Exceptions | I85=Table cible | J85=Donnée | K85=Type | L85=Validation | M85=Opération
+A86=Nom | B86=Créer une offre | D86=UC-COM-04-1 | E86=Le·la commerçant·e accède à l'onglet « Offres » | F86=Commerçant·e connecté·e | G86=Le système affiche la liste des offres existantes et une option d'ajout | H86=Les offres actives et en pause sont distinguées | I86=perks | J86=items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | K86=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L86=jeton requis
+filtres : status | M86=GET /shops/{id}/perks
+listPerks
+A87=Acteur concerné | B87=Commerçant·e | D87=UC-COM-04-2 | E87=Le·la commerçant·e sélectionne « Ajouter une offre » | F87=Liste des offres affichée | G87=Le système affiche le formulaire de création | I87=— | J87=— | K87=— | L87=— | M87=— (côté client) : formulaire
+A88=Préconditions | B88=Le·la commerçant·e est authentifié·e, son compte est actif et son commerce est Actif (non suspendu, UC-COM-12) | D88=UC-COM-04-3 | E88=Le·la commerçant·e choisit le type d'offre : produit offert ou remise | F88=Formulaire ouvert. | G88=Le système adapte les champs affichés au type choisi | H88=Les lots du mois ne sont pas créés depuis l'espace commerçant·e | I88=— | J88=— | K88=— | L88=— | M88=— (côté client) : le type décide des champs affichés
+A89=Déclencheur | B89=Le·la commerçant·e souhaite ajouter une nouvelle offre depuis l'onglet « Offres » | D89=UC-COM-04-4 | E89=Le·la commerçant·e renseigne l'intitulé, la description et ajoute une photo si prévue | F89=Type d'offre sélectionné | G89=Le système affiche et contrôle les champs correspondants | H89=Photo JPG ou PNG, 5 Mo maximum | I89=— | J89=— | K89=— | L89=— | M89=— (côté client)
+A90=Scénario nominal | B90=→ Voir le scénario nominal ci-contre | D90=UC-COM-04-5 | E90=Le·la commerçant·e renseigne le coût en points et les paramètres propres à l'offre | F90=Informations générales renseignées | G90=Le système affiche les champs spécifiques au type d'offre et vérifie leur cohérence | H90=Produit offert : allergènes, stock et limite. Remise : pourcentage ou montant et niveau minimum obligatoire | I90=— | J90=— | K90=— | L90=— | M90=— (côté client)
+A91=Règles métier | B91=Deux types d'offres sont prévus : produit offert et remise. Le·la commerçant·e définit le coût en points, les conditions d'accès et les limites d'utilisation. Pour un produit offert, il·elle renseigne le stock et les allergènes. Pour une remise, il·elle définit le pourcentage ou le montant de la remise et le niveau minimum requis. Le coût unitaire réel est également renseigné. Le commerce est responsable de ses offres : elles sont publiées directement, sans validation de l'association | D91=UC-COM-04-6 | E91=Le·la commerçant·e renseigne les conditions d'accès et le coût unitaire réel | F91=Paramètres de l'offre renseignés | G91=Le système prend en compte les conditions et contrôle les données saisies | H91=Niveau minimum et nombre de ramassages sur 30, 60 ou 90 jours possibles | I91=levels | J91=items[].number
+items[].name
+items[].xpThreshold
+items[].imageUrl | K91=number INT
+name VARCHAR(100)
+xp_threshold INT
+image_url VARCHAR(255) | L91=jeton requis | M91=GET /levels
+listLevels
+A92=Exceptions / cas alternatifs | B92=Informations obligatoires manquantes ou invalides ; allergènes non renseignés pour un produit offert ; niveau minimum manquant pour une remise ; échec de l'enregistrement | D92=UC-COM-04-7 | E92=Le·la commerçant·e valide la création de l'offre | F92=Formulaire complété | G92=Le système enregistre l'offre et la publie directement | H92=Pas de validation par l'association : le commerce est responsable de ses offres | I92=perks
+levels | J92=type
+title
+description
+photoUrl
+pointsCost
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+id
+shopId
+status
+isEligible | K92=type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+id_perks UUID
+id_shops UUID
+status VARCHAR(20)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L92=type : obligatoire, valeurs : free_product, discount
+title : obligatoire, ≥ 1 car., ≤ 255 car.
+description : ≤ 2000 car.
+photoUrl : format uri
+pointsCost : obligatoire, ≥ 1
+discountType : valeurs : percentage, amount
+discountValue : ≥ 0
+minLevelNumber : ≥ 1, ≤ 50
+minCleanupCount : ≥ 1
+cleanupPeriodDays : valeurs : 30, 60, 90
+perUserLimit : ≥ 1
+stockQuantity : ≥ 0
+allergens : ≤ 255 car.
+realUnitCost : obligatoire, ≥ 0
+aucun champ non déclaré accepté
+jeton requis | M92=POST /shops/{id}/perks
+createPerk
+A93=Postconditions | B93=L'offre est enregistrée au statut Active et proposée aux bénévoles | D93=UC-COM-04-8 | E93=Le·la commerçant·e consulte le statut de l'offre | F93=Offre enregistrée | G93=Le système affiche l'offre et son statut | H93=L'offre apparaît au statut Active | I93=perks | J93=id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | K93=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L93=jeton requis | M93=GET /perks/{id}
+getPerk
+I95=Opérations API — UC-COM-04
+I96=Opération | J96=operationId | K96=Accès | L96=Requête | M96=Réponse | N96=Erreurs | O96=Exceptions | P96=Conséquences | Q96=Hors ligne | R96=Informations techniques
+I97=GET /shops/{id}/perks | J97=listPerks | K97=Bearer
+Tout compte authentifié | L97=— | M97=200 PerkList
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | N97=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O97=404 commerce suspendu, pour un compte de l'application | P97=— lecture seule | Q97=Lecture : dernière version connue affichée hors réseau | R97=Application : dotations ACTIVES seulement, avec isEligible
+Commerçant·e et back-office : les trois statuts
+I98=GET /levels | J98=listLevels | K98=Bearer
+Tout compte authentifié | L98=— | M98=200
+items[].number
+items[].name
+items[].xpThreshold
+items[].imageUrl | N98=401 UNAUTHORIZED | O98=— | P98=— lecture seule | Q98=Lecture : dernière version connue affichée hors réseau | R98=À METTRE EN CACHE : l'écran de progression doit s'afficher hors réseau
+Le barème est en base, donc paramétrable sans republier l'application
+I99=POST /shops/{id}/perks | J99=createPerk | K99=Bearer
+Commerçant·e du commerce, ou admin | L99=PerkWrite
+type
+title
+description
+photoUrl
+pointsCost
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost | M99=201 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N99=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O99=409 commerce suspendu
+400 produit offert sans ses allergènes ni son stock
+400 remise sans type, valeur ou niveau minimum | P99=Dotation créée et PUBLIÉE DIRECTEMENT, sans validation de l'association | Q99=Non, réseau requis | R99=Le coût unitaire réel est exigé : sans lui, la valeur annuelle ne se calcule pas et le reçu fiscal n'a pas de base
+Il n'existe aucune opération d'approbation de dotation
+I100=GET /perks/{id} | J100=getPerk | K100=Bearer
+Tout compte authentifié | L100=— | M100=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N100=401 UNAUTHORIZED
+404 NOT_FOUND | O100=404 dotation en pause ou archivée, pour un compte de l'application | P100=— lecture seule | Q100=Lecture : dernière version connue affichée hors réseau | R100=isEligible est calculé par le serveur : le client ne sait pas combien de fois la personne en a déjà profité
+A102=ID unique | B102=UC-COM-05 | D102=N° | E102=Étape | F102=Contexte | G102=Comportement du système | H102=Règles / Exceptions | I102=Table cible | J102=Donnée | K102=Type | L102=Validation | M102=Opération
+A103=Nom | B103=Mettre à jour les offres | D103=UC-COM-05-1 | E103=Le·la commerçant·e accède à l'onglet « Offres » | F103=Commerçant·e connecté·e | G103=Le système affiche ses offres | I103=perks | J103=items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | K103=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L103=jeton requis
+filtres : status | M103=GET /shops/{id}/perks
+listPerks
+A104=Acteur concerné | B104=Commerçant·e | D104=UC-COM-05-2 | E104=Le·la commerçant·e sélectionne l'offre à modifier | F104=Liste des offres affichée | G104=Le système affiche le détail de l'offre et les actions disponibles | I104=perks | J104=id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | K104=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L104=jeton requis | M104=GET /perks/{id}
+getPerk
+A105=Préconditions | B105=Le·la commerçant·e est authentifié·e, son compte est actif et l'offre existe dans son catalogue | D105=UC-COM-05-3 | E105=Le·la commerçant·e choisit l'option de modification | F105=Offre sélectionnée | G105=Le système affiche le formulaire prérempli avec les informations existantes | H105=Les modifications doivent être autorisées pour le statut de l'offre | I105=— | J105=— | K105=— | L105=— | M105=— (côté client)
+A106=Déclencheur | B106=Le·la commerçant·e souhaite modifier les caractéristiques d'une offre existante | D106=UC-COM-05-4 | E106=Le·la commerçant·e modifie les caractéristiques souhaitées | F106=Formulaire affiché | G106=Le système contrôle les informations saisies | I106=— | J106=— | K106=— | L106=— | M106=— (côté client) : contrôle de forme avant l'envoi
+A107=Scénario nominal | B107=→ Voir le scénario nominal ci-contre | D107=UC-COM-05-5 | E107=Le·la commerçant·e confirme les modifications | F107=Informations modifiées | G107=Le système enregistre les changements et les publie directement | H107=Pas de validation par l'association | I107=perks
+levels | J107=type
+title
+description
+photoUrl
+pointsCost
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+id
+shopId
+status
+isEligible | K107=type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+id_perks UUID
+id_shops UUID
+status VARCHAR(20)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L107=type : obligatoire, valeurs : free_product, discount
+title : obligatoire, ≥ 1 car., ≤ 255 car.
+description : ≤ 2000 car.
+photoUrl : format uri
+pointsCost : obligatoire, ≥ 1
+discountType : valeurs : percentage, amount
+discountValue : ≥ 0
+minLevelNumber : ≥ 1, ≤ 50
+minCleanupCount : ≥ 1
+cleanupPeriodDays : valeurs : 30, 60, 90
+perUserLimit : ≥ 1
+stockQuantity : ≥ 0
+allergens : ≤ 255 car.
+realUnitCost : obligatoire, ≥ 0
+aucun champ non déclaré accepté
+jeton requis | M107=PUT /perks/{id}
+updatePerk
+A108=Règles métier | B108=Le·la commerçant·e définit les caractéristiques de ses offres : type, prix en points, remise, conditions d'accès, limite et stock. Les règles propres aux produits offerts et aux remises restent applicables. Les modifications sont publiées directement, sans validation de l'association. Les échanges déjà réalisés gardent les conditions en vigueur au moment de l'échange | D108=UC-COM-05-6 | E108=Le·la commerçant·e consulte l'offre actualisée | F108=Modifications enregistrées | G108=Le système affiche les nouvelles informations et le statut de l'offre | I108=perks | J108=id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | K108=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L108=jeton requis | M108=GET /perks/{id}
+getPerk
+A109=Exceptions / cas alternatifs | B109=Offre introuvable ; informations invalides ou incomplètes ; modification non autorisée ; échec de l'enregistrement
+A110=Postconditions | B110=Les modifications autorisées sont enregistrées et les informations de l'offre sont actualisées
+I112=Opérations API — UC-COM-05
+I113=Opération | J113=operationId | K113=Accès | L113=Requête | M113=Réponse | N113=Erreurs | O113=Exceptions | P113=Conséquences | Q113=Hors ligne | R113=Informations techniques
+I114=GET /shops/{id}/perks | J114=listPerks | K114=Bearer
+Tout compte authentifié | L114=— | M114=200 PerkList
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | N114=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O114=404 commerce suspendu, pour un compte de l'application | P114=— lecture seule | Q114=Lecture : dernière version connue affichée hors réseau | R114=Application : dotations ACTIVES seulement, avec isEligible
+Commerçant·e et back-office : les trois statuts
+I115=GET /perks/{id} | J115=getPerk | K115=Bearer
+Tout compte authentifié | L115=— | M115=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N115=401 UNAUTHORIZED
+404 NOT_FOUND | O115=404 dotation en pause ou archivée, pour un compte de l'application | P115=— lecture seule | Q115=Lecture : dernière version connue affichée hors réseau | R115=isEligible est calculé par le serveur : le client ne sait pas combien de fois la personne en a déjà profité
+I116=PUT /perks/{id} | J116=updatePerk | K116=Bearer
+Commerçant·e du commerce, ou admin | L116=PerkWrite
+type
+title
+description
+photoUrl
+pointsCost
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost | M116=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N116=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O116=409 dotation ARCHIVÉE : elle est retirée définitivement
+400 mêmes règles conditionnelles qu'à la création | P116=Caractéristiques remplacées et publiées directement
+LES ÉCHANGES DÉJÀ RÉALISÉS GARDENT LEURS CONDITIONS : coût en points et coût unitaire sont copiés dans chaque échange à la validation | Q116=Non, réseau requis | R116=UN PUT et non un PATCH : les champs dépendent du type, une modification partielle aurait pu laisser une remise sans niveau minimum
+I117=GET /perks/{id} | J117=getPerk | K117=Bearer
+Tout compte authentifié | L117=— | M117=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N117=401 UNAUTHORIZED
+404 NOT_FOUND | O117=404 dotation en pause ou archivée, pour un compte de l'application | P117=— lecture seule | Q117=Lecture : dernière version connue affichée hors réseau | R117=isEligible est calculé par le serveur : le client ne sait pas combien de fois la personne en a déjà profité
+A119=ID unique | B119=UC-COM-06 | D119=N° | E119=Étape | F119=Contexte | G119=Comportement du système | H119=Règles / Exceptions | I119=Table cible | J119=Donnée | K119=Type | L119=Validation | M119=Opération
+A120=Nom | B120=Archiver ou mettre en pause une offre | D120=UC-COM-06-1 | E120=Le·la commerçant·e accède à la liste de ses offres | F120=Commerçant·e connecté·e | G120=Le système affiche les offres enregistrées | I120=perks | J120=items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | K120=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L120=jeton requis
+filtres : status | M120=GET /shops/{id}/perks
+listPerks
+A121=Acteur concerné | B121=Commerçant·e | D121=UC-COM-06-2 | E121=Le·la commerçant·e sélectionne l'offre | F121=Liste affichée. | G121=Le système affiche le détail de l'offre et les actions disponibles | I121=perks | J121=id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | K121=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L121=jeton requis | M121=GET /perks/{id}
+getPerk
+A122=Préconditions | B122=Le·la commerçant·e est authentifié·e, son compte est actif et l'offre existe dans son catalogue | D122=UC-COM-06-3 | E122=Le·la commerçant·e choisit « Mettre en pause » ou « Archiver » | F122=Offre sélectionnée | G122=Le système demande une confirmation et rappelle la différence : une offre en pause peut être réactivée, une offre archivée ne peut plus l'être | H122=Éviter une action par erreur | I122=— | J122=— | K122=— | L122=— | M122=— (côté client) : confirmation
+A123=Déclencheur | B123=Le·la commerçant·e souhaite retirer une offre de son catalogue, temporairement ou définitivement | D123=UC-COM-06-4 | E123=Le·la commerçant·e confirme | F123=Confirmation demandée | G123=Le système passe l'offre au statut En pause ou Archivée | H123=L'offre n'est plus proposée aux bénévoles | I123=perks | J123=status
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | K123=status VARCHAR(20)
+id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L123=status : obligatoire, valeurs : active, paused, archived
+aucun champ non déclaré accepté
+jeton requis | M123=PUT /perks/{id}/status
+setPerkStatus
+A124=Scénario nominal | B124=→ Voir le scénario nominal ci-contre | D124=UC-COM-06-5 | E124=Le·la commerçant·e revient à la liste des offres | F124=Action effectuée | G124=Le système actualise la liste et distingue les offres actives, en pause et archivées | H124=L'historique des transactions est conservé | I124=perks | J124=items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | K124=id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+status VARCHAR(20)
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L124=jeton requis
+filtres : status | M124=GET /shops/{id}/perks
+listPerks
+A125=Règles métier | B125=Une offre en pause est masquée temporairement et peut être réactivée à tout moment par le·la commerçant·e. Une offre archivée est retirée définitivement et ne peut plus être réactivée. Dans les deux cas, l'offre n'est plus proposée aux bénévoles et l'historique des transactions est conservé. Une offre n'est jamais supprimée | D125=UC-COM-06-6 | E125=Le·la commerçant·e réactive une offre en pause | F125=Offre En pause | G125=Le système repasse l'offre au statut Active et la propose de nouveau aux bénévoles | H125=Une offre archivée ne peut pas être réactivée | I125=perks | J125=status
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | K125=status VARCHAR(20)
+id_perks UUID
+id_shops UUID
+type VARCHAR(20)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+description TEXT
+photo_url VARCHAR(255)
+points_cost INT
+discount_type VARCHAR(20)
+discount_value DECIMAL(10,2)
+id_levels UUID — le contrat expose le numéro du niveau
+min_cleanup_count INT
+cleanup_period_days INT
+per_user_limit INT
+stock_quantity INT
+allergens VARCHAR(255)
+real_unit_cost DECIMAL(10,2)
+— isEligible → calculé : conditions de la dotation contre le compte qui regarde | L125=status : obligatoire, valeurs : active, paused, archived
+aucun champ non déclaré accepté
+jeton requis | M125=PUT /perks/{id}/status
+setPerkStatus
+A126=Exceptions / cas alternatifs | B126=Offre introuvable ; offre déjà archivée ; échec de l'action
+A127=Postconditions | B127=L'offre est En pause ou Archivée : elle n'est plus proposée aux bénévoles et son historique est conservé
+I129=Opérations API — UC-COM-06
+I130=Opération | J130=operationId | K130=Accès | L130=Requête | M130=Réponse | N130=Erreurs | O130=Exceptions | P130=Conséquences | Q130=Hors ligne | R130=Informations techniques
+I131=GET /shops/{id}/perks | J131=listPerks | K131=Bearer
+Tout compte authentifié | L131=— | M131=200 PerkList
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | N131=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O131=404 commerce suspendu, pour un compte de l'application | P131=— lecture seule | Q131=Lecture : dernière version connue affichée hors réseau | R131=Application : dotations ACTIVES seulement, avec isEligible
+Commerçant·e et back-office : les trois statuts
+I132=GET /perks/{id} | J132=getPerk | K132=Bearer
+Tout compte authentifié | L132=— | M132=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N132=401 UNAUTHORIZED
+404 NOT_FOUND | O132=404 dotation en pause ou archivée, pour un compte de l'application | P132=— lecture seule | Q132=Lecture : dernière version connue affichée hors réseau | R132=isEligible est calculé par le serveur : le client ne sait pas combien de fois la personne en a déjà profité
+I133=PUT /perks/{id}/status | J133=setPerkStatus | K133=Bearer
+Commerçant·e du commerce, ou admin | L133=status | M133=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N133=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O133=409 tentative de réactiver une dotation ARCHIVÉE : le retrait est définitif | P133=En pause : masquée temporairement, réactivable
+Archivée : retirée DÉFINITIVEMENT
+Dans les deux cas la dotation n'est plus proposée, et L'HISTORIQUE DES ÉCHANGES EST CONSERVÉ | Q133=Non, réseau requis | R133=Idempotente : poser le statut courant renvoie 200
+L'un des rares points où le contrat refuse une marche arrière
+I134=GET /shops/{id}/perks | J134=listPerks | K134=Bearer
+Tout compte authentifié | L134=— | M134=200 PerkList
+items[].id
+items[].shopId
+items[].type
+items[].title
+items[].description
+items[].photoUrl
+items[].pointsCost
+items[].status
+items[].discountType
+items[].discountValue
+items[].minLevelNumber
+items[].minCleanupCount
+items[].cleanupPeriodDays
+items[].perUserLimit
+items[].stockQuantity
+items[].allergens
+items[].realUnitCost
+items[].isEligible | N134=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O134=404 commerce suspendu, pour un compte de l'application | P134=— lecture seule | Q134=Lecture : dernière version connue affichée hors réseau | R134=Application : dotations ACTIVES seulement, avec isEligible
+Commerçant·e et back-office : les trois statuts
+I135=PUT /perks/{id}/status | J135=setPerkStatus | K135=Bearer
+Commerçant·e du commerce, ou admin | L135=status | M135=200 Perk
+id
+shopId
+type
+title
+description
+photoUrl
+pointsCost
+status
+discountType
+discountValue
+minLevelNumber
+minCleanupCount
+cleanupPeriodDays
+perUserLimit
+stockQuantity
+allergens
+realUnitCost
+isEligible | N135=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O135=409 tentative de réactiver une dotation ARCHIVÉE : le retrait est définitif | P135=En pause : masquée temporairement, réactivable
+Archivée : retirée DÉFINITIVEMENT
+Dans les deux cas la dotation n'est plus proposée, et L'HISTORIQUE DES ÉCHANGES EST CONSERVÉ | Q135=Non, réseau requis | R135=Idempotente : poser le statut courant renvoie 200
+L'un des rares points où le contrat refuse une marche arrière
+A137=Fonctionnalité : Gérer les transactions
+A138=ID unique | B138=UC-COM-07 | D138=N° | E138=Étape | F138=Contexte | G138=Comportement du système | H138=Règles / Exceptions | I138=Table cible | J138=Donnée | K138=Type | L138=Validation | M138=Opération
+A139=Nom | B139=Réaliser une transaction - produit offert | D139=UC-COM-07-1 | E139=Le·la commerçant·e sélectionne la fonction de scan | F139=Commerçant·e connecté·e, au comptoir | G139=Le système active la caméra du téléphone | H139=Autorisation d'accès à la caméra nécessaire | I139=— | J139=— | K139=— | L139=— | M139=— (côté client) : la caméra est locale
+A140=Acteur concerné | B140=Commerçant·e ; bénévole | D140=UC-COM-07-2 | E140=Le·la commerçant·e scanne le QR code présenté par le·la bénévole | F140=Caméra activée | G140=Le système vérifie la validité du QR code et récupère les informations relatives à l'échange | H140=QR code signé, valable cinq minutes et à usage unique | I140=— | J140=— | K140=— | L140=— | M140=— (côté client) : le QR porte un lien profond — identifiant et jeton (ADR 0024)
+A141=Préconditions | B141=Le·la commerçant·e est authentifié·e et son compte est actif. Une offre de type produit offert est disponible. Le·la bénévole est authentifié·e, dispose des points nécessaires et respecte les conditions d'accès à l'offre | D141=UC-COM-07-3 | E141=Le·la commerçant·e consulte le récapitulatif de l'échange | F141=QR code reconnu | G141=Le système affiche l'offre concernée, la quantité et le nombre de points à débiter | H141=Le commerce ne voit que le prénom du·de la bénévole | I141=— | J141=— | K141=— | L141=— | M141=— (côté client) : le récapitulatif vient du lien profond. AUCUNE OPÉRATION NE LIT UN ÉCHANGE EN ATTENTE — à trancher avec la MOA
+A142=Déclencheur | B142=Un·e bénévole souhaite échanger ses points contre un produit offert et présente son QR code au·à la commerçant·e | D142=UC-COM-07-4 | E142=Le·la commerçant·e vérifie les informations et choisit de valider l'échange | F142=Récapitulatif affiché | G142=Le système prépare la validation de la transaction | H142=Aucun débit avant la validation explicite du·de la commerçant·e | I142=— | J142=— | K142=— | L142=— | M142=— (côté client)
+A143=Scénario nominal | B143=→ Voir le scénario nominal ci-contre | D143=UC-COM-07-5 | E143=Le·la commerçant·e confirme la transaction | F143=Échange vérifié | G143=Le système débite les points, actualise le stock et les compteurs, puis enregistre la transaction en une seule opération | H143=Opération atomique : tout ou rien | I143=transactions
+contains
+perks
+point_operations | J143=token
+id
+shopId
+volunteerFirstName
+volunteerUserId
+status
+lines
+totalPointsCost
+amountDue
+qrToken
+qrExpiresAt
+validatedAt
+cancelledAt
+cancellationReason
+createdAt | K143=token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+id_transactions UUID
+id_shops UUID
+— volunteerFirstName → jointure : first_name
+id_users UUID
+status VARCHAR(20)
+— lines : objet imbriqué (TransactionLine)
+— totalPointsCost → calculé : somme des lignes du panier
+— amountDue → calculé : prix du produit moins la remise (UC-COM-08)
+qr_code_token VARCHAR(255)
+qr_expires_at TIMESTAMPTZ
+validated_at TIMESTAMPTZ
+cancelled_at TIMESTAMPTZ
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L143=token : obligatoire, ≥ 1 car., ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M143=POST /transactions/{id}/validation
+validateTransaction
+A144=Règles métier | B144=Le produit offert possède un coût en points, un stock et une limite d'utilisation par bénévole. Les allergènes sont renseignés. Le QR code est signé par le serveur, valable cinq minutes et à usage unique. Le débit des points, la diminution du stock et la mise à jour des compteurs sont réalisés en une seule opération | D144=UC-COM-07-6 | E144=Le·la commerçant·e consulte la confirmation | F144=Transaction enregistrée | G144=Le système confirme la validation de l'échange | H144=Le·la bénévole reçoit une notification de confirmation | I144=— | J144=— | K144=— | L144=— | M144=— (côté client) : validateTransaction a renvoyé l'échange validé
+A145=Exceptions / cas alternatifs | B145=QR code expiré ou déjà utilisé ; nombre de points insuffisant ; stock épuisé ; conditions d'accès non respectées ; limite d'utilisation atteinte ; refus de la transaction par le·la commerçant·e ; erreur de validation. Mode confiance activé pour le commerce (L8, UC-BKO-14) : la commande est validée sans scan du QR code (L7, UC-CAR-13)
+A146=Postconditions | B146=Si la transaction est validée, les points du·de la bénévole sont débités, le stock est mis à jour et la transaction est enregistrée. En cas de refus, aucun débit ni changement de stock n'est effectué
+I148=Opérations API — UC-COM-07
+I149=Opération | J149=operationId | K149=Accès | L149=Requête | M149=Réponse | N149=Erreurs | O149=Exceptions | P149=Conséquences | Q149=Hors ligne | R149=Informations techniques
+I150=POST /transactions/{id}/validation | J150=validateTransaction | K150=Bearer
+Commerce concerné, avec le jeton du QR code | L150=TransactionValidation
+token | M150=200 Transaction
+id
+shopId
+volunteerFirstName
+volunteerUserId
+status
+lines
+totalPointsCost
+amountDue
+qrToken
+qrExpiresAt
+validatedAt
+cancelledAt
+cancellationReason
+createdAt | N150=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O150=403 autre commerce
+403 commerce suspendu
+409 jeton expiré ou déjà utilisé
+409 stock épuisé ou conditions qui ne sont plus remplies : rien n'est débité | P150=Points débités, stock décrémenté et compteurs mis à jour EN UNE SEULE OPÉRATION — tout ou rien
+Le·la bénévole reçoit une notification de confirmation
+L'opération entre dans son historique de points | Q150=Non, réseau requis | R150=LE JETON AUTORISE, PAS L'IDENTIFIANT : sans lui, un commerce pourrait débiter quelqu'un qui n'est jamais venu
+Jeton à usage unique, valable cinq minutes
+Le·la commerçant·e ne voit que le PRÉNOM
+Le reste à payer d'une remise est encaissé en caisse, hors application
+A152=ID unique | B152=UC-COM-08 | D152=N° | E152=Étape | F152=Contexte | G152=Comportement du système | H152=Règles / Exceptions | I152=Table cible | J152=Donnée | K152=Type | L152=Validation | M152=Opération
+A153=Nom | B153=Réaliser une transaction avec une remise | D153=UC-COM-08-1 | E153=Le·la commerçant·e sélectionne la fonction de scan | F153=Commerçant·e connecté·e, au comptoir | G153=Le système active la caméra du téléphone | I153=— | J153=— | K153=— | L153=— | M153=— (côté client) : la caméra est locale
+A154=Acteur concerné | B154=Commerçant·e ; bénévole | D154=UC-COM-08-2 | E154=Le·la commerçant·e scanne le QR code présenté par le·la bénévole | F154=Caméra activée | G154=Le système vérifie la validité du QR code et récupère les informations relatives à l'échange | H154=QR code valable cinq minutes et à usage unique | I154=— | J154=— | K154=— | L154=— | M154=— (côté client) : même lien profond que pour un produit offert
+A155=Préconditions | B155=Le·la commerçant·e est authentifié·e et son compte est actif. Une offre de type remise est disponible. Le·la bénévole possède le niveau minimum et les points nécessaires pour bénéficier de la remise | D155=UC-COM-08-3 | E155=Le·la commerçant·e consulte le récapitulatif de la remise | F155=QR code reconnu | G155=Le système affiche la remise appliquée, les points à débiter et le montant restant à payer | H155=Le commerce ne voit que le prénom du·de la bénévole | I155=— | J155=— | K155=— | L155=— | M155=— (côté client) : le reste à payer est dans le lien profond — même manque qu'à UC-COM-07-3
+A156=Déclencheur | B156=Un·e bénévole souhaite utiliser ses points pour bénéficier d'une remise et présente son QR code au·à la commerçant·e | D156=UC-COM-08-4 | E156=Le·la commerçant·e encaisse le reste à payer | F156=Récapitulatif affiché | G156=Le système présente le montant à régler ; le paiement est effectué directement en caisse, hors application | H156=Paiement en espèces ou par carte | I156=— | J156=— | K156=— | L156=— | M156=— (côté client) : encaissement HORS APPLICATION, espèces ou carte — le contrat ne porte aucun paiement
+A157=Scénario nominal | B157=→ Voir le scénario nominal ci-contre | D157=UC-COM-08-5 | E157=Le·la commerçant·e valide l'échange | F157=Paiement complémentaire effectué | G157=Le système débite les points et enregistre la transaction | H157=Aucun débit avant la validation explicite | I157=transactions
+contains
+perks
+point_operations | J157=token
+id
+shopId
+volunteerFirstName
+volunteerUserId
+status
+lines
+totalPointsCost
+amountDue
+qrToken
+qrExpiresAt
+validatedAt
+cancelledAt
+cancellationReason
+createdAt | K157=token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+id_transactions UUID
+id_shops UUID
+— volunteerFirstName → jointure : first_name
+id_users UUID
+status VARCHAR(20)
+— lines : objet imbriqué (TransactionLine)
+— totalPointsCost → calculé : somme des lignes du panier
+— amountDue → calculé : prix du produit moins la remise (UC-COM-08)
+qr_code_token VARCHAR(255)
+qr_expires_at TIMESTAMPTZ
+validated_at TIMESTAMPTZ
+cancelled_at TIMESTAMPTZ
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L157=token : obligatoire, ≥ 1 car., ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M157=POST /transactions/{id}/validation
+validateTransaction
+A158=Règles métier | B158=Une remise peut être exprimée en pourcentage ou en montant. Elle nécessite un niveau minimum et coûte également des points. Le reste à payer est réglé en caisse par espèces ou carte, hors application, avant la validation de l'échange | D158=UC-COM-08-6 | E158=Le·la commerçant·e consulte la confirmation | F158=Transaction enregistrée | G158=Le système confirme la validation de l'échange | H158=Le·la bénévole reçoit une notification de confirmation | I158=— | J158=— | K158=— | L158=— | M158=— (côté client)
+A159=Exceptions / cas alternatifs | B159=QR code expiré ou déjà utilisé ; niveau minimum non atteint ; points insuffisants ; refus de la transaction ; paiement complémentaire non effectué ; erreur de validation. Reste à payer = prix du produit − remise (pourcentage ou montant). Mode confiance activé pour le commerce (L8, UC-BKO-14) : l'échange est validé sans scan du QR code (L7, UC-CAR-13)
+A160=Postconditions | B160=Si la transaction est validée, les points sont débités et l'échange est enregistré. Le paiement complémentaire a été effectué directement en caisse
+I162=Opérations API — UC-COM-08
+I163=Opération | J163=operationId | K163=Accès | L163=Requête | M163=Réponse | N163=Erreurs | O163=Exceptions | P163=Conséquences | Q163=Hors ligne | R163=Informations techniques
+I164=POST /transactions/{id}/validation | J164=validateTransaction | K164=Bearer
+Commerce concerné, avec le jeton du QR code | L164=TransactionValidation
+token | M164=200 Transaction
+id
+shopId
+volunteerFirstName
+volunteerUserId
+status
+lines
+totalPointsCost
+amountDue
+qrToken
+qrExpiresAt
+validatedAt
+cancelledAt
+cancellationReason
+createdAt | N164=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O164=403 autre commerce
+403 commerce suspendu
+409 jeton expiré ou déjà utilisé
+409 stock épuisé ou conditions qui ne sont plus remplies : rien n'est débité | P164=Points débités, stock décrémenté et compteurs mis à jour EN UNE SEULE OPÉRATION — tout ou rien
+Le·la bénévole reçoit une notification de confirmation
+L'opération entre dans son historique de points | Q164=Non, réseau requis | R164=LE JETON AUTORISE, PAS L'IDENTIFIANT : sans lui, un commerce pourrait débiter quelqu'un qui n'est jamais venu
+Jeton à usage unique, valable cinq minutes
+Le·la commerçant·e ne voit que le PRÉNOM
+Le reste à payer d'une remise est encaissé en caisse, hors application
+A166=ID unique | B166=UC-COM-09 | D166=N° | E166=Étape | F166=Contexte | G166=Comportement du système | H166=Règles / Exceptions | I166=Table cible | J166=Donnée | K166=Type | L166=Validation | M166=Opération
+A167=Nom | B167=Accéder aux transactions passées | D167=UC-COM-09-1 | E167=Le·la commerçant·e accède à son tableau de bord ou à la rubrique historique | F167=Commerçant·e connecté·e | G167=Le système affiche les informations du tableau de bord et l'accès à l'historique | I167=transactions
+contains | J167=items[].id
+items[].shopId
+items[].volunteerFirstName
+items[].volunteerUserId
+items[].status
+items[].lines
+items[].totalPointsCost
+items[].amountDue
+items[].qrToken
+items[].qrExpiresAt
+items[].validatedAt
+items[].cancelledAt
+items[].cancellationReason
+items[].createdAt
+nextCursor | K167=id_transactions UUID
+id_shops UUID
+— volunteerFirstName → jointure : first_name
+id_users UUID
+status VARCHAR(20)
+— lines : objet imbriqué (TransactionLine)
+— totalPointsCost → calculé : somme des lignes du panier
+— amountDue → calculé : prix du produit moins la remise (UC-COM-08)
+qr_code_token VARCHAR(255)
+qr_expires_at TIMESTAMPTZ
+validated_at TIMESTAMPTZ
+cancelled_at TIMESTAMPTZ
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD | L167=jeton requis
+filtres : status, perkId, from, to, cursor, limit | M167=GET /shops/{id}/transactions
+listShopTransactions
+A168=Acteur concerné | B168=Commerçant·e | D168=UC-COM-09-2 | E168=Le·la commerçant·e ouvre l'historique des échanges | F168=Tableau de bord affiché | G168=Le système affiche la liste des transactions enregistrées pour le commerce | H168=Les transactions doivent être rattachées au commerce concerné | I168=transactions
+contains
+perks | J168=items[].id
+items[].shopId
+items[].volunteerFirstName
+items[].volunteerUserId
+items[].status
+items[].lines
+items[].totalPointsCost
+items[].amountDue
+items[].qrToken
+items[].qrExpiresAt
+items[].validatedAt
+items[].cancelledAt
+items[].cancellationReason
+items[].createdAt
+nextCursor | K168=id_transactions UUID
+id_shops UUID
+— volunteerFirstName → jointure : first_name
+id_users UUID
+status VARCHAR(20)
+— lines : objet imbriqué (TransactionLine)
+— totalPointsCost → calculé : somme des lignes du panier
+— amountDue → calculé : prix du produit moins la remise (UC-COM-08)
+qr_code_token VARCHAR(255)
+qr_expires_at TIMESTAMPTZ
+validated_at TIMESTAMPTZ
+cancelled_at TIMESTAMPTZ
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD | L168=jeton requis
+filtres : status, perkId, from, to, cursor, limit | M168=GET /shops/{id}/transactions
+listShopTransactions
+A169=Préconditions | B169=Le·la commerçant·e est authentifié·e, son compte est actif et des transactions ont été enregistrées pour son établissement | D169=UC-COM-09-3 | E169=Le·la commerçant·e sélectionne un ou plusieurs critères de filtrage | F169=Historique affiché | G169=Le système actualise la liste selon les critères sélectionnés | H169=L'historique est filtrable | I169=— | J169=— | K169=— | L169=— | M169=— (côté client) : les filtres rappellent listShopTransactions
+A170=Déclencheur | B170=Le·la commerçant·e souhaite consulter l'historique des échanges réalisés dans son établissement | D170=UC-COM-09-4 | E170=Le·la commerçant·e consulte une transaction | F170=Liste filtrée affichée | G170=Le système présente les informations disponibles sur l'échange sélectionné | H170=Le·la commerçant·e ne voit que le prénom du·de la bénévole | I170=— | J170=— | K170=— | L170=— | M170=— (côté client) : le détail est dans la ligne déjà reçue
+A171=Scénario nominal | B171=→ Voir le scénario nominal ci-contre | D171=UC-COM-09-5 | E171=Le·la commerçant·e revient à l'historique | F171=Détail de la transaction consulté | G171=Le système réaffiche la liste des transactions | H171=La consultation ne modifie aucune donnée | I171=— | J171=— | K171=— | L171=— | M171=— (côté client)
+A172=Règles métier | B172=L'historique des échanges est filtrable. Les transactions annulées doivent être distinguées des transactions validées. Seule l'association peut annuler une transaction. Les transactions annulées ne sont pas prises en compte dans la valorisation annuelle des dotations
+A173=Exceptions / cas alternatifs | B173=Aucun échange enregistré ; aucun résultat correspondant aux filtres sélectionnés ; échec du chargement de l'historique
+A174=Postconditions | B174=Le·la commerçant·e a consulté l'historique des échanges correspondant aux critères sélectionnés. Aucune transaction n'est modifiée par cette consultation
+I176=Opérations API — UC-COM-09
+I177=Opération | J177=operationId | K177=Accès | L177=Requête | M177=Réponse | N177=Erreurs | O177=Exceptions | P177=Conséquences | Q177=Hors ligne | R177=Informations techniques
+I178=GET /shops/{id}/transactions | J178=listShopTransactions | K178=Bearer
+Commerçant·e de ce commerce, ou back-office | L178=— | M178=200 TransactionPage
+items[].id
+items[].shopId
+items[].volunteerFirstName
+items[].volunteerUserId
+items[].status
+items[].lines
+items[].totalPointsCost
+items[].amountDue
+items[].qrToken
+items[].qrExpiresAt
+items[].validatedAt
+items[].cancelledAt
+items[].cancellationReason
+items[].createdAt
+nextCursor | N178=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O178=403 autre commerce ou bénévole | P178=— lecture seule | Q178=Lecture : dernière version connue affichée hors réseau | R178=Un commerce suspendu garde cet accès : il perd la vitrine, pas la comptabilité
+Les échanges annulés y figurent, distingués
+Prénom seul du·de la bénévole
+Pagination par curseur
+I179=GET /shops/{id}/transactions | J179=listShopTransactions | K179=Bearer
+Commerçant·e de ce commerce, ou back-office | L179=— | M179=200 TransactionPage
+items[].id
+items[].shopId
+items[].volunteerFirstName
+items[].volunteerUserId
+items[].status
+items[].lines
+items[].totalPointsCost
+items[].amountDue
+items[].qrToken
+items[].qrExpiresAt
+items[].validatedAt
+items[].cancelledAt
+items[].cancellationReason
+items[].createdAt
+nextCursor | N179=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O179=403 autre commerce ou bénévole | P179=— lecture seule | Q179=Lecture : dernière version connue affichée hors réseau | R179=Un commerce suspendu garde cet accès : il perd la vitrine, pas la comptabilité
+Les échanges annulés y figurent, distingués
+Prénom seul du·de la bénévole
+Pagination par curseur
+A181=Fonctionnalité : Demander une note de défiscalisation
+A182=ID unique | B182=UC-COM-10 | D182=N° | E182=Étape | F182=Contexte | G182=Comportement du système | H182=Règles / Exceptions | I182=Table cible | J182=Donnée | K182=Type | L182=Validation | M182=Opération
+A183=Nom | B183=Demande de note de défiscalisation | D183=UC-COM-10-1 | E183=Le·la commerçant·e accède à la rubrique dédiée au justificatif annuel | F183=Commerçant·e connecté·e | G183=Le système affiche la possibilité de consulter ou de demander le justificatif annuel | I183=tax_receipts | J183=items[].id
+items[].type
+items[].shopId
+items[].donorId
+items[].year
+items[].status
+items[].amount
+items[].receiptNumber
+items[].pdfUrl
+items[].refusalReason
+items[].cancellationReason
+items[].replacedByTaxReceiptId
+items[].requestedAt
+items[].signedAt
+items[].sentAt | K183=id_tax_receipts UUID
+type VARCHAR(20)
+id_shops UUID (nullable)
+id_donors UUID (nullable)
+year_ INT
+status VARCHAR(20)
+amount DECIMAL(10,2)
+receipt_number VARCHAR(20)
+pdf_url VARCHAR(255)
+refusal_reason VARCHAR(255)
+cancellation_reason VARCHAR(255)
+id_tax_receipts_1 UUID — le reçu qui remplace celui-ci
+requested_at TIMESTAMPTZ
+signed_at TIMESTAMPTZ
+sent_at TIMESTAMPTZ | L183=jeton requis | M183=GET /shops/{id}/tax-receipts
+listTaxReceipts
+A184=Acteur concerné | B184=Commerçant·e ; administrateur·rice (association) | D184=UC-COM-10-2 | E184=Le·la commerçant·e sélectionne l'année concernée et effectue sa demande | F184=Rubrique de justificatif ouverte | G184=Le système récupère les dotations accordées au commerce sur la période concernée | H184=Les transactions annulées sont exclues | I184=— | J184=— | K184=— | L184=— | M184=— (côté client) : l'année est choisie dans l'écran
+A185=Préconditions | B185=Le·la commerçant·e est authentifié·e et son compte est actif. Des dotations ont été accordées dans le cadre du partenariat au cours de l'année concernée | D185=UC-COM-10-3 | E185=Le·la commerçant·e confirme sa demande | F185=Données annuelles récupérées | G185=Le système calcule la valeur annuelle des dotations à partir des coûts unitaires déclarés et du nombre de dotations accordées | H185=Valeur annuelle = coût unitaire déclaré × nombre de dotations accordées | I185=tax_receipts
+transactions
+contains | J185=year
+id
+type
+shopId
+donorId
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | K185=year_ INT
+id_tax_receipts UUID
+type VARCHAR(20)
+id_shops UUID (nullable)
+id_donors UUID (nullable)
+status VARCHAR(20)
+amount DECIMAL(10,2)
+receipt_number VARCHAR(20)
+pdf_url VARCHAR(255)
+refusal_reason VARCHAR(255)
+cancellation_reason VARCHAR(255)
+id_tax_receipts_1 UUID — le reçu qui remplace celui-ci
+requested_at TIMESTAMPTZ
+signed_at TIMESTAMPTZ
+sent_at TIMESTAMPTZ | L185=year : obligatoire, ≥ 2023
+aucun champ non déclaré accepté
+jeton requis | M185=POST /shops/{id}/tax-receipts
+requestTaxReceipt
+A186=Déclencheur | B186=Le·la commerçant·e souhaite obtenir un justificatif récapitulant la valeur des dotations accordées dans le cadre de son partenariat | D186=UC-COM-10-4 | E186=Le·la commerçant·e consulte le récapitulatif généré | F186=Calcul effectué | G186=Le système prépare un récapitulatif annuel prérempli | H186=Les données doivent pouvoir être vérifiées par l'association | I186=tax_receipts | J186=id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | K186=id_tax_receipts UUID
+type VARCHAR(20)
+id_shops UUID (nullable)
+id_donors UUID (nullable)
+year_ INT
+status VARCHAR(20)
+amount DECIMAL(10,2)
+receipt_number VARCHAR(20)
+pdf_url VARCHAR(255)
+refusal_reason VARCHAR(255)
+cancellation_reason VARCHAR(255)
+id_tax_receipts_1 UUID — le reçu qui remplace celui-ci
+requested_at TIMESTAMPTZ
+signed_at TIMESTAMPTZ
+sent_at TIMESTAMPTZ | L186=jeton requis | M186=GET /tax-receipts/{id}
+getTaxReceipt
+A187=Scénario nominal | B187=→ Voir le scénario nominal ci-contre | D187=UC-COM-10-5 | E187=L'administrateur·rice vérifie les informations et valide la valeur annuelle | F187=Récapitulatif transmis à l'association | G187=Le système permet à l'administrateur·rice de contrôler les données et de préparer le justificatif | H187=La conformité fiscale relève de la responsabilité de l'association | I187=tax_receipts
+transactions
+contains | J187=id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | K187=id_tax_receipts UUID
+type VARCHAR(20)
+id_shops UUID (nullable)
+id_donors UUID (nullable)
+year_ INT
+status VARCHAR(20)
+amount DECIMAL(10,2)
+receipt_number VARCHAR(20)
+pdf_url VARCHAR(255)
+refusal_reason VARCHAR(255)
+cancellation_reason VARCHAR(255)
+id_tax_receipts_1 UUID — le reçu qui remplace celui-ci
+requested_at TIMESTAMPTZ
+signed_at TIMESTAMPTZ
+sent_at TIMESTAMPTZ | L187=jeton requis | M187=POST /tax-receipts/{id}/preparation
+prepareTaxReceipt
+A188=Règles métier | B188=La valeur annuelle du commerce correspond au coût unitaire déclaré multiplié par le nombre de dotations accordées dans l'année. Les transactions annulées sont exclues du calcul. L'administrateur·rice vérifie la valeur calculée ; le ou la super administrateur·ice signe le reçu (L8, UC-BKO-65) | D188=UC-COM-10-6 | E188=Le ou la super administrateur·ice signe le justificatif au nom de l'association (L8, UC-BKO-65) | F188=Valeur annuelle vérifiée | G188=Le système permet de finaliser le document et de le mettre à disposition du commerce | H188=Signature réservée au ou à la super administrateur·ice (L1, UC-CPT-11) | I188=tax_receipts
+users | J188=id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | K188=id_tax_receipts UUID
+type VARCHAR(20)
+id_shops UUID (nullable)
+id_donors UUID (nullable)
+year_ INT
+status VARCHAR(20)
+amount DECIMAL(10,2)
+receipt_number VARCHAR(20)
+pdf_url VARCHAR(255)
+refusal_reason VARCHAR(255)
+cancellation_reason VARCHAR(255)
+id_tax_receipts_1 UUID — le reçu qui remplace celui-ci
+requested_at TIMESTAMPTZ
+signed_at TIMESTAMPTZ
+sent_at TIMESTAMPTZ | L188=jeton requis | M188=POST /tax-receipts/{id}/signature
+signTaxReceipt
+A189=Exceptions / cas alternatifs | B189=Aucune dotation enregistrée sur l'année ; coût unitaire manquant ; incohérence dans les données ; justificatif en attente de vérification ou de signature par l'association
+A190=Postconditions | B190=Un récapitulatif annuel est généré et transmis à l'association pour vérification et signature. Le justificatif définitif est disponible après validation par l'association
+I192=Opérations API — UC-COM-10
+I193=Opération | J193=operationId | K193=Accès | L193=Requête | M193=Réponse | N193=Erreurs | O193=Exceptions | P193=Conséquences | Q193=Hors ligne | R193=Informations techniques
+I194=GET /shops/{id}/tax-receipts | J194=listTaxReceipts | K194=Bearer
+Commerçant·e de ce commerce, ou back-office | L194=— | M194=200 TaxReceiptList
+items[].id
+items[].type
+items[].shopId
+items[].donorId
+items[].year
+items[].status
+items[].amount
+items[].receiptNumber
+items[].pdfUrl
+items[].refusalReason
+items[].cancellationReason
+items[].replacedByTaxReceiptId
+items[].requestedAt
+items[].signedAt
+items[].sentAt | N194=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O194=403 autre commerce
+404 commerce inconnu | P194=— lecture seule | Q194=Lecture : dernière version connue affichée hors réseau | R194=Un commerce suspendu y garde accès
+Le PDF est disponible une fois le reçu signé, par URL signée
+I195=POST /shops/{id}/tax-receipts | J195=requestTaxReceipt | K195=Bearer
+Commerçant·e de ce commerce | L195=TaxReceiptRequest
+year | M195=201 TaxReceipt
+id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | N195=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O195=409 aucune dotation sur l'année
+409 coût unitaire manquant sur une dotation échangée : mieux vaut bloquer que produire un reçu sous-évalué
+409 reçu déjà demandé pour cette année, avec son avancement | P195=Demande enregistrée
+Le SERVEUR calcule la valeur annuelle : coût unitaire déclaré × dotations accordées, annulations EXCLUES
+Récapitulatif préparé pour vérification par l'association | Q195=Non, réseau requis | R195=Le montant n'est pas envoyé par le commerce : le laisser déclarer transformerait un calcul vérifiable en déclaration sur l'honneur
+Le numéro d'ordre est attribué à la signature, pas ici
+I196=GET /tax-receipts/{id} | J196=getTaxReceipt | K196=Bearer
+Back-office, et le commerce pour son propre reçu | L196=— | M196=200 TaxReceipt
+id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | N196=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O196=403 autre commerce
+404 reçu inconnu | P196=— lecture seule | Q196=Lecture : dernière version connue affichée hors réseau | R196=Le dossier joint se consulte par les opérations de ses pièces : les recopier ici en aurait fait des doublons qui vieillissent
+I197=POST /tax-receipts/{id}/preparation | J197=prepareTaxReceipt | K197=Bearer
+Back-office | L197=— | M197=200 TaxReceipt
+id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | N197=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O197=409 éligibilité au mécénat non activée : « Reçu impossible : éligibilité non validée » — le verrou le plus important du lot
+409 reçu déjà signé : il n'est plus modifiable | P197=Valeur du don calculée par le SERVEUR, dossier rassemblé, reçu placé « À signer »
+Les lots au coût « À justifier » sont EXCLUS et listés, le reçu est préparé sans eux | Q197=Non, réseau requis | R197=Idempotente avant signature, refusée après : rejouable tant que le reçu n'est pas signé
+Une erreur se corrige par annulation et nouveau reçu
+I198=POST /tax-receipts/{id}/signature | J198=signTaxReceipt | K198=Bearer
+Super administrateur·ice seulement — 403 pour un·e admin | L198=— | M198=200 TaxReceipt
+id
+type
+shopId
+donorId
+year
+status
+amount
+receiptNumber
+pdfUrl
+refusalReason
+cancellationReason
+replacedByTaxReceiptId
+requestedAt
+signedAt
+sentAt | N198=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O198=403 compte administrateur·ice
+409 reçu déjà émis : il n'est plus modifiable | P198=LE NUMÉRO D'ORDRE EST ATTRIBUÉ ICI, unique et continu par année (2026-0001, 2026-0002) : un reçu refusé n'en consomme aucun, et le numéro n'est jamais réattribué
+Reçu inscrit au registre et envoyé
+Si l'envoi échoue, il reste signé et numéroté, sentAt absent — état « Signé, à envoyer » : on relance l'envoi, on ne resigne pas | Q198=Non, réseau requis | R198=Trois personnes dans la chaîne : le commerce ou l'association demande, un·e admin prépare, le ou la super administrateur·ice signe
+Une erreur se corrige par annulation et nouveau reçu

@@ -1,0 +1,29 @@
+UC-BKO-45 ok 25.50 s  layout: no problems in 58 samples
+UC-BKO-50 ok 30.20 s  layout: no problems in 69 samples
+UC-BKO-51 ok 15.25 s  layout: no problems in 36 samples
+UC-BKO-52 ok 23.25 s  layout: 8 problems
+  [1] t=5.2s (base.py:290)  Text 'Motif : erreur de saisie' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.2s (base.py:290)  Text 'Motif : erreur de saisie' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–8] the same for Text, Text, Text, Text, Text, Text
+UC-BKO-53 ok 21.70 s  layout: no problems in 47 samples
+UC-BKO-54 ok 27.00 s  layout: no problems in 62 samples
+UC-BKO-55 ok 20.55 s  layout: 11 problems
+  [1] t=10.9s (base.py:290)  Text 'Tirage indépendant' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=10.9s (base.py:290)  Text 'Tirage indépendant' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–11] the same for Text, Text, Text, Text, Text, Text, Text, Text, Text
+UC-BKO-56 ok 21.30 s  layout: 3 problems
+  [1] t=9.2s (base.py:290)  Text 'À partir du 1er juin' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=9.2s (base.py:290)  Text 'À partir du 1er juin' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+  [3] t=9.2s (base.py:290)  Text 'À partir du 1er juin' and k[1][1] (TypstGlyph): TypstGlyph has its edge through the text
+UC-BKO-57 ok 27.65 s  layout: no problems in 61 samples
+UC-BKO-63 ok 21.25 s  layout: no problems in 46 samples
+UC-BKO-64 ok 26.34 s  layout: no problems in 67 samples
+UC-BKO-65 ok 22.10 s  layout: no problems in 49 samples
+UC-BKO-66 ok 17.74 s  layout: no problems in 42 samples
+UC-BKO-67 ok 19.00 s  layout: no problems in 43 samples
+UC-BKO-70 ok 14.80 s  layout: no problems in 35 samples
+UC-BKO-73 ok 18.05 s  layout: no problems in 42 samples
+UC-BKO-74 ok 24.86 s  layout: no problems in 64 samples
+UC-BKO-75 ok 21.20 s  layout: no problems in 51 samples
+UC-BKO-76 ok 25.90 s  layout: no problems in 61 samples
+19 clips, 0 échecs

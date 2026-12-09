@@ -1,0 +1,54 @@
+
+### Fonctionnalité : Gérer l'expérience utilisateur
+
+== UC-GAM-01 Attribuer des badges
+POST: Badge débloqué dans la galerie, niveau et jauge à jour, bénévole notifié·e, attribution enregistrée.
+  step  [Opération] Réponse
+
+== UC-GAM-02 Équiper un badge
+  step UC-GAM-02-4 [users_badges ; badges ; levels] PUT /me/equipped-badge ; equipBadge
+POST: Le nouveau badge s'affiche sur le profil et dans la brigade (UC-BRI-08).
+  step  [Opération] Réponse
+  OP PUT /me/equipped-badge | equipBadge | Bearer ; Titulaire du compte | badgeId | 200 Badge ; id ; name ; imageUrl ; origin ; levelNumber ; cleanupId ; obtainedAt ; isEquipped | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 badge verrouillé ; 404 badge inexistant | Le badge est porté sur le profil et dans les brigades, et remplace le badge actuel : il n'y en a qu'un à la fois | Non, réseau requis | Idempotente : équiper le badge déjà équipé renvoie 200 sans rien changer
+
+### Fonctionnalité : Gérer la monnaie virtuelle (logs)
+
+== UC-GAM-03 Créditer des points après une participation
+  step UC-GAM-03-1 [users_cleanups_register] PUT /cleanups/{id}/attendance ; recordAttendance
+POST: Solde à jour, opération enregistrée dans l'historique, bénévole notifié·e.
+  step  [Opération] Réponse
+  OP PUT /cleanups/{id}/attendance | recordAttendance | Bearer ; Organisateur·rice, ou admin pour corriger | AttendanceRecord ; presentUserIds ; guestCount ; occurredAt | 200 CleanupRegistrationList ; items[].user ; items[].registeredAt ; items[].missingEquipment ; items[].isPresent ; equipment ; guestCount | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 ramassage ni En cours ni Terminé ; 409 personne qui n'est pas membre de la brigade | Présences enregistrées : une personne absente de la liste est marquée absente ; Chaque présence validée compte comme PARTICIPATION — points, XP, chiffres de la brigade ; Les heures bénévoles se calculent d'ici : présent·es × durée réelle du bilan ; RETIRER UNE PRÉSENCE NE RETIRE PAS L'XP : les 10 points partent par une opération de correction visible dans l'historique, les statistiques sont recalculées, le niveau n'est jamais retiré | Non, réseau requis | UN PUT, donc idempotent par nature ; Participant·es sans compte comptés en nombre, sans points ; occurredAt et clé d'idempotence
+
+== UC-GAM-04 Consulter son solde et l'historique des points
+POST: Aucune donnée modifiée.
+  step  [Opération] Réponse
+
+### Fonctionnalité : Organiser un tirage au sort
+
+== UC-GAM-05 Créer ou programmer un tirage au sort
+  step UC-GAM-05-5 [draws ; shops] POST /draws ; createDraw
+POST: Tirage ouvert (mois en cours) ou programmé (mois à venir). À son ouverture, il est visible par les bénévoles (UC-GAM-06).
+  step  [Opération] Réponse
+  OP POST /draws | createDraw | Bearer ; Back-office | DrawWrite ; month ; title ; prizeDescription ; photoUrl ; shopId ; ticketCost ; endsAt | 201 Draw ; id ; month ; title ; prizeDescription ; photoUrl ; shopId ; status ; ticketCost ; endsAt ; myTicketCount ; totalTicketCount ; winnerFirstName ; drawnAt ; closedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 409 un tirage existe déjà pour ce mois ; 400 date de fin hors du mois du tirage | Mois en cours : tirage ouvert aussitôt, bénévoles prévenu·es — lot, coût du ticket, date de fin ; Mois à venir : tirage programmé, et la notification part le jour de l'ouverture, pas à la création | Non, réseau requis | C'est le mois envoyé qui décide, pas un statut : le client ne peut pas ouvrir un tirage programmé
+
+== UC-GAM-06 Participer au tirage au sort
+  step UC-GAM-06-4 [draw_tickets ; point_operations ; draws] POST /draws/{id}/tickets ; buyDrawTicket
+POST: Ticket enregistré, points débités, opération enregistrée dans l'historique.
+  step  [Opération] Réponse
+  OP POST /draws/{id}/tickets | buyDrawTicket | Bearer ; Tout compte authentifié | — | 201 Draw ; id ; month ; title ; prizeDescription ; photoUrl ; shopId ; status ; ticketCost ; endsAt ; myTicketCount ; totalTicketCount ; winnerFirstName ; drawnAt ; closedAt | 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 solde insuffisant, avec ce qui manque ; 409 tirage clos, annulé ou programmé | Débit du coût et création du ticket dans UNE SEULE transaction — tout ou rien ; Écriture dans l'historique des points : dépense, montant, date, tirage, solde après, non modifiable | Non, réseau requis | Clé d'idempotence : un rejeu ne débite pas deux fois ; Aucun plafond de tickets par personne ; Le solde n'est jamais négatif
+
+== UC-GAM-07 Clore le tirage et désigner la personne gagnante
+  step UC-GAM-07-1 [draws] POST /draws/{id}/closure ; closeDraw
+POST: Personne gagnante et admin notifié·es, résultat publié.
+  step  [Opération] Réponse
+  OP POST /draws/{id}/closure | closeDraw | Bearer ; Back-office | — | 200 Draw ; id ; month ; title ; prizeDescription ; photoUrl ; shopId ; status ; ticketCost ; endsAt ; myTicketCount ; totalTicketCount ; winnerFirstName ; drawnAt ; closedAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 tirage déjà clos | Participations fermées, un ticket tiré au hasard, résultat tracé et NON MODIFIABLE ; Aucun ticket : le tirage est ANNULÉ et l'admin prévenu·e — 200 avec le statut cancelled, pas une erreur ; Gagnant·e prévenu·e avec les modalités de retrait, admin informé·e du nom, PRÉNOM SEUL publié aux participant·es | Non, réseau requis | Un tirage se clôt aussi tout seul à sa date de fin, avec les mêmes effets : cette opération est le raccourci, pas le mécanisme
+
+### Fonctionnalité : Accéder aux classements
+
+== UC-GAM-08 Consulter son classement de participation
+POST: Aucune donnée modifiée.
+  step  [Opération] Réponse
+
+== UC-GAM-09 Consulter le classement des brigades
+POST: Aucune donnée modifiée.
+  step  [Opération] Réponse

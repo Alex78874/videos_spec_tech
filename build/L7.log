@@ -1,0 +1,4 @@
+..\build\L7_carte.mp4  24.25 s, 1920x1080 at 60 fps, 1.0 MB (rendered in 5.3 s)
+storyboard: ..\build\L7_carte.storyboard.png, ..\build\L7_carte.storyboard-2.png, ..\build\L7_carte.storyboard-3.png, ..\build\L7_carte.storyboard-4.png, ..\build\L7_carte.storyboard-5.png
+layout: 1 problem
+  [1] t=16.9s (lot7_carte.py:71)  p (Group): 0.12 past the left edge

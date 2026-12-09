@@ -1,0 +1,6 @@
+..\build\L8_back_office.mp4  37.70 s, 1920x1080 at 60 fps, 1.6 MB (rendered in 9.4 s)
+storyboard: ..\build\L8_back_office.storyboard.png, ..\build\L8_back_office.storyboard-2.png, ..\build\L8_back_office.storyboard-3.png, ..\build\L8_back_office.storyboard-4.png, ..\build\L8_back_office.storyboard-5.png, ..\build\L8_back_office.storyboard-6.png, ..\build\L8_back_office.storyboard-7.png, ..\build\L8_back_office.storyboard-8.png
+layout: 5 problems
+  [1] t=10.5s (lot8_back_office.py:41)  t0 (Text '5 000 kg') and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=10.5s (lot8_back_office.py:41)  t0 (Text '5 000 kg') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–5] the same for t0, t0, t0

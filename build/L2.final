@@ -1,0 +1,14 @@
+UC-BRI-01 ok 28.25 s  layout: no problems in 66 samples
+UC-BRI-02 ok 30.85 s  layout: no problems in 72 samples
+UC-BRI-03 ok 24.39 s  layout: no problems in 57 samples
+UC-BRI-04 ok 23.65 s  layout: 8 problems
+  [1] t=5.6s (base.py:290)  Text 'Quartier : Endoume' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.6s (base.py:290)  Text 'Quartier : Endoume' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–8] the same for Text, Text, Text, Text, Text, Text
+UC-BRI-05 ok 28.75 s  layout: no problems in 63 samples
+UC-BRI-06 ok 29.05 s  layout: no problems in 64 samples
+UC-BRI-07 ok 23.90 s  layout: no problems in 53 samples
+UC-BRI-08 ok 18.60 s  layout: no problems in 51 samples
+UC-BRI-09 ok 30.05 s  layout: no problems in 64 samples
+UC-BRI-10 ok 22.30 s  layout: no problems in 51 samples
+10 clips, 0 échecs

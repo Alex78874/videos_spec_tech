@@ -1,0 +1,71 @@
+UC-MSG-01 ok 20.90 s  layout: 8 problems
+  [1] t=6.5s (base.py:288)  Text 'Samedi' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=6.5s (base.py:288)  Text '1 · 33 %' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=12.1s (base.py:288)  Text 'Dimanche' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [4] t=12.1s (base.py:288)  Text 'Dimanche' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+  [5] t=12.1s (base.py:288)  Text 'Dimanche' and k[1][1] (TypstGlyph): TypstGlyph has its edge through the text
+  [6] t=12.1s (base.py:288)  Text 'Dimanche' and k[1][2] (TypstGlyph): TypstGlyph has its edge through the text
+  [7] t=12.1s (base.py:288)  Text '2 · 50 %' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [8] t=12.1s (base.py:288)  Text '2 · 50 %' and k[1][7] (TypstGlyph): TypstGlyph has its edge through the text
+UC-MSG-02 ok 28.60 s  layout: 8 problems
+  [1] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[0][0] (Sector): Sector has its edge through the text
+  [2] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[0][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[0][2] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [4] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[0][3] (Dot): Dot has its edge through the text
+  [5] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[1][0] (Sector): Sector has its edge through the text
+  [6] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[1][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [7] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[1][2] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [8] t=20.85s (l4.py:217)  Text 'Bienvenue dans le chat !' and bs[1][3] (Dot): Dot has its edge through the text
+UC-MSG-06 ok 19.30 s  layout: 8 problems
+  [1] t=5.15s (base.py:288)  Text "Moi, j'en ai dix" and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.15s (base.py:288)  Text "Moi, j'en ai dix" and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–8] the same for Text, Text, Text, Text, Text, Text
+UC-MSG-07 ok 30.29 s  layout: 9 problems
+  [1] t=5.55s (base.py:288)  Text 'Dimanche' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.55s (base.py:288)  Text 'Fin : 7 jours' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=5.55s (base.py:288)  Text 'Fin : 7 jours' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [4–9] the same for Text, Text, Text, Text, Text, Text
+UC-MSG-08 ok 25.05 s  layout: 20 problems
+  [1] t=3.3–3.55s (l4.py:157)  b[1] (Text 'Départ à 9 h') and d (Circle): Circle has its edge through the text
+  [2] t=7.75s (base.py:288)  new[1][1] (Text 'Départ à 9 h') and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=7.75s (base.py:288)  new[1][1] (Text 'Départ à 9 h') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [4–11] the same for new[1][1], new[1][1], new[1][1], new[1][1], new[1][1], new[1][1], new[1][1], new[1][1]
+  [12] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[0][0] (Sector): Sector has its edge through the text
+  [13] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[0][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [14] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[0][2] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [15] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[1][0] (Sector): Sector has its edge through the text
+  [16] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[1][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [17] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[1][2] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [18] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[2][0] (Sector): Sector has its edge through the text
+  [19] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[2][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [20] t=12.25s (l4.py:116)  new[1][1] (Text 'Départ à 9 h') and bs[2][2] (RoundedRectangle): RoundedRectangle has its edge through the text
+UC-MSG-03 ok 26.85 s  layout: 12 problems
+  [1] t=5.1s (base.py:288)  Text 'Près du port' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.1s (base.py:288)  Text 'Près du port' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–8] the same for Text, Text, Text, Text, Text, Text
+  [9] t=9.45s (l4.py:116)  Text 'Où se garer ?' and bs[0][0] (Sector): Sector has its edge through the text
+  [10] t=9.45s (l4.py:116)  Text 'Où se garer ?' and bs[0][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [11] t=9.45s (l4.py:116)  Text 'Où se garer ?' and bs[1][0] (Sector): Sector has its edge through the text
+  [12] t=9.45s (l4.py:116)  Text 'Où se garer ?' and bs[1][1] (RoundedRectangle): RoundedRectangle has its edge through the text
+UC-MSG-04 ok 30.15 s  layout: 1 problem
+  [1] t=2.85–3.1s (l4.py:157)  b[1][1] (Text 'Bande de nuls !') and d (Circle): Circle has its edge through the text
+UC-MSG-05 ok 29.45 s  layout: 1 problem
+  [1] t=2.95–3.2s (l4.py:157)  b[1][1] (Text 'Achetez ici !') and d (Circle): Circle has its edge through the text
+UC-MSG-09 ok 16.45 s  layout: 4 problems
+  [1] t=6.05–6.3s (l4.py:157)  Text 'Brigade Endoume' and d (Circle): Circle has its edge through the text
+  [2] t=6.85s (base.py:288)  src (Text 'Brigade Endoume') and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=6.85s (base.py:288)  src (Text 'Brigade Endoume') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+  [4] t=6.85s (base.py:288)  src (Text 'Brigade Endoume') and k[1][1] (TypstGlyph): TypstGlyph has its edge through the text
+UC-MSG-10 ok 25.40 s  layout: no problems in 59 samples
+UC-MSG-11 ok 18.30 s  layout: 4 problems
+  [1] t=4.6s (base.py:288)  Text 'Important seulement' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=4.6s (base.py:288)  Text 'Important seulement' and k[1][6] (TypstGlyph): TypstGlyph has its edge through the text
+  [3] t=4.6s (base.py:288)  Text 'Important seulement' and k[1][7] (TypstGlyph): TypstGlyph has its edge through the text
+  [4] t=4.6s (base.py:288)  Text 'Important seulement' and k[1][8] (TypstGlyph): TypstGlyph has its edge through the text
+UC-MSG-12 ok 25.80 s  layout: 7 problems
+  [1] t=2.95–3.2s (l4.py:157)  b[1] (Text 'À 9 h') and d (Circle): Circle has its edge through the text
+  [2] t=5.6s (base.py:288)  src[1] (Text 'À 10 h') and k[0] (RoundedRectangle): RoundedRectangle is drawn over 100% of it
+  [3] t=5.6s (base.py:288)  src[1] (Text 'À 10 h') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [4–6] the same for src[1], src[1], src[1]
+  [7] t=18.3–18.55s (l4.py:157)  b[1] (Text 'À 10 h') and d (Circle): Circle has its edge through the text
+12 clips, 0 échecs

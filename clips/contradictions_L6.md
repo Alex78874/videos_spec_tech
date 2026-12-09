@@ -1,0 +1,10 @@
+- **UC-COM-01** : le commerce doit être « rattaché à son quartier », mais le MLD autorise un commerce sans quartier et rien ne dit que faire d'une adresse hors de tous les quartiers. Le clip montre une adresse dans un quartier.
+- **UC-COM-11** : l'annexe API traite le changement d'e-mail comme un « transfert de compte » ; la spec ne dit pas ce que devient l'accès de l'ancien compte. Le clip montre seulement la nouvelle invitation.
+- **UC-COM-12** : les règles et postconditions exigent une trace dans l'historique du commerce, mais les étapes ne citent pas `audit_logs`, et l'API n'annonce pas de trace à la réactivation. Le clip montre la trace à la suspension.
+- **UC-COM-03** : « seuls les commerces publiés » et les « règles de publication » ne sont définis nulle part ; un commerce est seulement actif ou suspendu. Le clip montre des commerces sans parler de publication.
+- **UC-COM-05, UC-COM-06** : `GET /perks/{id}` répond 404 pour une offre en pause « pour un compte de l'application », sans exception pour le commerce qui la possède ; pourtant la commerçante doit l'ouvrir pour la modifier ou la réactiver. Le clip montre la réactivation.
+- **UC-COM-07, UC-COM-08** : l'étape 2 dit que le système vérifie le QR code au scan, l'annexe technique dit que tout reste côté client et que le contrôle n'a lieu qu'à la validation. Le clip montre le refus au scan.
+- **UC-COM-08** : le reste à payer se calcule sur le prix du produit, mais `perks` ne porte aucun prix (seul `contains` a `unit_price`) ; personne ne le saisit. Le clip invente un prix.
+- **UC-COM-10** : coût unitaire manquant : la demande est bloquée (409), mais à la préparation les lots au coût « À justifier » sont exclus et le reçu est préparé sans eux. Le clip ne montre pas ce cas.
+- **UC-COM-10** : l'annexe API bloque la préparation si l'éligibilité au mécénat n'est pas activée ; la spec du lot 6 n'en parle pas. Le clip ne le montre pas.
+- **UC-COM-10** : après la vérification, le reçu est « À signer » dans l'annexe API et `verified` dans le contrat. Le clip écrit « vérifié ».

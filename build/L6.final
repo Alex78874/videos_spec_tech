@@ -1,0 +1,19 @@
+UC-COM-01 ok 24.30 s  layout: no problems in 56 samples
+UC-COM-11 ok 25.10 s  layout: no problems in 55 samples
+UC-COM-12 ok 29.15 s  layout: no problems in 66 samples
+UC-COM-02 ok 18.85 s  layout: 1 problem
+  [1] t=6–10.5s (base.py:290)  Text '8 h - 20 h' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+UC-COM-03 ok 14.50 s  layout: no problems in 34 samples
+UC-COM-04 ok 23.80 s  layout: 8 problems
+  [1] t=9.05s (base.py:290)  Text 'Stock : 20' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=9.05s (base.py:290)  Text 'Gluten, lait' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=9.05s (base.py:290)  Text 'Gluten, lait' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [4–8] the same for Text, Text, Text, Text, Text
+UC-COM-05 ok 18.20 s  layout: 1 problem
+  [1] t=5.65s (base.py:290)  Text '80 points' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+UC-COM-06 ok 21.75 s  layout: no problems in 50 samples
+UC-COM-07 ok 28.90 s  layout: no problems in 69 samples
+UC-COM-08 ok 28.10 s  layout: no problems in 65 samples
+UC-COM-09 ok 13.30 s  layout: no problems in 32 samples
+UC-COM-10 ok 30.05 s  layout: no problems in 67 samples
+12 clips, 0 échecs

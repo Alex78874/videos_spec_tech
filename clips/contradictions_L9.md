@@ -1,0 +1,7 @@
+- **UC-FAQ-01** : la spec exclut les catégories ; l'API expose `GET /faq-categories` et le MLD impose `id_faq_categories`. Le clip suit la spec : aucune catégorie.
+- **UC-FAQ-01, 02, 03, 04** : le #numéro et la date de publication n'existent pas au MLD (`faq_questions`, `support_tickets`), et `faq_questions` n'a pas de sujet. Le clip montre le #numéro et le sujet.
+- **UC-FAQ-03** : aucune opération ne crée un ticket. Le clip affiche « opération à définir ».
+- **UC-FAQ-03** : la longueur maximale du sujet et l'adresse de suivi restent à définir. Le clip ne les montre pas.
+- **UC-FAQ-04, 05** : le brief ne liste aucune opération, et les notes techniques de leurs étapes parlent d'un autre cas (tickets). Le clip affiche `PUT /faq-questions/{id}/publication`, reprise de UC-BKO-45.
+- **UC-FAQ-04** : la spec veut une publication immédiate, sans brouillon ; l'API crée la question en brouillon (`POST /faq-questions`). Le clip montre une republication.
+- **UC-FAQ-05** : la spec dit « Dépublié », l'API « Masquée ». Le clip écrit « dépublié ».

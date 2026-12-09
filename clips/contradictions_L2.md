@@ -1,0 +1,4 @@
+- **UC-BRI-06** : la spec dit la suppression « définitive » (RG-BRI-25) et même « complète » pour une brigade sans historique ; l'API pose seulement `deleted_at`, rien ne quitte la base (ADR 0013). Le clip passe la brigade au statut « supprimée », badge « modifié ».
+- **UC-BRI-06** : RG-BRI-24 range les sorties passées sous « Brigade supprimée » ; le MLD n'a pas de colonne pour ce libellé (il se calcule à la lecture). Le clip l'affiche dans la ligne de la sortie.
+- **UC-BRI-03** : le retrait d'un membre par l'admin est décrit (exceptions, postconditions), mais aucune opération API ne le fait dans ce cas. Le clip montre le retrait et affiche `POST /brigades/{id}/members`.
+- **UC-BRI-08** : la consultation hors ligne (dernière version datée) est prévue par la spec ; c'est une lecture, sans file d'attente. Le clip ne la montre pas.

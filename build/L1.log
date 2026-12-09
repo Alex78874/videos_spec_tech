@@ -1,0 +1,4 @@
+..\build\L1_comptes.mp4  34.95 s, 1920x1080 at 60 fps, 1.2 MB (rendered in 8.1 s)
+storyboard: ..\build\L1_comptes.storyboard.png, ..\build\L1_comptes.storyboard-2.png, ..\build\L1_comptes.storyboard-3.png, ..\build\L1_comptes.storyboard-4.png, ..\build\L1_comptes.storyboard-5.png, ..\build\L1_comptes.storyboard-6.png, ..\build\L1_comptes.storyboard-7.png, ..\build\L1_comptes.storyboard-8.png, ..\build\L1_comptes.storyboard-9.png
+layout: 1 problem
+  [1] t=9.35s (lot1_comptes.py:23)  code (Text '482 913') and TypstGlyph: TypstGlyph has its edge through the text

@@ -1,0 +1,1380 @@
+L4 messagerie
+A1=L4 — Messagerie
+A2=Périmètre couvert : Système de messagerie
+A3=Lucas.V
+A4=Lot fonctionnel : Messagerie
+A6=Fonctionnalité : Communiquer avec la brigade
+A7=ID unique | B7=UC-MSG-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=Participer à un sondage | D8=UC-MSG-01-1 | E8=Le·la membre ouvre le chat de la brigade | F8=Membre connecté·e, rattaché·e à la brigade | G8=Le système affiche la carte du sondage : question, réponses, date de fin et résultats | H8=Sondage clos : résultats seuls, réponses non cliquables | I8=conversations
+messages
+users_conversations
+polls
+poll_options
+users_poll_options | J8=listMessages :
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId
+
+getPoll :
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | K8=listMessages :
+id_conversations UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD
+— firstUnreadId → calculé : premier message postérieur à last_read_at
+
+getPoll :
+id_polls UUID
+question VARCHAR(255)
+is_multiple_choice BOOLEAN
+max_choices INT
+ends_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ — exposé en booléen
+closed_at TIMESTAMPTZ
+— options : objet imbriqué (PollOption)
+— totalVotes → calculé : compte des votes du sondage (users_poll_options)
+— myVote : objet imbriqué (liste)
+— canSeeVoters → calculé : la personne est référent·e de la brigade (ADR 0009) | L8=listMessages :
+jeton requis
+filtres : cursor, limit
+
+getPoll :
+jeton requis | M8=GET /conversations/{id}/messages
+listMessages
+
+GET /conversations/{id}/polls/{pollId}
+getPoll
+A9=Acteur concerné | B9=Membre de la brigade | D9=UC-MSG-01-2 | E9=Le·la membre sélectionne une ou plusieurs réponses | F9=Sondage ouvert | G9=Le système vérifie le mode du sondage (choix unique ou multiple) | H9=Choix unique : la nouvelle réponse remplace la précédente | I9=— | J9=— | K9=— | L9=— | M9=— (côté client) : getPoll a renvoyé isMultipleChoice et maxChoices ; voteInPoll recontrôle
+A10=Préconditions | B10=• Le·la membre est connecté·e et rattaché·e à la brigade.
+• Un sondage créé par un·e référent·e est ouvert dans le chat de la brigade (UC-MSG-07). | D10=UC-MSG-01-3 | E10=Le·la membre valide son vote | F10=Réponse sélectionnée | G10=Le système enregistre le vote du·de la membre | H10=Pas de connexion : vote refusé, message « Réessayer » | I10=users_poll_options
+poll_options
+polls | J10=optionIds
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | K10=— optionIds : objet imbriqué (liste)
+id_poll_options UUID
+question VARCHAR(255)
+is_multiple_choice BOOLEAN
+max_choices INT
+ends_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ — exposé en booléen
+closed_at TIMESTAMPTZ
+— options : objet imbriqué (PollOption)
+— totalVotes → calculé : compte des votes du sondage (users_poll_options)
+— myVote : objet imbriqué (liste)
+— canSeeVoters → calculé : la personne est référent·e de la brigade (ADR 0009) | L10=optionIds : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M10=PUT /conversations/{id}/polls/{pollId}/vote
+voteInPoll
+A11=Déclencheur | B11=Le·la membre ouvre le chat de la brigade, où un sondage est ouvert. | D11=UC-MSG-01-4 | E11=Le système met à jour les résultats | F11=Vote enregistré | G11=Le système recalcule et affiche le nombre de votes et le pourcentage par réponse | H11=Votant·es visibles uniquement par l’auteur·rice du sondage et les référent·es | I11=— | J11=— | K11=— | L11=— | M11=— (côté serveur, calculé à la lecture) : voteInPoll renvoie totalVotes et le décompte par réponse
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre | D12=UC-MSG-01-5 | E12=Le·la membre modifie son vote (facultatif) | F12=Sondage encore ouvert | G12=Le système remplace l’ancien vote et met à jour les résultats | H12=Date de fin passée : modification impossible | I12=users_poll_options
+poll_options
+polls | J12=optionIds
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | K12=— optionIds : objet imbriqué (liste)
+id_poll_options UUID
+question VARCHAR(255)
+is_multiple_choice BOOLEAN
+max_choices INT
+ends_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ — exposé en booléen
+closed_at TIMESTAMPTZ
+— options : objet imbriqué (PollOption)
+— totalVotes → calculé : compte des votes du sondage (users_poll_options)
+— myVote : objet imbriqué (liste)
+— canSeeVoters → calculé : la personne est référent·e de la brigade (ADR 0009) | L12=optionIds : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M12=PUT /conversations/{id}/polls/{pollId}/vote
+voteInPoll
+A13=Règles métier | B13=• Seul·es les membres de la brigade votent, selon le mode choisi par l'auteur·rice : une réponse (choix unique) ou plusieurs (choix multiple).
+• Le vote est modifiable tant que le sondage est ouvert.
+• Les résultats (nombre de votes et pourcentage) sont visibles par tous·tes ; le détail des votant·es seulement par l'auteur·rice et les référent·es.
+• Le sondage est libre : voter n'inscrit à aucun ramassage.
+A14=Exceptions / cas alternatifs | B14=• Sondage clos : vote impossible, seuls les résultats s’affichent.
+• Pas de connexion : le vote n’est pas enregistré, message « Réessayer ».
+• Membre retiré·e de la brigade : plus d’accès au chat ni au sondage.
+A15=Postconditions | B15=• Le vote du·de la membre est enregistré.
+• Les résultats sont à jour pour tous·tes les membres de la brigade.
+I17=Opérations API — UC-MSG-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=GET /conversations/{id}/messages | J19=listMessages | K19=Bearer
+Membre de la conversation | L19=— | M19=200 MessagePage
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | N19=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O19=403 non-membre
+404 conversation inconnue | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=Pagination PAR CURSEUR : un fil bouge par le haut, un numéro de page ne désigne plus les mêmes messages
+Conservation 12 mois en brigade, 48 h après la sortie en ramassage
+Lisible hors réseau depuis le cache
+I20=GET /conversations/{id}/polls/{pollId} | J20=getPoll | K20=Bearer
+Membre de la conversation | L20=— | M20=200 Poll
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | N20=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O20=403 non-membre
+404 sondage inconnu | P20=— lecture seule | Q20=Lecture : dernière version connue affichée hors réseau | R20=Les résultats sont visibles de tous·tes, ouvert ou clos
+canSeeVoters dit si le détail des votant·es est accessible
+I21=PUT /conversations/{id}/polls/{pollId}/vote | J21=voteInPoll | K21=Bearer
+Membre de la brigade | L21=PollVote
+optionIds | M21=200 Poll
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | N21=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O21=403 non-membre
+409 sondage clos : les résultats sont figés
+400 plus d'un choix en choix unique, ou plus que maxChoices | P21=Choix enregistrés et résultats recalculés
+Une liste vide retire son vote | Q21=Non, réseau requis | R21=UN PUT avec la liste complète : le vote est modifiable tant que le sondage est ouvert, et l'opération est idempotente
+Le vote exige le réseau : hors connexion, l'écran affiche « Réessayer »
+I22=PUT /conversations/{id}/polls/{pollId}/vote | J22=voteInPoll | K22=Bearer
+Membre de la brigade | L22=PollVote
+optionIds | M22=200 Poll
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | N22=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O22=403 non-membre
+409 sondage clos : les résultats sont figés
+400 plus d'un choix en choix unique, ou plus que maxChoices | P22=Choix enregistrés et résultats recalculés
+Une liste vide retire son vote | Q22=Non, réseau requis | R22=UN PUT avec la liste complète : le vote est modifiable tant que le sondage est ouvert, et l'opération est idempotente
+Le vote exige le réseau : hors connexion, l'écran affiche « Réessayer »
+A24=ID unique | B24=UC-MSG-02 | D24=N° | E24=Étape | F24=Contexte | G24=Comportement du système | H24=Règles / Exceptions | I24=Table cible | J24=Donnée | K24=Type | L24=Validation | M24=Opération
+A25=Nom | B25=Création de messagerie par brigade | D25=UC-MSG-02-1 | E25=Le système détecte la nouvelle brigade | F25=Brigade créée par l’admin (UC-BRI-04) | G25=Le système vérifie qu’aucun chat n’existe pour cette brigade | H25=Chat déjà existant : pas de doublon | I25=— | J25=— | K25=— | L25=— | M25=— (côté serveur, dans createBrigade — UC-BRI-04) : une seule conversation par brigade, contrôlée avant création
+A26=Acteur concerné | B26=Système | D26=UC-MSG-02-2 | E26=Le système crée le chat de la brigade | F26=Brigade enregistrée | G26=Le système ouvre une conversation unique liée à la brigade ; les messages y sont conservés 12 mois glissants (RG-MSG-38) | H26=Messages de plus de 12 mois supprimés automatiquement | I26=— | J26=— | K26=— | L26=— | M26=— (côté serveur, dans createBrigade) : la conversation naît avec la brigade ; les messages de plus de 12 mois sont purgés par un travail de fond (RG-MSG-38)
+A27=Préconditions | B27=• La brigade a été créée par l’admin (UC-BRI-04).
+• Aucun chat n’existe encore pour cette brigade. | D27=UC-MSG-02-3 | E27=Le système ajoute les membres | F27=Chat créé | G27=Le système ajoute les membres rattaché·es et donne les droits de modération aux référent·es | H27=Aucun·e référent·e : signalements traités par les admins | I27=— | J27=— | K27=— | L27=— | M27=— (côté serveur, dans createBrigade) : une ligne par membre dans users_conversations ; la modération suit le rôle de référent·e, elle ne se recopie pas (ADR 0009)
+A28=Déclencheur | B28=Création d’une brigade par l’admin (UC-BRI-04) | D28=UC-MSG-02-4 | E28=Le système publie un message de bienvenue | F28=Membres ajouté·es | G28=Le système publie un message système et place le chat en tête de la liste des conversations | I28=— | J28=— | K28=— | L28=— | M28=— (côté serveur, dans createBrigade) : un message système, isSystem à vrai, sans auteur·rice
+A29=Scénario nominal | B29=→ Voir le scénario nominal ci-contre | D29=UC-MSG-02-5 | E29=Le système notifie les membres | F29=Message publié | G29=Le système affiche une notification interne (centre de notifications de l’app) au niveau « Important seulement » | H29=Niveau « Aucune » : pas d’alerte, seulement le compteur de non-lus de l’icône Messagerie | I29=— | J29=— | K29=— | L29=— | M29=— (côté serveur) : la notification part par la file (ADR 0018) ; jamais par e-mail, c'est de l'activité (ADR 0020)
+A30=Règles métier | B30=• Un seul chat par brigade, créé automatiquement avec elle (RG-MSG-01).
+• Tous·tes les membres rattaché·es à la brigade en font partie ; quitter la brigade retire du chat (RG-MSG-02).
+• Les référent·es de la brigade en sont les modérateur·rices, directement dans l’app (UC-MSG-04).
+• Chat permanent ; les messages sont conservés 12 mois glissants, puis supprimés automatiquement (RG-MSG-38).
+• Lecture seule si la brigade est Fermée ; chat supprimé si la brigade est supprimée (L2, RG-BRI-18) (RG-MSG-09).
+• Notifications par défaut : « Important seulement » pour chaque brigade (RG-MSG-28).
+A31=Exceptions / cas alternatifs | B31=• Un chat existe déjà pour la brigade : aucun doublon n’est créé.
+• Brigade sans référent·e : chat créé, signalements traités par les admins depuis le dashboard.
+• Brigade Fermée : chat en lecture seule.
+A32=Postconditions | B32=• Le chat de la brigade existe et tous·tes ses membres y ont accès.
+• Un message de bienvenue est publié.
+A34=ID unique | B34=UC-MSG-06 | D34=N° | E34=Étape | F34=Contexte | G34=Comportement du système | H34=Règles / Exceptions | I34=Table cible | J34=Donnée | K34=Type | L34=Validation | M34=Opération
+A35=Nom | B35=Échanger dans le chat de brigade | D35=UC-MSG-06-1 | E35=Le·la membre ouvre le chat de la brigade | F35=Membre rattaché·e à la brigade | G35=Le système affiche l’annonce épinglée en haut, puis les derniers messages | H35=Brigade Fermée : lecture seule | I35=conversations
+users_conversations
+messages | J35=getConversation :
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt
+
+listMessages :
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | K35=getConversation :
+id_conversations UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+id_cleanups UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+notification_level VARCHAR(20)
+— unreadCount → calculé : messages postérieurs à last_read_at
+— canWrite → calculé : charte acceptée, et aucune suspension en cours
+ends_at TIMESTAMPTZ — la suspension en cours, s'il y en a une
+— deletesAt → calculé : fin du ramassage + 48 h (RG-MSG)
+— maxMessageLength → value_ TEXT, sous sa clé — un réglage, pas une colonne
+— pinnedAnnouncement : objet imbriqué (Message)
+— lastMessageAt → calculé : date du dernier message de la conversation
+
+listMessages :
+id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD
+— firstUnreadId → calculé : premier message postérieur à last_read_at | L35=getConversation :
+jeton requis
+
+listMessages :
+jeton requis
+filtres : cursor, limit | M35=GET /conversations/{id}
+getConversation
+
+GET /conversations/{id}/messages
+listMessages
+A36=Acteur concerné | B36=Membre de la brigade | D36=UC-MSG-06-2 | E36=Le·la membre écrit un message | F36=Chat ouvert en écriture | G36=Le système contrôle la longueur du texte | H36=• Plus de 500 caractères : envoi bloqué
+• Écriture suspendue : date de fin affichée | I36=— | J36=— | K36=— | L36=— | M36=— (côté client) : maxMessageLength vient de getConversation ; postMessage recontrôle la longueur
+A37=Préconditions | B37=• Le·la membre est connecté·e et rattaché·e à la brigade.
+• La charte de bonne conduite est acceptée (UC-MSG-10). | D37=UC-MSG-06-3 | E37=Le·la membre envoie le message | F37=Contenu valide | G37=Le système publie le message chez tous·tes les membres de la brigade, avec prénom, initiale et avatar | H37=Échec : « Échec, réessayer » | I37=messages
+conversations
+users_conversations | J37=content
+id
+author
+isSystem
+status
+isPinned
+reportCount
+editedAt
+createdAt | K37=content TEXT
+id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L37=content : obligatoire, ≥ 1 car., ≤ 2000 car.
+aucun champ non déclaré accepté
+jeton requis | M37=POST /conversations/{id}/messages
+postMessage
+A38=Déclencheur | B38=Le·la membre ouvre le chat de sa brigade depuis la Messagerie. | D38=UC-MSG-06-4 | E38=Le système notifie les membres | F38=Message publié | G38=Le système affiche une notification interne (centre de notifications de l’app) selon le niveau de chacun·e | H38=« Important seulement » ou « Aucune » : pas de notification pour un message ordinaire | I38=— | J38=— | K38=— | L38=— | M38=— (côté serveur) : notification interne par la file, filtrée par users_conversations.notification_level
+A39=Scénario nominal | B39=→ Voir le scénario nominal ci-contre | D39=UC-MSG-06-5 | E39=Le système met à jour les non-lus | F39=Notifications traitées | G39=Le système met à jour les compteurs de non-lus, dans la liste et sur l’icône Messagerie | I39=— | J39=— | K39=— | L39=— | M39=— (côté serveur, calculé à la lecture) : unreadCount compte les messages postérieurs à users_conversations.last_read_at
+A40=Règles métier | B40=• Un seul chat permanent par brigade ; tous·tes les membres rattaché·es y lisent et y écrivent (RG-MSG-01, RG-MSG-02).
+• Messages texte uniquement, 500 caractères au plus (RG-MSG-14).
+• Les membres apparaissent avec leur prénom, l’initiale de leur nom et leur avatar ; ni téléphone ni e-mail (RG-MSG-18).
+• Messages conservés 12 mois glissants, puis supprimés automatiquement (RG-MSG-38).
+• Notifications par défaut : « Important seulement » pour chaque brigade ; un message ordinaire ne notifie pas à ce niveau (RG-MSG-27, RG-MSG-28).
+A41=Exceptions / cas alternatifs | B41=• Brigade Fermée : chat en lecture seule (RG-MSG-09).
+• Écriture suspendue par la modération : envoi impossible jusqu’à la date affichée (UC-MSG-04).
+• Plus de 2 000 caractères : envoi bloqué.
+• Échec d’envoi : message « Échec, réessayer ».
+A42=Postconditions | B42=• Le message est visible par tous·tes les membres de la brigade.
+• Les compteurs de non-lus sont mis à jour.
+I44=Opérations API — UC-MSG-06
+I45=Opération | J45=operationId | K45=Accès | L45=Requête | M45=Réponse | N45=Erreurs | O45=Exceptions | P45=Conséquences | Q45=Hors ligne | R45=Informations techniques
+I46=GET /conversations/{id} | J46=getConversation | K46=Bearer
+Membre de la conversation | L46=— | M46=200 Conversation
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | N46=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O46=403 référent·e NON INSCRIT·E à un chat de ramassage : règle explicite du référentiel
+404 conversation dont la personne ne fait pas partie | P46=— lecture seule | Q46=Lecture : dernière version connue affichée hors réseau | R46=canWrite est porté par le serveur : quatre causes possibles, dont deux que le téléphone ne connaît pas hors réseau
+I47=GET /conversations/{id}/messages | J47=listMessages | K47=Bearer
+Membre de la conversation | L47=— | M47=200 MessagePage
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | N47=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O47=403 non-membre
+404 conversation inconnue | P47=— lecture seule | Q47=Lecture : dernière version connue affichée hors réseau | R47=Pagination PAR CURSEUR : un fil bouge par le haut, un numéro de page ne désigne plus les mêmes messages
+Conservation 12 mois en brigade, 48 h après la sortie en ramassage
+Lisible hors réseau depuis le cache
+I48=POST /conversations/{id}/messages | J48=postMessage | K48=Bearer
+Membre de la conversation, écriture ouverte | L48=MessageDraft
+content | M48=201 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N48=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O48=403 brigade Fermée, ramassage annulé, écriture suspendue par la modération, ou charte de bonne conduite non acceptée
+400 au-delà de maxMessageLength — 500 en brigade, 2 000 en ramassage | P48=Message publié chez tous·tes les membres
+Membres notifié·es selon LEUR niveau pour cette conversation : un message ordinaire ne notifie pas au niveau « Important seulement » | Q48=Non, réseau requis | R48=NI occurredAt NI clé d'idempotence : la messagerie ne passe pas par la file hors-ligne, l'écriture exige le réseau
+Notifications internes, sans push
+A50=ID unique | B50=UC-MSG-07 | D50=N° | E50=Étape | F50=Contexte | G50=Comportement du système | H50=Règles / Exceptions | I50=Table cible | J50=Donnée | K50=Type | L50=Validation | M50=Opération
+A51=Nom | B51=Créer un sondage | D51=UC-MSG-07-1 | E51=Le·la référent·e choisit « Créer un sondage » | F51=Référent·e dans le chat de la brigade | G51=Le système affiche le formulaire : question, réponses, mode, date de fin à 7 jours par défaut | H51=Membre non référent·e : option absente | I51=— | J51=— | K51=— | L51=— | M51=— (côté client) : le formulaire se remplit dans l'écran, rien n'est envoyé
+A52=Acteur concerné | B52=Référent·e de la brigade | D52=UC-MSG-07-2 | E52=Le·la référent·e saisit la question et les réponses | F52=Formulaire affiché | G52=Le système contrôle la question et le nombre de réponses choisi | H52=Champ manquant : publication bloquée | I52=— | J52=— | K52=— | L52=— | M52=— (côté client) : contrôle de forme avant l'envoi ; createPoll recontrôle la question et le nombre de réponses
+A53=Préconditions | B53=• Le·la référent·e est connecté·e et référent·e de la brigade.
+• Le chat de la brigade est ouvert en écriture. | D53=UC-MSG-07-3 | E53=Le·la référent·e choisit le mode et la date de fin | F53=Question et réponses valides | G53=Le système vérifie que la date de fin est dans les 30 jours | H53=Au-delà : date maximale proposée | I53=— | J53=— | K53=— | L53=— | M53=— (côté client) : createPoll recontrôle que endsAt tient dans les 30 jours
+A54=Déclencheur | B54=Le·la référent·e choisit « Créer un sondage » dans le chat de la brigade. | D54=UC-MSG-07-4 | E54=Le·la référent·e publie le sondage | F54=Sondage complet | G54=Le système affiche la carte du sondage dans le chat et notifie les membres (« Important seulement ») | I54=polls
+poll_options
+conversations
+messages | J54=question
+options
+isMultipleChoice
+maxChoices
+endsAt
+id
+isClosed
+closedAt
+totalVotes
+myVote
+canSeeVoters | K54=question VARCHAR(255)
+— options : objet imbriqué (liste)
+is_multiple_choice BOOLEAN
+max_choices INT
+ends_at TIMESTAMPTZ
+id_polls UUID
+closed_at TIMESTAMPTZ — exposé en booléen
+closed_at TIMESTAMPTZ
+— totalVotes → calculé : compte des votes du sondage (users_poll_options)
+— myVote : objet imbriqué (liste)
+— canSeeVoters → calculé : la personne est référent·e de la brigade (ADR 0009) | L54=question : obligatoire, ≥ 1 car., ≤ 255 car.
+options : obligatoire, ≥ 2 élément(s)
+maxChoices : ≥ 1
+endsAt : format date-time
+aucun champ non déclaré accepté
+jeton requis | M54=POST /conversations/{id}/polls
+createPoll
+A55=Scénario nominal | B55=→ Voir le scénario nominal ci-contre | D55=UC-MSG-07-5 | E55=Le système clôt le sondage | F55=Date de fin atteinte ou clôture manuelle | G55=Le système fige les votes et publie le résultat dans un message système | H55=Sondage clos : consultable dans l’historique | I55=polls
+messages | J55=id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | K55=id_polls UUID
+question VARCHAR(255)
+is_multiple_choice BOOLEAN
+max_choices INT
+ends_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ — exposé en booléen
+closed_at TIMESTAMPTZ
+— options : objet imbriqué (PollOption)
+— totalVotes → calculé : compte des votes du sondage (users_poll_options)
+— myVote : objet imbriqué (liste)
+— canSeeVoters → calculé : la personne est référent·e de la brigade (ADR 0009) | L55=jeton requis | M55=POST /conversations/{id}/polls/{pollId}/closure
+closePoll
+A56=Règles métier | B56=• En V1, seul·es les référent·es de la brigade créent un sondage (RG-MSG-21).
+• Une question, un mode (choix unique ou multiple avec nombre de réponse possible paramétrable) et une date de fin : 7 jours par défaut, 30 jours au plus (RG-MSG-22).
+• Clôture à la date de fin ou manuellement par l’auteur·rice ; un message système publie le résultat (RG-MSG-25).
+• Un sondage clos ne peut plus être modifié et reste consultable dans l’historique (RG-MSG-26).
+• Sondage libre : aucune action automatique après la clôture, ni inscription ni création de ramassage.
+• Pas de sondage dans le chat d’un ramassage en V1.
+• Le nouveau sondage et son résultat sont notifiés au niveau « Important seulement » (RG-MSG-27).
+A57=Exceptions / cas alternatifs | B57=• Question vide ou moins de 2 réponses : publication impossible, champs manquants indiqués.
+• Date de fin au-delà de 30 jours : le système propose la date maximale.
+• Clôture manuelle avant la date de fin : résultat publié immédiatement.
+A58=Postconditions | B58=• Le sondage est visible dans le chat de la brigade et ouvert au vote (UC-MSG-01).
+• À sa clôture, le résultat est publié par un message système.
+I60=Opérations API — UC-MSG-07
+I61=Opération | J61=operationId | K61=Accès | L61=Requête | M61=Réponse | N61=Erreurs | O61=Exceptions | P61=Conséquences | Q61=Hors ligne | R61=Informations techniques
+I62=POST /conversations/{id}/polls | J62=createPoll | K62=Bearer
+Référent·e de la brigade — V1 | L62=PollCreation
+question
+options
+isMultipleChoice
+maxChoices
+endsAt | M62=201 Poll
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | N62=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O62=403 membre simple
+409 chat de ramassage : sondage réservé au chat de brigade en V1
+400 moins de deux réponses
+400 date de fin au-delà de 30 jours, avec la date maximale | P62=Sondage publié en carte dans le fil
+Membres notifié·es au niveau « Important seulement » | Q62=Non, réseau requis | R62=Le sondage est libre : voter n'inscrit à aucun ramassage, et sa clôture ne déclenche aucune action
+I63=POST /conversations/{id}/polls/{pollId}/closure | J63=closePoll | K63=Bearer
+Auteur·rice du sondage, ou admin | L63=— | M63=200 Poll
+id
+question
+isMultipleChoice
+maxChoices
+endsAt
+isClosed
+closedAt
+options
+totalVotes
+myVote
+canSeeVoters | N63=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O63=403 autre référent·e : clore le sondage de quelqu'un d'autre reviendrait à couper sa question
+409 sondage déjà clos | P63=Votes figés
+Résultat publié dans un message système | Q63=Non, réseau requis | R63=Clôture automatique à la date de fin, mêmes effets
+Un sondage clos reste consultable et ne se rouvre pas
+A65=ID unique | B65=UC-MSG-08 | D65=N° | E65=Étape | F65=Contexte | G65=Comportement du système | H65=Règles / Exceptions | I65=Table cible | J65=Donnée | K65=Type | L65=Validation | M65=Opération
+A66=Nom | B66=Épingler une annonce | D66=UC-MSG-08-1 | E66=Le·la référent·e fait un appui long sur un message | F66=Chat de la brigade | G66=Le système propose « Épingler » | H66=Membre non référent·e ou chat de ramassage : option absente | I66=— | J66=— | K66=— | L66=— | M66=— (côté client) : le menu d'appui long ; les droits sont recontrôlés par pinAnnouncement
+A67=Acteur concerné | B67=Référent·e de la brigade | D67=UC-MSG-08-2 | E67=Le·la référent·e choisit « Épingler » | F67=Option proposée | G67=Le système vérifie si une annonce est déjà épinglée | H67=Annonce existante : remplacement à confirmer | I67=— | J67=— | K67=— | L67=— | M67=— (côté client) : getConversation a renvoyé pinnedAnnouncement
+A68=Préconditions | B68=• Le·la référent·e est connecté·e et référent·e de la brigade.
+• Le message à épingler est publié dans le chat de la brigade. | D68=UC-MSG-08-3 | E68=Le·la référent·e confirme | F68=Vérification faite | G68=Le système affiche le message en haut du chat pour tous·tes les membres | I68=conversations
+messages | J68=messageId
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | K68=id_messages UUID (nullable)
+id_conversations UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L68=messageId : obligatoire, format uuid
+aucun champ non déclaré accepté
+jeton requis | M68=PUT /conversations/{id}/pinned-announcement
+pinAnnouncement
+A69=Déclencheur | B69=Appui long sur un message du chat de la brigade, puis « Épingler ». | D69=UC-MSG-08-4 | E69=Le système notifie les membres | F69=Annonce épinglée | G69=Le système affiche une notification interne (centre de notifications de l’app) aux niveaux « Tous les messages » et « Important seulement » | H69=Niveau « Aucune » : pas d’alerte, seulement le compteur de non-lus de l’icône Messagerie | I69=— | J69=— | K69=— | L69=— | M69=— (côté serveur) : notification interne par la file, au niveau « Important seulement »
+A70=Scénario nominal | B70=→ Voir le scénario nominal ci-contre | D70=UC-MSG-08-5 | E70=Le·la référent·e désépingle l’annonce (facultatif) | F70=Annonce affichée | G70=Le système retire l’annonce du haut du chat ; le message reste dans le fil | I70=conversations | L70=jeton requis | M70=DELETE /conversations/{id}/pinned-announcement
+unpinAnnouncement
+A71=Règles métier | B71=• Seul·es les référent·es épinglent, uniquement dans le chat de brigade (RG-MSG-19).
+• Une seule annonce épinglée à la fois, affichée en haut du chat (RG-MSG-19).
+• Une nouvelle annonce est notifiée au niveau « Important seulement » (RG-MSG-27).
+A72=Exceptions / cas alternatifs | B72=• Une annonce est déjà épinglée : la nouvelle la remplace après confirmation.
+• Message épinglé supprimé ensuite (auteur·rice ou modération) : l’annonce est retirée.
+• Chat de ramassage : action indisponible.
+A73=Postconditions | B73=L’annonce est affichée en haut du chat de la brigade pour tous·tes les membres.
+I75=Opérations API — UC-MSG-08
+I76=Opération | J76=operationId | K76=Accès | L76=Requête | M76=Réponse | N76=Erreurs | O76=Exceptions | P76=Conséquences | Q76=Hors ligne | R76=Informations techniques
+I77=PUT /conversations/{id}/pinned-announcement | J77=pinAnnouncement | K77=Bearer
+Référent·e de la brigade | L77=PinnedAnnouncement
+messageId | M77=200 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N77=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O77=403 membre
+409 chat de ramassage : réservé au chat de brigade (RG-MSG-19)
+400 message système, supprimé, ou d'une autre conversation | P77=Le message est affiché en haut du chat et REMPLACE l'annonce précédente : une seule à la fois
+Membres notifié·es aux niveaux « Tous les messages » ET « Important seulement » | Q77=Non, réseau requis | R77=L'écran confirme avant, le serveur remplace sans demander
+I78=DELETE /conversations/{id}/pinned-announcement | J78=unpinAnnouncement | K78=Bearer
+Référent·e de la brigade | L78=— | M78=204
+ | N78=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O78=403 membre
+404 aucune annonce épinglée | P78=L'annonce est retirée du haut du chat
+LE MESSAGE RESTE DANS LE FIL : ce n'est pas une suppression de contenu
+Aucune notification | Q78=Non, réseau requis | R78=Désépingler n'est pas un événement
+A80=Fonctionnalité : Communiquer avec le groupe de ramassage
+A81=ID unique | B81=UC-MSG-03 | D81=N° | E81=Étape | F81=Contexte | G81=Comportement du système | H81=Règles / Exceptions | I81=Table cible | J81=Donnée | K81=Type | L81=Validation | M81=Opération
+A82=Nom | B82=Échanger avec le groupe d’un ramassage | D82=UC-MSG-03-1 | E82=Le·la membre ouvre le chat du ramassage | F82=Membre inscrit·e au ramassage | G82=Le système affiche le bandeau d’infos pratiques (date, heure, point de rendez-vous, matériel) et la date de suppression | H82=Non inscrit·e, y compris un·e référent·e de la brigade : chat inaccessible (RG-MSG-05) | I82=conversations
+users_conversations
+cleanups
+messages | J82=getConversation :
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt
+
+listMessages :
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | K82=getConversation :
+id_conversations UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+id_cleanups UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+notification_level VARCHAR(20)
+— unreadCount → calculé : messages postérieurs à last_read_at
+— canWrite → calculé : charte acceptée, et aucune suspension en cours
+ends_at TIMESTAMPTZ — la suspension en cours, s'il y en a une
+— deletesAt → calculé : fin du ramassage + 48 h (RG-MSG)
+— maxMessageLength → value_ TEXT, sous sa clé — un réglage, pas une colonne
+— pinnedAnnouncement : objet imbriqué (Message)
+— lastMessageAt → calculé : date du dernier message de la conversation
+
+listMessages :
+id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD
+— firstUnreadId → calculé : premier message postérieur à last_read_at | L82=getConversation :
+jeton requis
+
+listMessages :
+jeton requis
+filtres : cursor, limit | M82=GET /conversations/{id}
+getConversation
+
+GET /conversations/{id}/messages
+listMessages
+A83=Acteur concerné | B83=Membre inscrit·e au ramassage, ou organisateur·rice | D83=UC-MSG-03-2 | E83=Le·la membre écrit un message | F83=Chat ouvert en écriture | G83=Le système contrôle la longueur du texte | H83=Plus de 2 000 caractères : envoi bloqué | I83=— | J83=— | K83=— | L83=— | M83=— (côté client) : maxMessageLength vient de getConversation ; postMessage recontrôle la longueur
+A84=Préconditions | B84=• Le·la membre est inscrit·e au ramassage ou l’organise.
+• Le chat du ramassage est ouvert : dès la création du ramassage et jusqu’à 48 h après sa fin (RG-MSG-10). | D84=UC-MSG-03-3 | E84=Le·la membre envoie le message | F84=Contenu valide | G84=Le système publie le message chez tous·tes les participant·es | H84=Échec : « Échec, réessayer » | I84=messages
+conversations
+users_conversations | J84=content
+id
+author
+isSystem
+status
+isPinned
+reportCount
+editedAt
+createdAt | K84=content TEXT
+id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L84=content : obligatoire, ≥ 1 car., ≤ 2000 car.
+aucun champ non déclaré accepté
+jeton requis | M84=POST /conversations/{id}/messages
+postMessage
+A85=Déclencheur | B85=Le·la membre ouvre le chat du ramassage depuis la Messagerie ou depuis la fiche du ramassage. | D85=UC-MSG-03-4 | E85=Le système notifie les participant·es | F85=Message publié | G85=Le système affiche une notification interne (centre de notifications de l’app) selon le niveau de chacun·e (« Tous les messages » par défaut) | H85=Notification envoyée tout de suite, de jour comme de nuit | I85=— | J85=— | K85=— | L85=— | M85=— (côté serveur) : notification interne par la file, filtrée par users_conversations.notification_level
+A86=Scénario nominal | B86=→ Voir le scénario nominal ci-contre | D86=UC-MSG-03-5 | E86=Le système supprime le chat après la sortie | F86=Fin du ramassage + 48 h | G86=Le système publie un avertissement 2 h avant, puis supprime les messages | H86=Ramassage annulé : lecture seule, suppression 48 h après l’annulation | I86=— | J86=— | K86=— | L86=— | M86=— (côté serveur, travail de fond) : avertissement 2 h avant, puis suppression douce 48 h après la fin — deleted_at, jamais de DELETE (ADR 0013)
+A87=Règles métier | B87=• Seul·es l’organisateur·rice et les inscrit·es échangent dans le chat. Un·e référent·e non inscrit·e n’y a pas accès (RG-MSG-05).
+• Modération dans l’app par l’organisateur·rice et les référent·es inscrit·es au ramassage ; sinon par les admins depuis le dashboard (UC-MSG-04).
+• En cas de passation, les droits de modération sont transmis à la nouvelle personne (RG-MSG-06).
+• L’inscription ajoute au chat, la désinscription en retire (RG-MSG-04).
+• Messages texte uniquement, 2 000 caractères au plus (RG-MSG-14).
+• Chat ouvert dès la création du ramassage, jusqu’à 48 h après sa fin, puis supprimé (RG-MSG-10, RG-MSG-39).
+• Si la date du ramassage change, la date de suppression est recalculée (RG-MSG-13).
+• Pas de sondage dans ce chat en V1 (UC-MSG-07).
+• Notifications par défaut : « Tous les messages » (RG-MSG-28).
+A88=Exceptions / cas alternatifs | B88=• Ramassage annulé : chat en lecture seule avec le motif, supprimé 48 h après l’annulation.
+• Date du ramassage modifiée : date de suppression recalculée (RG-MSG-13).
+• Désinscription : retrait du chat, l’historique n’est plus accessible.
+• Échec d’envoi : message « Échec, réessayer ».
+• Message supprimé par la modération : remplacé par « Message supprimé par la modération » (UC-MSG-04).
+A89=Postconditions | B89=• Le message est visible par tous·tes les participant·es.
+• Le chat sera supprimé automatiquement 48 h après la fin du ramassage.
+I91=Opérations API — UC-MSG-03
+I92=Opération | J92=operationId | K92=Accès | L92=Requête | M92=Réponse | N92=Erreurs | O92=Exceptions | P92=Conséquences | Q92=Hors ligne | R92=Informations techniques
+I93=GET /conversations/{id} | J93=getConversation | K93=Bearer
+Membre de la conversation | L93=— | M93=200 Conversation
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | N93=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O93=403 référent·e NON INSCRIT·E à un chat de ramassage : règle explicite du référentiel
+404 conversation dont la personne ne fait pas partie | P93=— lecture seule | Q93=Lecture : dernière version connue affichée hors réseau | R93=canWrite est porté par le serveur : quatre causes possibles, dont deux que le téléphone ne connaît pas hors réseau
+I94=GET /conversations/{id}/messages | J94=listMessages | K94=Bearer
+Membre de la conversation | L94=— | M94=200 MessagePage
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | N94=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O94=403 non-membre
+404 conversation inconnue | P94=— lecture seule | Q94=Lecture : dernière version connue affichée hors réseau | R94=Pagination PAR CURSEUR : un fil bouge par le haut, un numéro de page ne désigne plus les mêmes messages
+Conservation 12 mois en brigade, 48 h après la sortie en ramassage
+Lisible hors réseau depuis le cache
+I95=POST /conversations/{id}/messages | J95=postMessage | K95=Bearer
+Membre de la conversation, écriture ouverte | L95=MessageDraft
+content | M95=201 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N95=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O95=403 brigade Fermée, ramassage annulé, écriture suspendue par la modération, ou charte de bonne conduite non acceptée
+400 au-delà de maxMessageLength — 500 en brigade, 2 000 en ramassage | P95=Message publié chez tous·tes les membres
+Membres notifié·es selon LEUR niveau pour cette conversation : un message ordinaire ne notifie pas au niveau « Important seulement » | Q95=Non, réseau requis | R95=NI occurredAt NI clé d'idempotence : la messagerie ne passe pas par la file hors-ligne, l'écriture exige le réseau
+Notifications internes, sans push
+A97=Fonctionnalité : Modérer la messagerie
+A98=ID unique | B98=UC-MSG-04 | D98=N° | E98=Étape | F98=Contexte | G98=Comportement du système | H98=Règles / Exceptions | I98=Table cible | J98=Donnée | K98=Type | L98=Validation | M98=Opération
+A99=Nom | B99=Modérer un message (référent·e et admin) | D99=UC-MSG-04-1 | E99=Le·la référent·e repère un message à modérer | F99=Chat de la brigade, ou chat d’un ramassage auquel le·la référent·e est inscrit·e | G99=Le système affiche le message ; s’il est signalé, un bandeau indique le motif et le nombre de signalements | H99=Depuis une notification de signalement : le chat s’ouvre sur le message | I99=messages
+users_messages
+users_conversations | J99=items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | K99=id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD
+— firstUnreadId → calculé : premier message postérieur à last_read_at | L99=jeton requis
+filtres : cursor, limit | M99=GET /conversations/{id}/messages
+listMessages
+A100=Acteur concerné | B100=Référent·e de la brigade, dans l’app ; admin de l’association, depuis le dashboard | D100=UC-MSG-04-2 | E100=Le·la référent·e fait un appui long et choisit « Supprimer le message » | F100=Message d’une autre personne, hors message système et hors message d’un·e référent·e | G100=Le système demande un motif et une confirmation | H100=• Message signalé : choix « Supprimer » ou « Conserver »
+• « Conserver » : message rétabli, signalement clos | I100=— | J100=— | K100=— | L100=— | M100=— (côté client) : le menu d'appui long ; removeMessage recontrôle qui modère et ce qui est modérable
+A101=Préconditions | B101=• Le·la référent·e est connecté·e et référent·e de la brigade concernée.
+• Pour un chat de ramassage, il·elle y est inscrit·e (RG-MSG-05).
+• Le message a été publié par une autre personne, qui n’est pas référent·e, et ce n’est pas un message système. | D101=UC-MSG-04-3 | E101=Le·la référent·e confirme la suppression | F101=Motif choisi | G101=Le système remplace le message par « Message supprimé par la modération » chez tous·tes les participant·es | H101=Pas de connexion : suppression non appliquée, message « Réessayer » | I101=messages
+users_messages
+audit_logs | J101=reason
+comment
+suspendWritingHours
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | K101=reason VARCHAR(50)
+comment VARCHAR(255)
+starts_at / ends_at TIMESTAMPTZ — le contrat envoie une durée en heures, la base garde les deux bornes
+id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L101=reason : obligatoire, valeurs : insults, inappropriate_content, advertising, personal_data, other
+comment : ≤ 255 car.
+suspendWritingHours : ≥ 1, ≤ 24
+aucun champ non déclaré accepté
+jeton requis | M101=POST /conversations/{id}/messages/{messageId}/removal
+removeMessage
+A102=Déclencheur | B102=Appui long sur un message, puis « Supprimer le message », ou ouverture d’une notification de signalement (UC-MSG-05). | D102=UC-MSG-04-4 | E102=Le·la référent·e suspend l’écriture de l’auteur·rice (facultatif) | F102=Message supprimé | G102=Le système bloque l’écriture de la personne dans la conversation et la prévient | H102=• 24 h au plus pour un·e référent·e
+• Admin : durée libre ou exclusion de la messagerie | I102=chat_suspensions
+messages
+users_messages
+notifications | J102=reason
+comment
+suspendWritingHours
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | K102=reason VARCHAR(255)
+comment VARCHAR(255)
+starts_at / ends_at TIMESTAMPTZ — le contrat envoie une durée en heures, la base garde les deux bornes
+id_chat_suspensions UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L102=reason : obligatoire, valeurs : insults, inappropriate_content, advertising, personal_data, other
+comment : ≤ 255 car.
+suspendWritingHours : ≥ 1, ≤ 24
+aucun champ non déclaré accepté
+jeton requis | M102=POST /conversations/{id}/messages/{messageId}/removal
+removeMessage
+A103=Scénario nominal | B103=→ Voir le scénario nominal ci-contre | D103=UC-MSG-04-5 | E103=Le système trace l’action | F103=Action réalisée | G103=Le système enregistre la personne qui modère, la date, la décision et le motif dans le journal, puis clôt les signalements liés | H103=Journal consultable par les admins dans le dashboard | I103=— | J103=— | K103=— | L103=— | M103=— (côté serveur, dans removeMessage) : la décision va au journal (audit_logs) et les signalements liés sont clos (users_messages.handled_at)
+A104=Règles métier | B104=• Les référent·es modèrent depuis l’app le chat de leur brigade et ceux des ramassages auxquels ils·elles sont inscrit·es ; l’organisateur·rice d’un ramassage modère aussi son chat (RG-MSG-36, RG-MSG-05, RG-MSG-06).
+• Un·e référent·e peut supprimer tout message d’une autre personne, signalé ou non, en indiquant un motif. Les messages système ne sont pas supprimables (RG-MSG-17).
+• Un·e référent·e ne modère ni ses propres messages ni ceux d’un·e autre référent·e : ces cas sont traités par les admins.
+• Le message supprimé est remplacé par « Message supprimé par la modération ».
+• Suspension de l’écriture : 24 h au plus pour un·e référent·e ; durée libre ou exclusion de la messagerie pour un·e admin (RG-MSG-36).
+• Les admins ne lisent pas les conversations, seulement les messages signalés (RG-MSG-08).
+• Chaque action de modération est tracée (RG-MSG-37).
+A105=Exceptions / cas alternatifs | B105=• Admin : traite les signalements depuis la file de modération du dashboard (message, motif, 5 messages avant et après).
+• Message signalé jugé acceptable : « Conserver », le message est rétabli et le signalement clos.
+• Message écrit par un·e référent·e (conflit d’intérêt, ou référent·e visant un·e autre référent·e) : signalement envoyé uniquement aux admins.
+• Message système : option « Supprimer » absente (RG-MSG-17).
+• Référent·e non inscrit·e au ramassage : pas d’accès au chat, les signalements sont traités par les admins.
+• Signalement déjà traité par un·e autre modérateur·rice : le résultat est affiché, aucune action.
+• Comportement répété : suspension plus longue ou exclusion, décidée par un·e admin.
+• Organisateur·rice bénévole (référent·e éphémère, UC-RAM-07) : modère le chat de son ramassage comme un·e référent·e (suspension de 24 h au plus).
+A106=Postconditions | B106=• Le message est supprimé, ou rétabli, pour tous·tes les participant·es.
+• L’action est inscrite au journal de modération et les signalements liés sont clos.
+I108=Opérations API — UC-MSG-04
+I109=Opération | J109=operationId | K109=Accès | L109=Requête | M109=Réponse | N109=Erreurs | O109=Exceptions | P109=Conséquences | Q109=Hors ligne | R109=Informations techniques
+I110=GET /conversations/{id}/messages | J110=listMessages | K110=Bearer
+Membre de la conversation | L110=— | M110=200 MessagePage
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | N110=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O110=403 non-membre
+404 conversation inconnue | P110=— lecture seule | Q110=Lecture : dernière version connue affichée hors réseau | R110=Pagination PAR CURSEUR : un fil bouge par le haut, un numéro de page ne désigne plus les mêmes messages
+Conservation 12 mois en brigade, 48 h après la sortie en ramassage
+Lisible hors réseau depuis le cache
+I111=POST /conversations/{id}/messages/{messageId}/removal | J111=removeMessage | K111=Bearer
+Référent·e de la brigade ou du ramassage où il·elle est inscrit·e, organisateur·rice, ou admin | L111=MessageRemoval
+reason
+comment
+suspendWritingHours | M111=200 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N111=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O111=403 ses propres messages, et ceux d'un·e autre référent·e : règle de conflit d'intérêt, l'affaire part aux admins
+400 message système
+409 signalement déjà traité par quelqu'un d'autre | P111=Le message est remplacé par « Message supprimé par la modération » chez tous·tes
+Signalements liés clos
+suspendWritingHours suspend l'écriture de l'auteur·rice dans cette conversation, dans le même geste, 24 h au plus
+Action tracée au journal : qui, quand, quelle décision, quel motif | Q111=Non, réseau requis | R111=Un message signalé ou non peut être supprimé
+Une exclusion plus longue est une décision d'admin
+I112=POST /conversations/{id}/messages/{messageId}/removal | J112=removeMessage | K112=Bearer
+Référent·e de la brigade ou du ramassage où il·elle est inscrit·e, organisateur·rice, ou admin | L112=MessageRemoval
+reason
+comment
+suspendWritingHours | M112=200 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N112=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O112=403 ses propres messages, et ceux d'un·e autre référent·e : règle de conflit d'intérêt, l'affaire part aux admins
+400 message système
+409 signalement déjà traité par quelqu'un d'autre | P112=Le message est remplacé par « Message supprimé par la modération » chez tous·tes
+Signalements liés clos
+suspendWritingHours suspend l'écriture de l'auteur·rice dans cette conversation, dans le même geste, 24 h au plus
+Action tracée au journal : qui, quand, quelle décision, quel motif | Q112=Non, réseau requis | R112=Un message signalé ou non peut être supprimé
+Une exclusion plus longue est une décision d'admin
+A114=ID unique | B114=UC-MSG-05 | D114=N° | E114=Étape | F114=Contexte | G114=Comportement du système | H114=Règles / Exceptions | I114=Table cible | J114=Donnée | K114=Type | L114=Validation | M114=Opération
+A115=Nom | B115=Signaler un message (reporting) | D115=UC-MSG-05-1 | E115=Le·la membre fait un appui long sur un message | F115=Membre participant·e à la conversation | G115=Le système propose « Signaler » | H115=Message système ou son propre message : non signalable | I115=— | J115=— | K115=— | L115=— | M115=— (côté client) : le menu d'appui long
+A116=Acteur concerné | B116=Membre participant·e à la conversation | D116=UC-MSG-05-2 | E116=Le·la membre choisit un motif | F116=« Signaler » choisi | G116=Le système affiche les motifs et un commentaire facultatif | I116=— | J116=— | K116=— | L116=— | M116=— (côté client) : les motifs sont l'énumération du champ reason de reportMessage
+A117=Préconditions | B117=• Le·la membre participe à la conversation (chat de brigade ou de ramassage).
+• Le message a été écrit par une autre personne. | D117=UC-MSG-05-3 | E117=Le·la membre confirme le signalement | F117=Motif choisi | G117=Le système enregistre le signalement | H117=Déjà signalé par ce·tte membre : action indisponible | I117=users_messages
+messages | J117=reason
+comment | K117=reason VARCHAR(50)
+comment VARCHAR(255) | L117=reason : obligatoire, valeurs : insults, inappropriate_content, advertising, personal_data, other
+comment : ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M117=POST /conversations/{id}/messages/{messageId}/report
+reportMessage
+A118=Déclencheur | B118=Appui long sur un message, puis « Signaler ». | D118=UC-MSG-05-4 | E118=Le système masque le message | F118=Signalement enregistré | G118=Le système masque le message pour la personne qui signale | H118=3 signalements distincts : masqué pour tous·tes | I118=— | J118=— | K118=— | L118=— | M118=— (côté serveur, dans reportMessage) : le masquage ne vaut que pour la personne qui signale — listMessages renvoie le message avec status « signalé » pour elle seule
+A119=Scénario nominal | B119=→ Voir le scénario nominal ci-contre | D119=UC-MSG-05-5 | E119=Le système prévient les modérateur·rices | F119=Message masqué | G119=Le système notifie les référent·es habilité·es à modérer (sauf si le message vient d’un·e référent·e) et ajoute le signalement à la file du dashboard | H119=Traitement : UC-MSG-04, dans l’app (référent·e) ou le dashboard (admin) | I119=— | J119=— | K119=— | L119=— | M119=— (côté serveur) : notification aux référent·es par la file. ÉCART : aucune opération ne liste les messages signalés, listMessages n'a pas ce filtre — la file de modération du tableau de bord reste à trancher
+A120=Règles métier | B120=• Motifs : propos injurieux, contenu inapproprié, publicité, données personnelles, autre (RG-MSG-33).
+• Le message est aussitôt masqué pour la personne qui signale (RG-MSG-33).
+• Le signalement prévient les référent·es habilité·es à modérer, qui le traitent dans l’app, et entre dans la file du dashboard (RG-MSG-34).
+• Message écrit par un·e référent·e : signalement envoyé uniquement aux admins (UC-MSG-04).
+• À partir de 3 signalements de personnes différentes, le message est masqué pour tous·tes (RG-MSG-35).
+• Si le chat est supprimé avant le traitement (48 h après le ramassage, RG-MSG-39), le message signalé et son contexte restent dans la file de modération jusqu’au traitement.
+A121=Exceptions / cas alternatifs | B121=• Message déjà signalé par ce·tte membre : action indisponible.
+• Message système ou son propre message : non signalable.
+• Troisième signalement : message masqué pour tous·tes en attendant le traitement.
+• Chat supprimé avant le traitement : le message signalé est conservé dans la file de modération.
+A122=Postconditions | B122=Le signalement est enregistré « À traiter » : les référent·es le traitent dans l’app, les admins dans le dashboard (UC-MSG-04). Le message signalé reste disponible pour la modération jusqu’à son traitement, même si le chat est supprimé.
+I124=Opérations API — UC-MSG-05
+I125=Opération | J125=operationId | K125=Accès | L125=Requête | M125=Réponse | N125=Erreurs | O125=Exceptions | P125=Conséquences | Q125=Hors ligne | R125=Informations techniques
+I126=POST /conversations/{id}/messages/{messageId}/report | J126=reportMessage | K126=Bearer
+Membre de la conversation | L126=MessageReport
+reason
+comment | M126=201
+ | N126=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O126=400 son propre message, ou un message système
+409 déjà signalé par cette personne | P126=Signalement enregistré avec son motif
+Message masqué AUSSITÔT pour la personne qui signale
+À PARTIR DE TROIS signalements de personnes différentes, masqué pour tous·tes en attendant le traitement
+Les référent·es habilité·es sont prévenu·es et le signalement entre dans la file de modération
+UN MESSAGE DE RÉFÉRENT·E N'ALERTE QUE LES ADMINS | Q126=Non, réseau requis | R126=Le signalement conserve une copie du texte : si le chat est supprimé avant traitement, le message et son contexte restent dans la file
+A128=Fonctionnalité : Utiliser la messagerie
+A129=ID unique | B129=UC-MSG-09 | D129=N° | E129=Étape | F129=Contexte | G129=Comportement du système | H129=Règles / Exceptions | I129=Table cible | J129=Donnée | K129=Type | L129=Validation | M129=Opération
+A130=Nom | B130=Consulter ses conversations | D130=UC-MSG-09-1 | E130=Le·la membre ouvre la Messagerie | F130=Membre connecté·e | G130=Le système vérifie que la charte de bonne conduite est acceptée | H130=Charte non acceptée : UC-MSG-10 | I130=conversations
+users_conversations
+consents
+legal_document_versions | J130=items[].id
+items[].type
+items[].brigadeId
+items[].cleanupId
+items[].title
+items[].notificationLevel
+items[].unreadCount
+items[].canWrite
+items[].writingSuspendedUntil
+items[].deletesAt
+items[].maxMessageLength
+items[].pinnedAnnouncement
+items[].lastMessageAt
+conductCharterAccepted | K130=id_conversations UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+id_cleanups UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+notification_level VARCHAR(20)
+— unreadCount → calculé : messages postérieurs à last_read_at
+— canWrite → calculé : charte acceptée, et aucune suspension en cours
+ends_at TIMESTAMPTZ — la suspension en cours, s'il y en a une
+— deletesAt → calculé : fin du ramassage + 48 h (RG-MSG)
+— maxMessageLength → value_ TEXT, sous sa clé — un réglage, pas une colonne
+— pinnedAnnouncement : objet imbriqué (Message)
+— lastMessageAt → calculé : date du dernier message de la conversation
+— conductCharterAccepted → calculé : la personne a accepté la version en vigueur de la charte | L130=jeton requis | M130=GET /conversations
+listConversations
+A131=Acteur concerné | B131=Membre | D131=UC-MSG-09-2 | E131=Le système affiche les conversations | F131=Charte acceptée | G131=Le système liste les chats de brigade, puis les chats de ramassage par date, avec les non-lus | H131=Aucune conversation : bouton « Choisir ma brigade » | I131=— | J131=— | K131=— | L131=— | M131=— (côté serveur, calculé à la lecture) : listConversations trie les brigades puis les ramassages par date, et compte les non-lus
+A132=Préconditions | B132=Le·la membre est connecté·e. | D132=UC-MSG-09-3 | E132=Le·la membre choisit une conversation | F132=Liste affichée | G132=Le système charge les derniers messages | H132=Hors connexion : derniers messages connus | I132=messages
+users_conversations | J132=items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | K132=id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— nextCursor : pagination, hors MLD
+— firstUnreadId → calculé : premier message postérieur à last_read_at | L132=jeton requis
+filtres : cursor, limit | M132=GET /conversations/{id}/messages
+listMessages
+A133=Déclencheur | B133=Appui sur l’entrée « Messagerie ». | D133=UC-MSG-09-4 | E133=Le système ouvre la conversation | F133=Messages chargés | G133=Le système se place au premier message non lu | I133=— | J133=— | K133=— | L133=— | M133=— (côté client) : le premier non lu se déduit de users_conversations.last_read_at, déjà renvoyé
+A134=Scénario nominal | B134=→ Voir le scénario nominal ci-contre | D134=UC-MSG-09-5 | E134=Le système met à jour les non-lus | F134=Conversation affichée | G134=Le système marque les messages comme lus et met à jour le compteur de non-lus de l’icône Messagerie | I134=users_conversations
+conversations | J134=lastReadMessageId
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | K134=last_read_at TIMESTAMPTZ — le contrat envoie le dernier message lu, la base en garde la date
+id_conversations UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+id_cleanups UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+notification_level VARCHAR(20)
+— unreadCount → calculé : messages postérieurs à last_read_at
+— canWrite → calculé : charte acceptée, et aucune suspension en cours
+ends_at TIMESTAMPTZ — la suspension en cours, s'il y en a une
+— deletesAt → calculé : fin du ramassage + 48 h (RG-MSG)
+— maxMessageLength → value_ TEXT, sous sa clé — un réglage, pas une colonne
+— pinnedAnnouncement : objet imbriqué (Message)
+— lastMessageAt → calculé : date du dernier message de la conversation | L134=lastReadMessageId : obligatoire, format uuid
+aucun champ non déclaré accepté
+jeton requis | M134=PUT /conversations/{id}/read-marker
+markConversationRead
+A135=Règles métier | B135=• Seules les conversations dont la personne fait partie sont listées (RG-MSG-02, RG-MSG-04).
+• Les chats de brigade apparaissent en tête, puis les chats de ramassage par date de sortie.
+• Le compteur de non-lus de l’icône Messagerie indique le nombre de conversations non lues, quel que soit le niveau de notification (RG-MSG-31).
+• Les visiteur·euses sans compte n’ont accès à aucune conversation (RG-MSG-07).
+A136=Exceptions / cas alternatifs | B136=• Charte non acceptée : ouverture de UC-MSG-10.
+• Aucune brigade ni inscription : message « Rejoignez une brigade » et bouton « Choisir ma brigade ».
+• Pas de connexion : dernière liste connue et bandeau « Hors connexion ».
+A137=Postconditions | B137=La conversation ouverte est marquée comme lue jusqu’au dernier message affiché.
+I139=Opérations API — UC-MSG-09
+I140=Opération | J140=operationId | K140=Accès | L140=Requête | M140=Réponse | N140=Erreurs | O140=Exceptions | P140=Conséquences | Q140=Hors ligne | R140=Informations techniques
+I141=GET /conversations | J141=listConversations | K141=Bearer
+Tout compte authentifié | L141=— | M141=200 ConversationList
+items[].id
+items[].type
+items[].brigadeId
+items[].cleanupId
+items[].title
+items[].notificationLevel
+items[].unreadCount
+items[].canWrite
+items[].writingSuspendedUntil
+items[].deletesAt
+items[].maxMessageLength
+items[].pinnedAnnouncement
+items[].lastMessageAt
+conductCharterAccepted | N141=401 UNAUTHORIZED | O141=— | P141=— lecture seule | Q141=Lecture : dernière version connue affichée hors réseau | R141=Seules ses propres conversations
+conductCharterAccepted dit s'il faut ouvrir la charte avant d'entrer
+Lecture en cache hors réseau, écriture non
+I142=GET /conversations/{id}/messages | J142=listMessages | K142=Bearer
+Membre de la conversation | L142=— | M142=200 MessagePage
+items[].id
+items[].author
+items[].isSystem
+items[].content
+items[].status
+items[].isPinned
+items[].reportCount
+items[].editedAt
+items[].createdAt
+nextCursor
+firstUnreadId | N142=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O142=403 non-membre
+404 conversation inconnue | P142=— lecture seule | Q142=Lecture : dernière version connue affichée hors réseau | R142=Pagination PAR CURSEUR : un fil bouge par le haut, un numéro de page ne désigne plus les mêmes messages
+Conservation 12 mois en brigade, 48 h après la sortie en ramassage
+Lisible hors réseau depuis le cache
+I143=PUT /conversations/{id}/read-marker | J143=markConversationRead | K143=Bearer
+Membre de la conversation | L143=lastReadMessageId | M143=200 Conversation
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | N143=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O143=403 non-membre
+404 conversation inconnue | P143=Marqueur de lecture avancé
+Compteurs de non-lus recalculés — celui de la conversation et celui de l'icône Messagerie | Q143=Non, réseau requis | R143=UN MARQUEUR DE POSITION, pas un compteur à décrémenter
+Idempotente, et le marqueur ne RECULE jamais : le plus avancé gagne entre deux appareils
+A145=ID unique | B145=UC-MSG-10 | D145=N° | E145=Étape | F145=Contexte | G145=Comportement du système | H145=Règles / Exceptions | I145=Table cible | J145=Donnée | K145=Type | L145=Validation | M145=Opération
+A146=Nom | B146=Accepter la charte de bonne conduite | D146=UC-MSG-10-1 | E146=Le système affiche la charte | F146=Charte non acceptée ou nouvelle version | G146=Le système présente le texte de la version en vigueur | I146=legal_document_versions | J146=id
+type
+title
+versionNumber
+isMajor
+changeSummary
+content
+publishedAt | K146=id_legal_document_versions UUID
+type VARCHAR(30)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+version_number INT
+is_major BOOLEAN
+change_summary TEXT
+content TEXT
+published_at TIMESTAMPTZ | M146=GET /charters/{version}
+getCharter
+A147=Acteur concerné | B147=Membre | D147=UC-MSG-10-2 | E147=Le·la membre lit la charte | F147=Charte affichée | G147=Le système active « J’accepte » une fois le bas du texte atteint, et propose « Plus tard » | I147=— | J147=— | K147=— | L147=— | M147=— (côté client) : « J'accepte » s'active au bas du texte ; « Plus tard » n'envoie rien
+A148=Préconditions | B148=• Le·la membre est connecté·e.
+• Il·elle n’a jamais accepté la charte, ou une nouvelle version a été publiée. | D148=UC-MSG-10-3 | E148=Le·la membre appuie sur « J’accepte » | F148=Bouton actif | G148=Le système enregistre l’acceptation avec la version et la date | H148=• « Plus tard » : retour à l’écran précédent
+• Pas de connexion : « Réessayer » | I148=consents
+legal_document_versions | J148=charter
+acceptedAt | K148=— charter : objet imbriqué (Charter)
+given_at TIMESTAMPTZ — une charte s'accepte, un consentement se donne | L148=jeton requis | M148=POST /charters/{version}/acceptance
+acceptCharter
+A149=Déclencheur | B149=Premier accès à la Messagerie, ou premier accès après une nouvelle version de la charte (depuis UC-MSG-09). | D149=UC-MSG-10-4 | E149=Le système débloque l’écriture | F149=Acceptation enregistrée | G149=Le système autorise l’envoi de messages dans les conversations du·de la membre | I149=— | J149=— | K149=— | L149=— | M149=— (côté serveur, dans postMessage) : l'écriture est refusée en 403 tant que la version en vigueur n'est pas acceptée
+A150=Scénario nominal | B150=→ Voir le scénario nominal ci-contre | D150=UC-MSG-10-5 | E150=Le système ouvre la Messagerie | F150=Écriture débloquée | G150=Le système poursuit UC-MSG-09 et affiche les conversations | I150=— | J150=— | K150=— | L150=— | M150=— (côté client) : enchaîne sur UC-MSG-09, donc listConversations
+A151=Règles métier | B151=• La charte est versionnée comme les autres chartes de l’application ; ses versions sont publiées par l’administrateur·ice (L8, UC-BKO-27) (RG-MSG-32).
+• Une nouvelle version doit être acceptée de nouveau avant d’écrire.
+• L’acceptation est enregistrée avec la version et la date.
+• La charte sert de référence à la modération (UC-MSG-04).
+A152=Exceptions / cas alternatifs | B152=• Refus ou « Plus tard » : la Messagerie reste inaccessible, la charte sera reproposée.
+• Pas de connexion : acceptation non enregistrée, message « Réessayer ».
+A153=Postconditions | B153=L’acceptation est enregistrée avec la version et la date ; la Messagerie s’ouvre.
+I155=Opérations API — UC-MSG-10
+I156=Opération | J156=operationId | K156=Accès | L156=Requête | M156=Réponse | N156=Erreurs | O156=Exceptions | P156=Conséquences | Q156=Hors ligne | R156=Informations techniques
+I157=GET /charters/{version} | J157=getCharter | K157=Public | L157=— | M157=200 Charter
+id
+type
+title
+versionNumber
+isMajor
+changeSummary
+content
+publishedAt | N157=404 NOT_FOUND | O157=404 version inconnue | P157=— lecture seule | Q157=Lecture : dernière version connue affichée hors réseau | R157=Public parce que les textes sont lus pendant l'inscription
+Les anciennes versions restent consultables
+I158=POST /charters/{version}/acceptance | J158=acceptCharter | K158=Bearer
+Tout compte authentifié | L158=— | M158=200 CharterAcceptance
+charter
+acceptedAt | N158=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O158=409 version périmée : la version en vigueur doit être affichée avant
+400 politique de confidentialité, qui informe et ne s'accepte pas
+404 version inconnue | P158=Acceptation ajoutée à l'historique, avec date et heure | Q158=Non, réseau requis | R158=Rejeu de la même acceptation : 200, aucun doublon
+L'historique n'est pas supprimable par l'utilisateur·ice
+A160=ID unique | B160=UC-MSG-11 | D160=N° | E160=Étape | F160=Contexte | G160=Comportement du système | H160=Règles / Exceptions | I160=Table cible | J160=Donnée | K160=Type | L160=Validation | M160=Opération
+A161=Nom | B161=Régler ses notifications | D161=UC-MSG-11-1 | E161=Le·la membre ouvre les réglages de la conversation | F161=Conversation ouverte | G161=Le système affiche les trois niveaux, le niveau actuel coché | I161=conversations
+users_conversations | J161=id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | K161=id_conversations UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+id_cleanups UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+notification_level VARCHAR(20)
+— unreadCount → calculé : messages postérieurs à last_read_at
+— canWrite → calculé : charte acceptée, et aucune suspension en cours
+ends_at TIMESTAMPTZ — la suspension en cours, s'il y en a une
+— deletesAt → calculé : fin du ramassage + 48 h (RG-MSG)
+— maxMessageLength → value_ TEXT, sous sa clé — un réglage, pas une colonne
+— pinnedAnnouncement : objet imbriqué (Message)
+— lastMessageAt → calculé : date du dernier message de la conversation | L161=jeton requis | M161=GET /conversations/{id}
+getConversation
+A162=Acteur concerné | B162=Membre | D162=UC-MSG-11-2 | E162=Le·la membre choisit un niveau | F162=Niveaux affichés | G162=Le système décrit ce que couvre le niveau choisi | H162=« Important seulement » : annonce, sondages, changements de date, annulations | I162=— | J162=— | K162=— | L162=— | M162=— (côté client) : les trois niveaux sont l'énumération du champ level
+A163=Préconditions | B163=• Le·la membre est connecté·e.
+• Il·elle fait partie d’au moins une conversation. | D163=UC-MSG-11-3 | E163=Le·la membre valide | F163=Niveau choisi | G163=Le système enregistre le niveau pour cette conversation | H163=Pas de connexion : « Réessayer » | I163=users_conversations
+conversations | J163=level
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | K163=notification_level VARCHAR(20)
+id_conversations UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+id_cleanups UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+notification_level VARCHAR(20)
+— unreadCount → calculé : messages postérieurs à last_read_at
+— canWrite → calculé : charte acceptée, et aucune suspension en cours
+ends_at TIMESTAMPTZ — la suspension en cours, s'il y en a une
+— deletesAt → calculé : fin du ramassage + 48 h (RG-MSG)
+— maxMessageLength → value_ TEXT, sous sa clé — un réglage, pas une colonne
+— pinnedAnnouncement : objet imbriqué (Message)
+— lastMessageAt → calculé : date du dernier message de la conversation | L163=level : obligatoire, valeurs : all, important_only, none
+aucun champ non déclaré accepté
+jeton requis | M163=PUT /conversations/{id}/notification-level
+setConversationNotificationLevel
+A164=Déclencheur | B164=Dans une conversation, appui sur le nom du chat, puis « Notifications ». | D164=UC-MSG-11-4 | E164=Le système confirme le réglage | F164=Niveau enregistré | G164=Le système affiche le niveau choisi ; les notifications de cette conversation apparaissent dans le centre de notifications de l’app | H164=Pas de notification push pour les chats | I164=— | J164=— | K164=— | L164=— | M164=— (côté client) : la réponse porte notificationLevel
+A165=Scénario nominal | B165=→ Voir le scénario nominal ci-contre | D165=UC-MSG-11-5 | E165=Le système applique le niveau | F165=Réglage actif | G165=Le système filtre les prochaines notifications de la conversation selon ce niveau | H165=Le compteur de non-lus reste affichée | I165=— | J165=— | K165=— | L165=— | M165=— (côté serveur) : le niveau est lu à l'envoi de chaque notification, il ne se recopie pas sur les notifications déjà parties
+A166=Règles métier | B166=• Un niveau par conversation : « Tous les messages », « Important seulement » ou « Aucune » (RG-MSG-27).
+• « Important seulement » couvre l’annonce épinglée, les nouveaux sondages, leurs résultats, les changements de date et les annulations (RG-MSG-27).
+• Niveaux par défaut : « Tous les messages » pour un chat de ramassage, « Important seulement » pour chaque brigade ; toutes les brigades se valent (L2, RG-BRI-01) (RG-MSG-28).
+• Les notifications d’une même conversation sont regroupées (RG-MSG-29).
+• Les notifications des chats sont internes : elles s’affichent dans le centre de notifications de l’app, sans notification push sur le téléphone.
+• Le compteur de non-lus reste affichée quel que soit le niveau (RG-MSG-31).
+A167=Exceptions / cas alternatifs | B167=• Pas de connexion : réglage non enregistré, message « Réessayer ».
+A168=Postconditions | B168=Le nouveau niveau s’applique aux prochains messages de cette conversation.
+I170=Opérations API — UC-MSG-11
+I171=Opération | J171=operationId | K171=Accès | L171=Requête | M171=Réponse | N171=Erreurs | O171=Exceptions | P171=Conséquences | Q171=Hors ligne | R171=Informations techniques
+I172=GET /conversations/{id} | J172=getConversation | K172=Bearer
+Membre de la conversation | L172=— | M172=200 Conversation
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | N172=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O172=403 référent·e NON INSCRIT·E à un chat de ramassage : règle explicite du référentiel
+404 conversation dont la personne ne fait pas partie | P172=— lecture seule | Q172=Lecture : dernière version connue affichée hors réseau | R172=canWrite est porté par le serveur : quatre causes possibles, dont deux que le téléphone ne connaît pas hors réseau
+I173=PUT /conversations/{id}/notification-level | J173=setConversationNotificationLevel | K173=Bearer
+Membre de la conversation | L173=level | M173=200 Conversation
+id
+type
+brigadeId
+cleanupId
+title
+notificationLevel
+unreadCount
+canWrite
+writingSuspendedUntil
+deletesAt
+maxMessageLength
+pinnedAnnouncement
+lastMessageAt | N173=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O173=403 non-membre
+404 conversation inconnue | P173=Niveau d'alerte de CETTE conversation enregistré, pour cette personne | Q173=Non, réseau requis | R173=Défaut : « Important seulement » en brigade, « Tous les messages » en ramassage
+LE COMPTEUR DE NON-LUS RESTE AFFICHÉ même à « Aucune »
+À ne pas confondre avec les préférences du compte
+A175=ID unique | B175=UC-MSG-12 | D175=N° | E175=Étape | F175=Contexte | G175=Comportement du système | H175=Règles / Exceptions | I175=Table cible | J175=Donnée | K175=Type | L175=Validation | M175=Opération
+A176=Nom | B176=Modifier ou supprimer son message | D176=UC-MSG-12-1 | E176=Le·la membre fait un appui long sur son message | F176=Message affiché | G176=Le système propose « Modifier » (moins de 15 min) et « Supprimer » | H176=Plus de 15 min : suppression seule | I176=— | J176=— | K176=— | L176=— | M176=— (côté client) : le menu d'appui long ; les 15 min sont recontrôlées par editMyMessage
+A177=Acteur concerné | B177=Membre auteur·rice du message | D177=UC-MSG-12-2 | E177=Le·la membre choisit « Modifier » et corrige le texte | F177=Action choisie | G177=Le système contrôle le texte : non vide, 2 000 caractères au plus | H177=Texte vide : modification refusée | I177=— | J177=— | K177=— | L177=— | M177=— (côté client) : contrôle de forme avant l'envoi ; editMyMessage recontrôle le texte
+A178=Préconditions | B178=• Le message a été écrit par le·la membre.
+• La conversation est ouverte en écriture. | D178=UC-MSG-12-3 | E178=Le système enregistre la modification | F178=Texte valide | G178=Le système remplace le texte et ajoute la mention « modifié » chez tous·tes | I178=messages | J178=content
+id
+author
+isSystem
+status
+isPinned
+reportCount
+editedAt
+createdAt | K178=content TEXT
+id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L178=content : obligatoire, ≥ 1 car., ≤ 2000 car.
+aucun champ non déclaré accepté
+jeton requis | M178=PATCH /conversations/{id}/messages/{messageId}
+editMyMessage
+A179=Déclencheur | B179=Appui long sur son propre message. | D179=UC-MSG-12-4 | E179=Le·la membre choisit « Supprimer » et confirme (variante) | F179=Action choisie | G179=Le système remplace le message par « Message supprimé » chez tous·tes | H179=Annulation : aucun changement | I179=messages | J179=id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | K179=id_messages UUID
+— author : objet imbriqué (BrigadeLeader)
+is_system BOOLEAN
+content TEXT
+status VARCHAR(20)
+id_messages UUID — l'annonce épinglée est une patte de la conversation, pas une colonne du message
+— reportCount → calculé : compte des signalements ouverts du message (users_messages)
+edited_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L179=jeton requis | M179=POST /conversations/{id}/messages/{messageId}/deletion
+deleteMyMessage
+A180=Scénario nominal | B180=→ Voir le scénario nominal ci-contre | D180=UC-MSG-12-5 | E180=Le système met à jour l’annonce épinglée | F180=Message supprimé | G180=Le système retire le message du haut du chat s’il était épinglé | I180=— | J180=— | K180=— | L180=— | M180=— (côté serveur, dans deleteMyMessage) : si le message était l'annonce épinglée, conversations.#id_messages est remis à vide
+A181=Règles métier | B181=• Modification possible pendant 15 minutes, avec la mention « modifié » (RG-MSG-16).
+• Suppression possible à tout moment, avec la mention « Message supprimé » (RG-MSG-16).
+• Les messages système ne peuvent être ni modifiés ni supprimés (RG-MSG-17).
+• Texte modifié limité à 2 000 caractères (RG-MSG-14).
+• Un message épinglé supprimé est retiré du haut du chat (UC-MSG-08).
+A182=Exceptions / cas alternatifs | B182=• Plus de 15 minutes : seule la suppression est proposée.
+• Texte vide : modification refusée.
+• Conversation en lecture seule : aucune action disponible.
+A183=Postconditions | B183=Le message est modifié avec la mention « modifié », ou remplacé par « Message supprimé », chez tous·tes les participant·es.
+I185=Opérations API — UC-MSG-12
+I186=Opération | J186=operationId | K186=Accès | L186=Requête | M186=Réponse | N186=Erreurs | O186=Exceptions | P186=Conséquences | Q186=Hors ligne | R186=Informations techniques
+I187=PATCH /conversations/{id}/messages/{messageId} | J187=editMyMessage | K187=Bearer
+Auteur·rice du message | L187=MessageDraft
+content | M187=200 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N187=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O187=409 au-delà de 15 minutes : seule la suppression reste
+403 message d'une autre personne
+400 texte vide | P187=Texte remplacé, mention « modifié » affichée chez tous·tes | Q187=Non, réseau requis | R187=La limite protège la conversation : réécrire un message auquel on a déjà répondu change le sens des réponses
+I188=POST /conversations/{id}/messages/{messageId}/deletion | J188=deleteMyMessage | K188=Bearer
+Auteur·rice du message | L188=— | M188=200 Message
+id
+author
+isSystem
+content
+status
+isPinned
+reportCount
+editedAt
+createdAt | N188=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O188=403 message d'une autre personne | P188=Le message est remplacé par « Message supprimé » chez tous·tes, et reste dans le fil sans son texte
+S'il était l'annonce épinglée, l'annonce est retirée automatiquement | Q188=Non, réseau requis | R188=Sans limite de temps, contrairement à la modification bornée à 15 minutes

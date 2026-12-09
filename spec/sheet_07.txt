@@ -1,0 +1,640 @@
+L5 gamification
+A1=L5 — Gamification
+A2=Périmètre couvert : Gamification | H2=← Retour au sommaire
+A3=Julian
+A4=Lot fonctionnel : Gamification
+A6=Fonctionnalité : Gérer l'expérience utilisateur
+A7=ID unique | B7=UC-GAM-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=Attribuer des badges | D8=UC-GAM-01-1 | E8=La présence du ou de la bénévole est validée | F8=Fin du ramassage, validation par le ou la référent·e (UC-RAM-12) | G8=Le système ajoute 100 XP au total et fait avancer la jauge | H8=Présence non validée : aucun XP | I8=— | J8=— | K8=— | L8=— | M8=— (côté serveur) : déclenché par recordAttendance — +100 XP sur users.xp_total (ADR 0028)
+A9=Acteur concerné | B9=Système, Admin | D9=UC-GAM-01-2 | E9=Le système compare le total aux seuils | F9=Nouveau total d'XP | G9=Il vérifie si le seuil du niveau suivant est atteint (ex. 500 XP = niveau 5) | H9=Seuil non atteint : la jauge avance, fin du scénario | I9=— | J9=— | K9=— | L9=— | M9=— (côté serveur) : comparaison du total aux seuils de levels
+A10=Préconditions | B10=Le ou la bénévole est adhérent·e. Sa présence à un ramassage (brigade verte, bleue ou gros événement) est validée par le ou la référent·e (UC-RAM-12). Pour un badge d'événement : l'événement est terminé et le badge existe dans le catalogue. | D10=UC-GAM-01-3 | E10=Le système passe le ou la bénévole au niveau supérieur | F10=Seuil atteint | G10=Il enregistre le nouveau niveau et son titre (ex. Petite Sardine ★★★★) | H10=Niveau 50 : plus de passage, la jauge reste pleine | I10=— | J10=— | K10=— | L10=— | M10=— (côté serveur) : le niveau est déduit du compteur, jamais stocké à part
+A11=Déclencheur | B11=Le ou la bénévole passe un niveau (badge de niveau) ou l'admin attribue un badge en fin d'événement (badge d'événement). | D11=UC-GAM-01-4 | E11=Le système débloque le badge du niveau | F11=Nouveau niveau enregistré | G11=Il ajoute le badge à la galerie avec la date d'obtention et l'origine « Système » | H11=Badge déjà obtenu : pas de doublon | I11=— | J11=— | K11=— | L11=— | M11=— (côté serveur) : le badge du niveau est ajouté à users_badges, une seule fois
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre | D12=UC-GAM-01-5 | E12=Le système met à jour le profil | F12=Badge acquis | G12=Il affiche le nouveau niveau, la jauge recalculée (ex. 0 / 200 XP) et le prochain palier | H12=Un niveau atteint n'est jamais retiré | I12=users
+levels
+point_operations | J12=ledger
+operations | K12=— ledger : objet imbriqué (PointsLedger)
+— operations : objet imbriqué (PointsOperationPage) | L12=jeton requis
+filtres : direction, from, to, cursor, limit | M12=GET /me/points
+myPointsLedger
+A13=Règles métier | B13=• Points et XP sont deux compteurs séparés. Les XP mesurent la progression du ou de la bénévole : ils ne se dépensent pas et ne sont jamais retirés. Ils servent seulement à monter de niveau et à débloquer les badges de niveau. Les points sont la monnaie de l'application, à dépenser chez les commerces et pour les tirages au sort (UC-GAM-03 à UC-GAM-06).
+• 1 participation validée = 100 XP (barème des 50 niveaux).
+• Catalogue de départ : environ 53 badges, soit 50 badges de niveau (un par niveau) et 3 badges d'événement (Halloween, Noël, Saint-Valentin).
+• Seuil de niveau atteint : le badge du niveau est attribué par le système.
+• Badge d'événement : l'administrateur·ice l'associe à un événement (ex. ramassage d'Halloween) ; il est attribué en fin d'événement aux seules présences validées (L8, UC-BKO-26).
+• L'association peut créer de nouveaux badges à tout moment depuis le back-office, sans intervention de l'équipe de développement (L8, UC-BKO-26).
+• Un badge s'obtient une seule fois, n'est jamais retiré et son attribution est tracée. | D13=UC-GAM-01-6 | E13=Le système prévient le ou la bénévole | F13=Profil à jour | G13=Il envoie la notification « Nouveau badge : Petite Sardine ★★★★ » | H13=Notification désactivable (UC-CPT-07) | I13=— | J13=— | K13=— | L13=— | M13=— (côté serveur) : notification « Nouveau niveau », jamais par e-mail (ADR 0020)
+A14=Exceptions / cas alternatifs | B14=Seuil non atteint : la jauge avance, pas de badge. Niveau 50 : plus de badge de niveau. Présence non validée ou badge déjà obtenu : refusé. L'admin annule : rien n'est enregistré. | D14=UC-GAM-01-7 | E14=Le ou la bénévole ouvre l'application | F14=Notification reçue | G14=Le système joue l'animation du badge obtenu, puis propose de l'équiper (UC-GAM-02) | H14=Plusieurs badges : animations à la suite | I14=— | J14=— | K14=— | L14=— | M14=— (côté client) : l'animation est locale
+A15=Postconditions | B15=Badge débloqué dans la galerie, niveau et jauge à jour, bénévole notifié·e, attribution enregistrée.
+I17=Opérations API — UC-GAM-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=GET /me/points | J19=myPointsLedger | K19=Bearer
+Titulaire du compte | L19=— | M19=200
+ledger
+operations | N19=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O19=— | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=Chaque bénévole ne voit QUE ses propres opérations : aucune opération ne lit le portefeuille d'autrui
+Historique en lecture seule et en ajout seul
+Pagination par curseur
+A21=ID unique | B21=UC-GAM-02 | D21=N° | E21=Étape | F21=Contexte | G21=Comportement du système | H21=Règles / Exceptions | I21=Table cible | J21=Donnée | K21=Type | L21=Validation | M21=Opération
+A22=Nom | B22=Équiper un badge | D22=UC-GAM-02-1 | E22=Le ou la bénévole ouvre la galerie de badges | F22=Profil, onglet « Badges » | G22=Affiche tous les badges : débloqués en couleur, verrouillés en gris avec leur condition d'obtention | H22=Badge équipé signalé par une coche | I22=badges
+users_badges
+levels | J22=items[].id
+items[].name
+items[].imageUrl
+items[].origin
+items[].levelNumber
+items[].cleanupId
+items[].obtainedAt
+items[].isEquipped | K22=id_badges UUID
+name VARCHAR(100)
+image_url VARCHAR(255)
+origin VARCHAR(20)
+id_levels / id_levels UUID — le contrat expose le NUMÉRO du niveau
+id_cleanups UUID (nullable)
+obtained_at TIMESTAMPTZ
+is_equipped BOOLEAN | L22=jeton requis | M22=GET /badges
+listBadges
+A23=Acteur concerné | B23=Bénévole | D23=UC-GAM-02-2 | E23=Le ou la bénévole clique sur un badge débloqué | F23=Galerie de badges | G23=Ouvre la fiche du badge : nom, illustration, date d'obtention, origine (niveau ou événement) et bouton « Équiper » | H23=Badge verrouillé : fiche en lecture seule, sans bouton | I23=— | J23=— | K23=— | L23=— | M23=— (côté client) : la fiche vient de la galerie déjà chargée
+A24=Préconditions | B24=Bénévole connecté·e (UC-CPT-02), au moins 1 badge débloqué (UC-GAM-01). | D24=UC-GAM-02-3 | E24=Le ou la bénévole appuie sur « Équiper » | F24=Fiche du badge | G24=Affiche la confirmation « Remplacer ton badge actuel par ce badge ? » avec un aperçu du profil | H24=Badge déjà équipé : bouton remplacé par « Équipé » | I24=— | J24=— | K24=— | L24=— | M24=— (côté client) : confirmation
+A25=Déclencheur | B25=Le ou la bénévole clique sur un badge débloqué pour l'équiper. | D25=UC-GAM-02-4 | E25=Le ou la bénévole confirme | F25=Fenêtre de confirmation | G25=Enregistre le badge comme badge équipé et retire l'ancien | H25=Annulation : le badge actuel est conservé | I25=users_badges
+badges
+levels | J25=badgeId
+id
+name
+imageUrl
+origin
+levelNumber
+cleanupId
+obtainedAt
+isEquipped | K25=id_badges UUID
+id_badges UUID
+name VARCHAR(100)
+image_url VARCHAR(255)
+origin VARCHAR(20)
+id_levels / id_levels UUID — le contrat expose le NUMÉRO du niveau
+id_cleanups UUID (nullable)
+obtained_at TIMESTAMPTZ
+is_equipped BOOLEAN | L25=badgeId : obligatoire, format uuid
+aucun champ non déclaré accepté
+jeton requis | M25=PUT /me/equipped-badge
+equipBadge
+A26=Scénario nominal | B26=→ Voir le scénario nominal ci-contre | D26=UC-GAM-02-5 | E26=Le système met à jour l'affichage | F26=Badge enregistré | G26=Affiche le badge sur le profil et dans la brigade (UC-BRI-08) | H26=Un seul badge équipé à la fois | I26=— | J26=— | K26=— | L26=— | M26=— (côté client) : equipBadge a renvoyé l'état
+A27=Règles métier | B27=Un seul badge équipé à la fois. Seuls les badges débloqués peuvent être équipés. Par défaut, le dernier badge de niveau obtenu est équipé. La galerie affiche tous les badges du catalogue, y compris ceux créés ensuite par l'association (L8, UC-BKO-26). | D27=UC-GAM-02-6 | E27=Le ou la bénévole revient à la galerie | F27=Galerie de badges | G27=Affiche le message « Badge équipé » et la coche sur le nouveau badge | I27=— | J27=— | K27=— | L27=— | M27=— (côté client)
+A28=Exceptions / cas alternatifs | B28=Badge verrouillé : impossible à équiper. Annulation : le badge actuel est conservé.
+A29=Postconditions | B29=Le nouveau badge s'affiche sur le profil et dans la brigade (UC-BRI-08).
+I31=Opérations API — UC-GAM-02
+I32=Opération | J32=operationId | K32=Accès | L32=Requête | M32=Réponse | N32=Erreurs | O32=Exceptions | P32=Conséquences | Q32=Hors ligne | R32=Informations techniques
+I33=GET /badges | J33=listBadges | K33=Bearer
+Tout compte authentifié | L33=— | M33=200 BadgeList
+items[].id
+items[].name
+items[].imageUrl
+items[].origin
+items[].levelNumber
+items[].cleanupId
+items[].obtainedAt
+items[].isEquipped | N33=401 UNAUTHORIZED | O33=— | P33=— lecture seule | Q33=Lecture : dernière version connue affichée hors réseau | R33=Un badge sans date d'obtention est verrouillé
+Au plus un badge porte isEquipped
+Le dernier badge de niveau obtenu est équipé par le SERVEUR au passage de niveau
+I34=PUT /me/equipped-badge | J34=equipBadge | K34=Bearer
+Titulaire du compte | L34=badgeId | M34=200 Badge
+id
+name
+imageUrl
+origin
+levelNumber
+cleanupId
+obtainedAt
+isEquipped | N34=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O34=409 badge verrouillé
+404 badge inexistant | P34=Le badge est porté sur le profil et dans les brigades, et remplace le badge actuel : il n'y en a qu'un à la fois | Q34=Non, réseau requis | R34=Idempotente : équiper le badge déjà équipé renvoie 200 sans rien changer
+A36=Fonctionnalité : Gérer la monnaie virtuelle (logs)
+A37=ID unique | B37=UC-GAM-03 | D37=N° | E37=Étape | F37=Contexte | G37=Comportement du système | H37=Règles / Exceptions | I37=Table cible | J37=Donnée | K37=Type | L37=Validation | M37=Opération
+A38=Nom | B38=Créditer des points après une participation | D38=UC-GAM-03-1 | E38=Le ou la référent·e valide les présences | F38=Fin du ramassage, liste des personnes inscrites (UC-RAM-12) | G38=Le système reçoit la liste des bénévoles présent·es pour cette sortie | H38=Bénévole absent·e : pas de crédit | I38=users_cleanups_register | J38=presentUserIds
+guestCount
+occurredAt
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment | K38=— presentUserIds : objet imbriqué (liste)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment) | L38=presentUserIds : obligatoire
+guestCount : ≥ 0
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M38=PUT /cleanups/{id}/attendance
+recordAttendance
+A39=Acteur concerné | B39=Système | D39=UC-GAM-03-2 | E39=Le système vérifie chaque bénévole | F39=Liste des présences | G39=Il contrôle qu'aucun crédit n'existe déjà pour cette personne et cette sortie | H39=Crédit déjà fait : ignoré | I39=— | J39=— | K39=— | L39=— | M39=— (côté serveur) : un seul crédit par sortie et par personne (RG : « sortie déjà créditée : ignorée »)
+A40=Préconditions | B40=Présence du ou de la bénévole validée par le ou la référent·e (UC-RAM-12). | D40=UC-GAM-03-3 | E40=Le système crédite les points | F40=Portefeuille du ou de la bénévole | G40=Il ajoute 10 points au solde (ex. 40 → 50 points) | H40=Le solde n'est jamais négatif | I40=— | J40=— | K40=— | L40=— | M40=— (côté serveur) : +10 points, dans la même transaction que la présence
+A41=Déclencheur | B41=La présence est validée en fin de ramassage. | D41=UC-GAM-03-4 | E41=Le système enregistre l'opération | F41=Historique des points (UC-GAM-04) | G41=Il ajoute une ligne à l'historique : gain, +10 points, date, ramassage concerné, solde après l'opération | H41=Opération non modifiable et non supprimable | I41=— | J41=— | K41=— | L41=— | M41=— (côté serveur) : une ligne dans point_operations, en ajout seul
+A42=Scénario nominal | B42=→ Voir le scénario nominal ci-contre | D42=UC-GAM-03-5 | E42=Le système déclenche le gain d'XP | F42=Crédit enregistré | G42=Il transmet la participation à la gamification : +100 XP (UC-GAM-01) | H42=XP et points sont deux compteurs séparés : dépenser des points ne fait jamais baisser l'XP ni le niveau | I42=— | J42=— | K42=— | L42=— | M42=— (côté serveur) : l'XP suit la même présence (UC-GAM-01)
+A43=Règles métier | B43=Les points sont la monnaie de l'application : ils se gagnent en participant et se dépensent chez les commerces partenaires (L6, UC-COM-07, UC-COM-08) ou pour un ticket de tirage au sort (UC-GAM-06). Ils sont distincts des XP, qui ne se dépensent jamais (UC-GAM-01). 1 participation validée = 10 points. Un seul crédit par sortie. Chaque gain ou dépense de points est enregistré dans l'historique (UC-GAM-04), sans modification possible. Le solde n'est jamais négatif. | D43=UC-GAM-03-6 | E43=Le système notifie le ou la bénévole | F43=Solde à jour | G43=Il envoie « +10 points et +100 XP pour ta participation à [nom de la sortie] » | H43=Notification désactivable (UC-CPT-07) | I43=— | J43=— | K43=— | L43=— | M43=— (côté serveur) : notification « +10 points et +100 XP »
+A44=Exceptions / cas alternatifs | B44=Sortie déjà créditée : ignorée. Erreur constatée : seul l'admin corrige, en ajoutant une opération de correction visible dans l'historique.
+A45=Postconditions | B45=Solde à jour, opération enregistrée dans l'historique, bénévole notifié·e.
+I47=Opérations API — UC-GAM-03
+I48=Opération | J48=operationId | K48=Accès | L48=Requête | M48=Réponse | N48=Erreurs | O48=Exceptions | P48=Conséquences | Q48=Hors ligne | R48=Informations techniques
+I49=PUT /cleanups/{id}/attendance | J49=recordAttendance | K49=Bearer
+Organisateur·rice, ou admin pour corriger | L49=AttendanceRecord
+presentUserIds
+guestCount
+occurredAt | M49=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N49=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O49=409 ramassage ni En cours ni Terminé
+409 personne qui n'est pas membre de la brigade | P49=Présences enregistrées : une personne absente de la liste est marquée absente
+Chaque présence validée compte comme PARTICIPATION — points, XP, chiffres de la brigade
+Les heures bénévoles se calculent d'ici : présent·es × durée réelle du bilan
+RETIRER UNE PRÉSENCE NE RETIRE PAS L'XP : les 10 points partent par une opération de correction visible dans l'historique, les statistiques sont recalculées, le niveau n'est jamais retiré | Q49=Non, réseau requis | R49=UN PUT, donc idempotent par nature
+Participant·es sans compte comptés en nombre, sans points
+occurredAt et clé d'idempotence
+A51=ID unique | B51=UC-GAM-04 | D51=N° | E51=Étape | F51=Contexte | G51=Comportement du système | H51=Règles / Exceptions | I51=Table cible | J51=Donnée | K51=Type | L51=Validation | M51=Opération
+A52=Nom | B52=Consulter son solde et l'historique des points | D52=UC-GAM-04-1 | E52=Le ou la bénévole ouvre son portefeuille | F52=Profil, rubrique « Mes points » | G52=Affiche le solde actuel et les points gagnés ce mois-ci | I52=point_operations
+users
+levels | J52=ledger
+operations | K52=— ledger : objet imbriqué (PointsLedger)
+— operations : objet imbriqué (PointsOperationPage) | L52=jeton requis
+filtres : direction, from, to, cursor, limit | M52=GET /me/points
+myPointsLedger
+A53=Acteur concerné | B53=Bénévole | D53=UC-GAM-04-2 | E53=Le système charge l'historique | F53=Portefeuille | G53=Liste les opérations sur les points, de la plus récente à la plus ancienne : date, motif (ramassage, achat chez un commerce, ticket de tirage, correction), points gagnés (+) ou dépensés (−) | H53=Aucune opération : « Aucun point pour l'instant » | I53=point_operations | J53=ledger
+operations | K53=— ledger : objet imbriqué (PointsLedger)
+— operations : objet imbriqué (PointsOperationPage) | L53=jeton requis
+filtres : direction, from, to, cursor, limit | M53=GET /me/points
+myPointsLedger
+A54=Préconditions | B54=Bénévole connecté·e (UC-CPT-02). | D54=UC-GAM-04-3 | E54=Le ou la bénévole applique un filtre | F54=Historique | G54=Affiche seulement les gains, les dépenses ou une période choisie | H54=Aucun résultat : « Aucune opération sur cette période » | I54=— | J54=— | K54=— | L54=— | M54=— (côté client) : le filtre rappelle myPointsLedger avec ses paramètres
+A55=Déclencheur | B55=Le ou la bénévole ouvre son portefeuille de points. | D55=UC-GAM-04-4 | E55=Le ou la bénévole ouvre une opération | F55=Historique | G55=Affiche le détail : ramassage (UC-GAM-03), achat chez un commerce (UC-COM-07, UC-COM-08) ou ticket de tirage (UC-GAM-06), date et heure, points, solde après l'opération | H55=Correction par l'admin : motif affiché | I55=— | J55=— | K55=— | L55=— | M55=— (côté client) : le détail est dans la ligne déjà reçue
+A56=Scénario nominal | B56=→ Voir le scénario nominal ci-contre | D56=UC-GAM-04-5 | E56=Le ou la bénévole revient à l'historique | F56=Détail d'une opération | G56=Réaffiche la liste avec le filtre choisi | H56=Lecture seule : aucune modification possible | I56=— | J56=— | K56=— | L56=— | M56=— (côté client)
+A57=Règles métier | B57=Une opération = un gain ou une dépense de points (ramassage, achat chez un commerce, ticket de tirage, correction par l'admin). Chaque bénévole ne voit que ses propres opérations. Historique de la plus récente à la plus ancienne, en lecture seule.
+A58=Exceptions / cas alternatifs | B58=Aucune opération : message « Aucun point pour l'instant ».
+A59=Postconditions | B59=Aucune donnée modifiée.
+I61=Opérations API — UC-GAM-04
+I62=Opération | J62=operationId | K62=Accès | L62=Requête | M62=Réponse | N62=Erreurs | O62=Exceptions | P62=Conséquences | Q62=Hors ligne | R62=Informations techniques
+I63=GET /me/points | J63=myPointsLedger | K63=Bearer
+Titulaire du compte | L63=— | M63=200
+ledger
+operations | N63=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O63=— | P63=— lecture seule | Q63=Lecture : dernière version connue affichée hors réseau | R63=Chaque bénévole ne voit QUE ses propres opérations : aucune opération ne lit le portefeuille d'autrui
+Historique en lecture seule et en ajout seul
+Pagination par curseur
+I64=GET /me/points | J64=myPointsLedger | K64=Bearer
+Titulaire du compte | L64=— | M64=200
+ledger
+operations | N64=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O64=— | P64=— lecture seule | Q64=Lecture : dernière version connue affichée hors réseau | R64=Chaque bénévole ne voit QUE ses propres opérations : aucune opération ne lit le portefeuille d'autrui
+Historique en lecture seule et en ajout seul
+Pagination par curseur
+A66=Fonctionnalité : Organiser un tirage au sort
+A67=ID unique | B67=UC-GAM-05 | D67=N° | E67=Étape | F67=Contexte | G67=Comportement du système | H67=Règles / Exceptions | I67=Table cible | J67=Donnée | K67=Type | L67=Validation | M67=Opération
+A68=Nom | B68=Créer ou programmer un tirage au sort | D68=UC-GAM-05-1 | E68=L'admin ouvre « Tirages au sort » | F68=Back-office (L8) | G68=Affiche la liste des tirages (programmés, en cours, passés) et le bouton « Nouveau tirage » | I68=draws | J68=items[].id
+items[].month
+items[].title
+items[].prizeDescription
+items[].photoUrl
+items[].shopId
+items[].status
+items[].ticketCost
+items[].endsAt
+items[].myTicketCount
+items[].totalTicketCount
+items[].winnerFirstName
+items[].drawnAt
+items[].closedAt | K68=id_draws UUID
+start_date DATE — le contrat expose le mois, en AAAA-MM
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+prize_description TEXT
+photo_url VARCHAR(255)
+id_shops UUID (nullable)
+status VARCHAR(20)
+ticket_cost INT
+end_date DATE
+— myTicketCount → calculé : compte des tickets de la personne sur ce tirage
+— totalTicketCount → calculé : compte des tickets du tirage
+— winnerFirstName → jointure : first_name — le prénom seul est publié
+drawn_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ | L68=jeton requis
+filtres : status | M68=GET /draws
+listDraws
+A69=Acteur concerné | B69=Admin | D69=UC-GAM-05-2 | E69=L'admin clique sur « Nouveau tirage » | F69=Liste des tirages | G69=Affiche le formulaire : mois du tirage, titre, lot, photo, commerce partenaire (facultatif, UC-COM-01), date de fin, coût d'un ticket en points | H69=Seuls les mois sans tirage sont proposés | I69=— | J69=— | K69=— | L69=— | M69=— (côté client) : formulaire
+A70=Préconditions | B70=Admin connecté·e au back-office (L8), lot à gagner défini. | D70=UC-GAM-05-3 | E70=L'admin remplit le formulaire | F70=Formulaire | G70=Vérifie les champs obligatoires et que la date de fin tombe dans le mois choisi | H70=Champ manquant ou date invalide : erreur sous le champ | I70=— | J70=— | K70=— | L70=— | M70=— (côté client) : contrôle de forme avant l'envoi
+A71=Déclencheur | B71=L'admin crée le tirage du mois en cours, ou programme à l'avance celui d'un mois à venir. | D71=UC-GAM-05-4 | E71=L'admin clique sur « Publier » | F71=Formulaire valide | G71=Affiche un récapitulatif du tirage à confirmer | H71=Annulation : rien n'est enregistré | I71=— | J71=— | K71=— | L71=— | M71=— (côté client) : récapitulatif avant publication
+A72=Scénario nominal | B72=→ Voir le scénario nominal ci-contre | D72=UC-GAM-05-5 | E72=L'admin confirme | F72=Récapitulatif | G72=Mois en cours : enregistre le tirage « ouvert » et l'affiche dans l'application. Mois à venir : l'enregistre « programmé », visible seulement dans le back-office | H72=Tirage programmé : ouverture automatique le 1er du mois choisi | I72=draws
+shops | J72=month
+title
+prizeDescription
+photoUrl
+shopId
+ticketCost
+endsAt
+id
+status
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | K72=start_date DATE — le contrat expose le mois, en AAAA-MM
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+prize_description TEXT
+photo_url VARCHAR(255)
+id_shops UUID (nullable)
+ticket_cost INT
+end_date DATE
+id_draws UUID
+status VARCHAR(20)
+— myTicketCount → calculé : compte des tickets de la personne sur ce tirage
+— totalTicketCount → calculé : compte des tickets du tirage
+— winnerFirstName → jointure : first_name — le prénom seul est publié
+drawn_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ | L72=month : obligatoire, motif ^[0-9]{4}-(0[1-9]|1[0-2])$
+title : obligatoire, ≥ 1 car., ≤ 255 car.
+photoUrl : format uri
+shopId : format uuid
+ticketCost : obligatoire, ≥ 1
+endsAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M72=POST /draws
+createDraw
+A73=Règles métier | B73=Un tirage par mois. L'admin peut créer le tirage du mois en cours ou programmer à l'avance celui d'un mois à venir ; un tirage programmé s'ouvre automatiquement le 1er du mois choisi. L'admin fixe le lot, la date de fin et le coût d'un ticket en points. Tirage modifiable tant qu'aucun ticket n'est pris. | D73=UC-GAM-05-6 | E73=Le système annonce le tirage | F73=Ouverture du tirage | G73=Envoie une notification aux bénévoles : lot, coût du ticket, date de fin | H73=Tirage programmé : notification le jour de l'ouverture. Notification désactivable (UC-CPT-07) | I73=— | J73=— | K73=— | L73=— | M73=— (côté serveur) : notification aux bénévoles à l'ouverture du tirage
+A74=Exceptions / cas alternatifs | B74=Champ manquant : publication refusée. Mois qui a déjà un tirage : création refusée.
+A75=Postconditions | B75=Tirage ouvert (mois en cours) ou programmé (mois à venir). À son ouverture, il est visible par les bénévoles (UC-GAM-06).
+I77=Opérations API — UC-GAM-05
+I78=Opération | J78=operationId | K78=Accès | L78=Requête | M78=Réponse | N78=Erreurs | O78=Exceptions | P78=Conséquences | Q78=Hors ligne | R78=Informations techniques
+I79=GET /draws | J79=listDraws | K79=Bearer
+Tout compte authentifié | L79=— | M79=200 DrawList
+items[].id
+items[].month
+items[].title
+items[].prizeDescription
+items[].photoUrl
+items[].shopId
+items[].status
+items[].ticketCost
+items[].endsAt
+items[].myTicketCount
+items[].totalTicketCount
+items[].winnerFirstName
+items[].drawnAt
+items[].closedAt | N79=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O79=403 filtre status=scheduled demandé par un compte de l'application | P79=— lecture seule | Q79=Lecture : dernière version connue affichée hors réseau | R79=Les tirages PROGRAMMÉS sont réservés au back-office : ils annoncent un lot qui n'est pas encore à gagner
+I80=POST /draws | J80=createDraw | K80=Bearer
+Back-office | L80=DrawWrite
+month
+title
+prizeDescription
+photoUrl
+shopId
+ticketCost
+endsAt | M80=201 Draw
+id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | N80=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+409 CONFLICT | O80=409 un tirage existe déjà pour ce mois
+400 date de fin hors du mois du tirage | P80=Mois en cours : tirage ouvert aussitôt, bénévoles prévenu·es — lot, coût du ticket, date de fin
+Mois à venir : tirage programmé, et la notification part le jour de l'ouverture, pas à la création | Q80=Non, réseau requis | R80=C'est le mois envoyé qui décide, pas un statut : le client ne peut pas ouvrir un tirage programmé
+A82=ID unique | B82=UC-GAM-06 | D82=N° | E82=Étape | F82=Contexte | G82=Comportement du système | H82=Règles / Exceptions | I82=Table cible | J82=Donnée | K82=Type | L82=Validation | M82=Opération
+A83=Nom | B83=Participer au tirage au sort | D83=UC-GAM-06-1 | E83=Le ou la bénévole ouvre le tirage du mois | F83=Onglet Gamification | G83=Affiche le lot, la photo, la date de fin, le coût du ticket, son solde et ses tickets déjà pris | H83=Tirage clos : bouton « Participer » masqué | I83=draws
+draw_tickets | J83=id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | K83=id_draws UUID
+start_date DATE — le contrat expose le mois, en AAAA-MM
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+prize_description TEXT
+photo_url VARCHAR(255)
+id_shops UUID (nullable)
+status VARCHAR(20)
+ticket_cost INT
+end_date DATE
+— myTicketCount → calculé : compte des tickets de la personne sur ce tirage
+— totalTicketCount → calculé : compte des tickets du tirage
+— winnerFirstName → jointure : first_name — le prénom seul est publié
+drawn_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ | L83=jeton requis | M83=GET /draws/{id}
+getDraw
+A84=Acteur concerné | B84=Bénévole | D84=UC-GAM-06-2 | E84=Le ou la bénévole appuie sur « Participer » | F84=Page du tirage | G84=Vérifie que le solde couvre le coût d'un ticket | H84=Solde insuffisant : bouton désactivé, « Il te manque X points » | I84=— | J84=— | K84=— | L84=— | M84=— (côté client) : le solde reçu permet d'afficher le bouton, le serveur revérifie
+A85=Préconditions | B85=Bénévole connecté·e (UC-CPT-02), tirage ouvert (UC-GAM-05), solde suffisant. | D85=UC-GAM-06-3 | E85=Le système demande confirmation | F85=Solde suffisant | G85=Affiche « Utiliser X points pour 1 ticket ? » avec le solde restant après achat | H85=Annulation : rien n'est débité | I85=— | J85=— | K85=— | L85=— | M85=— (côté client) : confirmation
+A86=Déclencheur | B86=Le ou la bénévole appuie sur « Participer » sur la page du tirage. | D86=UC-GAM-06-4 | E86=Le ou la bénévole confirme | F86=Fenêtre de confirmation | G86=Débite les points et crée un ticket à son nom pour ce tirage | H86=Débit et ticket enregistrés ensemble, ou aucun des deux | I86=draw_tickets
+point_operations
+draws | J86=id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | K86=id_draw_tickets UUID
+start_date DATE — le contrat expose le mois, en AAAA-MM
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+prize_description TEXT
+photo_url VARCHAR(255)
+id_shops UUID (nullable)
+status VARCHAR(20)
+ticket_cost INT
+end_date DATE
+— myTicketCount → calculé : compte des tickets de la personne sur ce tirage
+— totalTicketCount → calculé : compte des tickets du tirage
+— winnerFirstName → jointure : first_name — le prénom seul est publié
+drawn_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ | L86=jeton requis | M86=POST /draws/{id}/tickets
+buyDrawTicket
+A87=Scénario nominal | B87=→ Voir le scénario nominal ci-contre | D87=UC-GAM-06-5 | E87=Le système enregistre l'opération | F87=Ticket créé | G87=Ajoute à l'historique (UC-GAM-04) : dépense, −X points, date, tirage concerné | H87=Opération non modifiable | I87=— | J87=— | K87=— | L87=— | M87=— (côté serveur) : une ligne dans point_operations, liée au ticket
+A88=Règles métier | B88=Coût du ticket fixé par l'admin. Points débités à la confirmation et tracés dans l'historique (UC-GAM-04). | D88=UC-GAM-06-6 | E88=Le système confirme la participation | F88=Page du tirage | G88=Affiche « Tu participes » et le nombre de tickets pris | I88=— | J88=— | K88=— | L88=— | M88=— (côté client) : buyDrawTicket a renvoyé le ticket
+A89=Exceptions / cas alternatifs | B89=Solde insuffisant : bouton désactivé. Tirage clos : participation impossible. Annulation : rien n'est débité.
+A90=Postconditions | B90=Ticket enregistré, points débités, opération enregistrée dans l'historique.
+I92=Opérations API — UC-GAM-06
+I93=Opération | J93=operationId | K93=Accès | L93=Requête | M93=Réponse | N93=Erreurs | O93=Exceptions | P93=Conséquences | Q93=Hors ligne | R93=Informations techniques
+I94=GET /draws/{id} | J94=getDraw | K94=Bearer
+Tout compte authentifié | L94=— | M94=200 Draw
+id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | N94=401 UNAUTHORIZED
+404 NOT_FOUND | O94=404 tirage programmé, pour un compte de l'application | P94=— lecture seule | Q94=Lecture : dernière version connue affichée hors réseau | R94=Le nombre TOTAL de tickets n'est renvoyé qu'au back-office : le dire transformerait une animation en pari
+Après clôture, PRÉNOM SEUL de la personne gagnante
+I95=POST /draws/{id}/tickets | J95=buyDrawTicket | K95=Bearer
+Tout compte authentifié | L95=— | M95=201 Draw
+id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | N95=401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O95=409 solde insuffisant, avec ce qui manque
+409 tirage clos, annulé ou programmé | P95=Débit du coût et création du ticket dans UNE SEULE transaction — tout ou rien
+Écriture dans l'historique des points : dépense, montant, date, tirage, solde après, non modifiable | Q95=Non, réseau requis | R95=Clé d'idempotence : un rejeu ne débite pas deux fois
+Aucun plafond de tickets par personne
+Le solde n'est jamais négatif
+A97=ID unique | B97=UC-GAM-07 | D97=N° | E97=Étape | F97=Contexte | G97=Comportement du système | H97=Règles / Exceptions | I97=Table cible | J97=Donnée | K97=Type | L97=Validation | M97=Opération
+A98=Nom | B98=Clore le tirage et désigner la personne gagnante | D98=UC-GAM-07-1 | E98=Le tirage est clos | F98=Date de fin atteinte, ou clic de l'admin sur « Clore maintenant » puis confirmation | G98=Le système passe le tirage au statut « clos » : plus aucun ticket ne peut être pris | H98=Clôture manuelle : possible à tout moment, confirmation demandée | I98=draws | J98=id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | K98=id_draws UUID
+start_date DATE — le contrat expose le mois, en AAAA-MM
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+prize_description TEXT
+photo_url VARCHAR(255)
+id_shops UUID (nullable)
+status VARCHAR(20)
+ticket_cost INT
+end_date DATE
+— myTicketCount → calculé : compte des tickets de la personne sur ce tirage
+— totalTicketCount → calculé : compte des tickets du tirage
+— winnerFirstName → jointure : first_name — le prénom seul est publié
+drawn_at TIMESTAMPTZ
+closed_at TIMESTAMPTZ | L98=jeton requis | M98=POST /draws/{id}/closure
+closeDraw
+A99=Acteur concerné | B99=Système, Admin | D99=UC-GAM-07-2 | E99=Le système vérifie les tickets | F99=Tirage clos | G99=Compte les tickets pris pour ce tirage | H99=Aucun ticket : tirage annulé, admin prévenu·e, fin du scénario | I99=— | J99=— | K99=— | L99=— | M99=— (côté serveur) : aucun ticket, le tirage est annulé — pas une erreur (UC-GAM-07 étape 2)
+A100=Préconditions | B100=Tirage ouvert (UC-GAM-05). | D100=UC-GAM-07-3 | E100=Le système tire un ticket | F100=Liste des tickets | G100=Choisit un ticket au hasard | H100=Chaque ticket a la même chance | I100=— | J100=— | K100=— | L100=— | M100=— (côté serveur) : un ticket au hasard, chaque ticket à chance égale
+A101=Déclencheur | B101=La date de fin du tirage est atteinte, ou l'admin clôt le tirage manuellement depuis le back-office. | D101=UC-GAM-07-4 | E101=Le système enregistre le résultat | F101=Ticket tiré | G101=Enregistre la personne gagnante, le numéro du ticket et la date du tirage | H101=Résultat non modifiable | I101=— | J101=— | K101=— | L101=— | M101=— (côté serveur) : résultat et empreinte enregistrés, non modifiables
+A102=Scénario nominal | B102=→ Voir le scénario nominal ci-contre | D102=UC-GAM-07-5 | E102=Le système prévient la personne gagnante et l'admin | F102=Résultat enregistré | G102=Notifie la personne gagnante (lot et modalités de retrait) et l'admin (nom de la personne gagnante) | I102=— | J102=— | K102=— | L102=— | M102=— (côté serveur) : la personne gagnante est prévenue, l'admin reçoit son nom
+A103=Règles métier | B103=Clôture automatique à la date de fin, ou manuelle par l'admin à tout moment ; après une clôture manuelle, le tirage au sort est effectué tout de suite. Chaque ticket a la même chance. Le résultat est tracé et non modifiable. | D103=UC-GAM-07-6 | E103=Le système publie le résultat | F103=Page du tirage | G103=Affiche le prénom de la personne gagnante à toutes les personnes participantes | H103=Prénom seul (données personnelles) | I103=— | J103=— | K103=— | L103=— | M103=— (côté serveur) : le PRÉNOM SEUL est publié aux participant·es
+A104=Exceptions / cas alternatifs | B104=Aucun ticket : tirage annulé, l'admin est prévenu·e. L'admin annule la clôture manuelle : le tirage reste ouvert.
+A105=Postconditions | B105=Personne gagnante et admin notifié·es, résultat publié.
+I107=Opérations API — UC-GAM-07
+I108=Opération | J108=operationId | K108=Accès | L108=Requête | M108=Réponse | N108=Erreurs | O108=Exceptions | P108=Conséquences | Q108=Hors ligne | R108=Informations techniques
+I109=POST /draws/{id}/closure | J109=closeDraw | K109=Bearer
+Back-office | L109=— | M109=200 Draw
+id
+month
+title
+prizeDescription
+photoUrl
+shopId
+status
+ticketCost
+endsAt
+myTicketCount
+totalTicketCount
+winnerFirstName
+drawnAt
+closedAt | N109=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O109=409 tirage déjà clos | P109=Participations fermées, un ticket tiré au hasard, résultat tracé et NON MODIFIABLE
+Aucun ticket : le tirage est ANNULÉ et l'admin prévenu·e — 200 avec le statut cancelled, pas une erreur
+Gagnant·e prévenu·e avec les modalités de retrait, admin informé·e du nom, PRÉNOM SEUL publié aux participant·es | Q109=Non, réseau requis | R109=Un tirage se clôt aussi tout seul à sa date de fin, avec les mêmes effets : cette opération est le raccourci, pas le mécanisme
+A111=Fonctionnalité : Accéder aux classements
+A112=ID unique | B112=UC-GAM-08 | D112=N° | E112=Étape | F112=Contexte | G112=Comportement du système | H112=Règles / Exceptions | I112=Table cible | J112=Donnée | K112=Type | L112=Validation | M112=Opération
+A113=Nom | B113=Consulter son classement de participation | D113=UC-GAM-08-1 | E113=Le ou la bénévole ouvre « Classements » | F113=Menu de l'application | G113=Affiche sa position sur le mois en cours | H113=Période par défaut : mois en cours | I113=users_cleanups_register
+users | J113=period
+participationCount
+topPercent | K113=— period → paramètre : la période demandée, hors MLD
+— participationCount → calculé : compte des présences validées sur la période
+— topPercent → calculé : position rapportée au nombre de bénévoles actifs | L113=jeton requis
+filtres : period | M113=GET /me/ranking
+myRanking
+A114=Acteur concerné | B114=Bénévole | D114=UC-GAM-08-2 | E114=Le système calcule sa position | F114=Participations validées de la période (UC-RAM-12) | G114=Compare le nombre de participations de la personne à celui de l'ensemble des bénévoles | H114=Égalité de participations : même pourcentage | I114=— | J114=— | K114=— | L114=— | M114=— (côté serveur) : position calculée sur les participations validées
+A115=Préconditions | B115=Bénévole connecté·e (UC-CPT-02). | D115=UC-GAM-08-3 | E115=Le système affiche son pourcentage | F115=Classement | G115=Affiche « Tu fais partie du top x % des bénévoles les plus présent·es » et son nombre de participations sur la période | H115=Aucune participation sur la période : « Pas encore classé·e » | I115=— | J115=— | K115=— | L115=— | M115=— (côté client) : le pourcentage est dans la réponse
+A116=Déclencheur | B116=Le ou la bénévole ouvre l'onglet « Classements ». | D116=UC-GAM-08-4 | E116=Le ou la bénévole change de période | F116=Classement | G116=Recalcule son pourcentage sur le mois, l'année ou depuis le début | I116=users_cleanups_register
+users | J116=period
+participationCount
+topPercent | K116=— period → paramètre : la période demandée, hors MLD
+— participationCount → calculé : compte des présences validées sur la période
+— topPercent → calculé : position rapportée au nombre de bénévoles actifs | L116=jeton requis
+filtres : period | M116=GET /me/ranking
+myRanking
+A117=Scénario nominal | B117=→ Voir le scénario nominal ci-contre
+A118=Règles métier | B118=Seul classement entre bénévoles. Calculé sur le nombre de participations validées (UC-RAM-12). Chaque bénévole ne voit que son propre pourcentage : aucune liste ni aucun nom d'autres bénévoles. Les autres classements sont entre brigades (UC-GAM-09).
+A119=Exceptions / cas alternatifs | B119=Aucune participation sur la période : « Pas encore classé·e ».
+A120=Postconditions | B120=Aucune donnée modifiée.
+I122=Opérations API — UC-GAM-08
+I123=Opération | J123=operationId | K123=Accès | L123=Requête | M123=Réponse | N123=Erreurs | O123=Exceptions | P123=Conséquences | Q123=Hors ligne | R123=Informations techniques
+I124=GET /me/ranking | J124=myRanking | K124=Bearer
+Titulaire du compte | L124=— | M124=200 MyRanking
+period
+participationCount
+topPercent | N124=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O124=— | P124=— lecture seule | Q124=Lecture : dernière version connue affichée hors réseau | R124=AUCUN NOM, AUCUNE LISTE, AUCUN RANG ABSOLU : un rang permettrait de déduire les autres
+Aucune participation : pourcentage absent, « Pas encore classé·e »
+I125=GET /me/ranking | J125=myRanking | K125=Bearer
+Titulaire du compte | L125=— | M125=200 MyRanking
+period
+participationCount
+topPercent | N125=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O125=— | P125=— lecture seule | Q125=Lecture : dernière version connue affichée hors réseau | R125=AUCUN NOM, AUCUNE LISTE, AUCUN RANG ABSOLU : un rang permettrait de déduire les autres
+Aucune participation : pourcentage absent, « Pas encore classé·e »
+A127=ID unique | B127=UC-GAM-09 | D127=N° | E127=Étape | F127=Contexte | G127=Comportement du système | H127=Règles / Exceptions | I127=Table cible | J127=Donnée | K127=Type | L127=Validation | M127=Opération
+A128=Nom | B128=Consulter le classement des brigades | D128=UC-GAM-09-1 | E128=Le ou la bénévole ouvre l'onglet « Brigades » | F128=Classements | G128=Affiche le classement des brigades sur le mois en cours | I128=brigades
+reports
+cleanups | J128=items[].brigade
+items[].rank
+items[].wasteKg
+items[].cleanupCount
+items[].memberCount
+sortBy
+period
+myBrigadeIds | K128=— brigade : objet imbriqué (Brigade)
+— rank → calculé : rang de la brigade sur le critère choisi
+— wasteKg → calculé : kilos des bilans validés
+— cleanupCount → calculé : compte des ramassages terminés
+— memberCount → calculé : compte des adhésions actives de la brigade
+— sortBy → paramètre : le critère de tri, hors MLD
+— period → paramètre : la période demandée, hors MLD
+— myBrigadeIds : objet imbriqué (liste) | L128=jeton requis
+filtres : sortBy, period | M128=GET /brigade-rankings
+listBrigadeRankings
+A129=Acteur concerné | B129=Bénévole | D129=UC-GAM-09-2 | E129=Le système calcule le classement | F129=Bilans de ramassage validés (UC-BKO-35) | G129=Classe les brigades par kilos ramassés | H129=Sans points : seuls les kilos et les ramassages comptent | I129=— | J129=— | K129=— | L129=— | M129=— (côté serveur) : classement calculé depuis les bilans validés
+A130=Préconditions | B130=Bénévole connecté·e (UC-CPT-02). | D130=UC-GAM-09-3 | E130=Le ou la bénévole change de critère | F130=Classement | G130=Trie par kilos ramassés ou par nombre de ramassages | I130=brigades
+reports
+cleanups | J130=items[].brigade
+items[].rank
+items[].wasteKg
+items[].cleanupCount
+items[].memberCount
+sortBy
+period
+myBrigadeIds | K130=— brigade : objet imbriqué (Brigade)
+— rank → calculé : rang de la brigade sur le critère choisi
+— wasteKg → calculé : kilos des bilans validés
+— cleanupCount → calculé : compte des ramassages terminés
+— memberCount → calculé : compte des adhésions actives de la brigade
+— sortBy → paramètre : le critère de tri, hors MLD
+— period → paramètre : la période demandée, hors MLD
+— myBrigadeIds : objet imbriqué (liste) | L130=jeton requis
+filtres : sortBy, period | M130=GET /brigade-rankings
+listBrigadeRankings
+A131=Déclencheur | B131=Le ou la bénévole ouvre l'onglet « Brigades » des classements. | D131=UC-GAM-09-4 | E131=Le système met en avant sa brigade | F131=Classement | G131=Surligne la brigade de la personne (UC-BRI-01) et affiche sa position | H131=Sans brigade : rien n'est surligné | I131=— | J131=— | K131=— | L131=— | M131=— (côté client) : la brigade de la personne est signalée dans la réponse
+A132=Scénario nominal | B132=→ Voir le scénario nominal ci-contre | D132=UC-GAM-09-5 | E132=Le ou la bénévole ouvre une brigade | F132=Classement | G132=Affiche son bilan : kilos, ramassages, nombre de membres | H132=Brigade sans ramassage validé : non classée | I132=brigades
+reports | J132=id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | K132=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L132=jeton requis | M132=GET /brigades/{id}
+getBrigade
+A133=Règles métier | B133=Classement sans points : kilos ramassés et nombre de ramassages, issus des bilans validés (UC-BKO-35).
+A134=Exceptions / cas alternatifs | B134=Brigade sans ramassage validé : non classée.
+A135=Postconditions | B135=Aucune donnée modifiée.
+I137=Opérations API — UC-GAM-09
+I138=Opération | J138=operationId | K138=Accès | L138=Requête | M138=Réponse | N138=Erreurs | O138=Exceptions | P138=Conséquences | Q138=Hors ligne | R138=Informations techniques
+I139=GET /brigade-rankings | J139=listBrigadeRankings | K139=Bearer
+Tout compte authentifié | L139=— | M139=200 BrigadeRankingList
+items[].brigade
+items[].rank
+items[].wasteKg
+items[].cleanupCount
+items[].memberCount
+sortBy
+period
+myBrigadeIds | N139=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O139=— | P139=— lecture seule | Q139=Lecture : dernière version connue affichée hors réseau | R139=SANS POINTS : les points sont une monnaie individuelle
+Bilans validés seulement
+Une brigade sans bilan validé est absente, pas dernière avec un zéro
+I140=GET /brigade-rankings | J140=listBrigadeRankings | K140=Bearer
+Tout compte authentifié | L140=— | M140=200 BrigadeRankingList
+items[].brigade
+items[].rank
+items[].wasteKg
+items[].cleanupCount
+items[].memberCount
+sortBy
+period
+myBrigadeIds | N140=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O140=— | P140=— lecture seule | Q140=Lecture : dernière version connue affichée hors réseau | R140=SANS POINTS : les points sont une monnaie individuelle
+Bilans validés seulement
+Une brigade sans bilan validé est absente, pas dernière avec un zéro
+I141=GET /brigades/{id} | J141=getBrigade | K141=Bearer
+Tout compte authentifié | L141=— | M141=200 Brigade
+id
+type
+name
+status
+districtId
+foundedOn
+description
+photoUrl
+leaders
+memberCount
+plannedClosingDate
+statistics | N141=401 UNAUTHORIZED
+404 NOT_FOUND | O141=404 brigade En création pour un compte de l'application
+404 brigade supprimée — toute lecture filtre deleted_at is null (ADR 0013) | P141=— lecture seule | Q141=Lecture : dernière version connue affichée hors réseau | R141=Ni téléphone ni e-mail : les référent·es sont rendu·es avec prénom, initiale du nom et avatar
+Les chiffres ne comptent que les bilans validés

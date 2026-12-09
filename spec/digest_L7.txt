@@ -1,0 +1,39 @@
+
+### Fonctionnalité : Accéder à la carte
+
+== UC-CAR-00 Accéder à la carte
+POST: La carte est affichée. Suite : UC-CAR-12-2 ou UC-CAR-13-2.
+  step  [Opération] Réponse
+
+### Fonctionnalité : Accéder à de l'information
+
+== UC-CAR-10 Accéder à l’information - Zones colorées
+POST: Fiche du quartier affichée. Suite : UC-CAR-12-2, UC-CAR-13-2.
+  step  [Opération] Réponse
+
+== UC-CAR-11 Mettre à jour la couleur d'un quartier
+POST: Couleur du quartier à jour sur la carte (UC-CAR-00) et dans sa fiche (UC-CAR-10).
+  step  [Opération] Réponse
+
+== UC-CAR-12 Accéder à l'information - Événements
+POST: Fiche de l'événement affichée.
+  step  [Opération] Réponse
+
+== UC-CAR-13 Accéder à l'information - Commerçant
+  step UC-CAR-13-4 [transactions ; contains ; perks ; point_operations] POST /shops/{id}/redemption ; redeemPerks
+POST: La transaction est enregistrée en base
+  step  [Opération] Réponse
+  OP POST /shops/{id}/redemption | redeemPerks | Bearer ; Bénévole authentifié·e | RedemptionRequest ; lines | 201 Transaction ; id ; shopId ; volunteerFirstName ; volunteerUserId ; status ; lines ; totalPointsCost ; amountDue ; qrToken ; qrExpiresAt ; validatedAt ; cancelledAt ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 solde insuffisant, niveau minimum, nombre de ramassages, limite par personne ou stock — le refus dit lequel ; 409 commerce suspendu ; 409 ou 400 dotation en pause, archivée, ou d'un autre commerce | Commande créée EN ATTENTE et jeton rendu pour le QR code ; ELLE NE DÉBITE RIEN : les points restent au·à la bénévole jusqu'au scan, et la commande expire au bout de CINQ MINUTES sans rien avoir prélevé ; En mode confiance, la commande est validée sans scan et la réponse porte déjà le statut validated | Non, réseau requis | Pas de clé d'idempotence et pas d'occurredAt : on commande au comptoir, c'est une action synchrone
+
+### Fonctionnalité : Naviguer sur la carte
+
+== UC-CAR-20 Zoomer / Dézoomer sur la carte
+POST: Carte affichée à la nouvelle échelle.
+
+== UC-CAR-21 Se déplacer sur la carte
+POST: Carte affichée sur la nouvelle zone.
+
+### Fonctionnalité : Filtrer la carte interactive
+
+== UC-CAR-30 Filtrer les éléments affichés sur la carte
+POST: Carte filtrée affichée

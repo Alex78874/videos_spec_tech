@@ -1,0 +1,9 @@
+- **UC-GAM-01** : les étapes font « enregistrer » le niveau et l'origine « Système » ; l'annexe dit que le niveau est déduit du compteur, jamais enregistré, et `users_badges` n'a pas de colonne d'origine (elle est dans `badges`). Le clip montre le compteur d'XP et la ligne de badge, sans niveau en base.
+- **UC-GAM-01** : le barème se contredit avec l'exemple : 500 XP pour le niveau 5, puis « 0 / 200 XP ». Rien ne donne les 50 seuils. Le clip reprend l'exemple tel quel.
+- **UC-GAM-01** : le déclencheur dit que l'admin attribue le badge d'événement ; les étapes ne décrivent pas cette attribution et aucune opération d'API n'est citée (renvoi à UC-BKO-26). Le clip montre l'admin qui attribue, puis le refus sans présence validée.
+- **UC-GAM-01** : notification « Nouveau badge » dans les étapes, « Nouveau niveau » dans l'annexe. Le clip montre une cloche sans texte.
+- **UC-GAM-02** : « par défaut, le dernier badge de niveau obtenu est équipé » ne dit pas si un nouveau badge de niveau remplace un badge choisi à la main. Le clip n'en montre rien.
+- **UC-GAM-03** : la règle réserve la correction à l'admin ; l'API retire d'elle-même les 10 points quand une présence est retirée par l'organisateur·rice. Le clip ne montre pas de retrait.
+- **UC-GAM-03** : l'API refuse (409) une personne non membre de la brigade, alors que toute personne bénévole peut s'inscrire (RG-RAM-34). Le clip suit la règle et ne montre pas ce refus.
+- **UC-GAM-05** : la règle rend le tirage modifiable tant qu'aucun ticket n'est pris, mais ni étape ni opération d'API ne le modifie. Non montré.
+- **UC-GAM-07** : le résultat doit garder le numéro du ticket gagnant ; `draws` n'a que la personne gagnante et une empreinte, pas de lien vers `draw_tickets`. Le clip montre la personne gagnante dans `draws`.

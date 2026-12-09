@@ -1,0 +1,122 @@
+
+### Fonctionnalité : Inscription d'un utilisateur
+
+== UC-CPT-01 S'inscrire dans l'application en quatre étapes
+  step UC-CPT-01-1 [verification_tokens ; legal_document_versions] POST /registrations ; startRegistration
+  step UC-CPT-01-2 [verification_tokens] POST /registrations/verification ; verifyRegistrationEmail
+  step UC-CPT-01-7 [users ; consents ; legal_document_versions ; verification_tokens] POST /users ; createUser
+POST: Compte Bénévole créé, actif, avec e-mail vérifié et majorité confirmée. Lecture des consignes de sécurité, acceptation des CGU, choix sur la charte bénévole (version, date, heure) et consentements facultatifs enregistrés. Utilisateur·ice connecté·e : redirigé·e vers l'accueil bénévole (UC-CPT-03) si la charte est acceptée, sinon vers la vitrine de l'application.
+  step  [Opération] Réponse
+  OP POST /registrations | startRegistration | Public | RegistrationStart ; email ; password | 202 ;  | 400 VALIDATION_ERROR ; 409 CONFLICT ; 429 TOO_MANY_REQUESTS | 409 adresse déjà rattachée à un compte, avec de quoi orienter vers la connexion et « Mot de passe oublié » ; 429 moins de 30 secondes entre deux envois, ou plus de 5 par heure | AUCUN COMPTE N'EST CRÉÉ : la saisie est retenue le temps de l'inscription et effacée au bout de 24 h si elle n'aboutit pas ; Code à 6 chiffres envoyé à l'adresse, à usage unique et valable 15 minutes | Non, réseau requis | Une inscription abandonnée ne laisse pas de compte derrière elle
+  OP POST /registrations/verification | verifyRegistrationEmail | Public | RegistrationVerification ; email ; code | 200 RegistrationTicket ; registrationToken ; email ; expiresAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 429 TOO_MANY_REQUESTS | 429 code faux cinq fois, ou expiré : un nouveau code est à demander | Adresse confirmée ; Jeton d'inscription à usage unique rendu, que createUser exigera | Non, réseau requis | Code à usage unique, valable 15 minutes, cinq tentatives au maximum
+  OP POST /users | createUser | Public ; Avec le jeton rendu par verifyRegistrationEmail | UserCreation ; registrationToken ; firstName ; lastName ; birthDate ; districtId ; acceptedDocumentVersionIds ; consents | 201 Session ; user ; token ; expiresAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 409 CONFLICT | 401 jeton d'inscription absent ou invalide : aucun compte n'est créé ; 400 personne mineure : aucun compte n'est créé ; 409 version d'un texte publiée pendant l'inscription, pour que la nouvelle soit affichée | Compte Bénévole créé ; Versions des textes acceptés enregistrées avec date et heure ; Session ouverte : la réponse porte le jeton, la personne arrive connectée | Non, réseau requis | Le rôle n'est pas attribuable ici, il est absent du schéma ; Seules la confirmation « majeur·e » et la date du contrôle sont conservées, pas la date de naissance
+
+### Fonctionnalité : Connexion à l'application mobile
+
+== UC-CPT-02 Se connecter à l'application mobile
+  step UC-CPT-02-2 [users ; devices] POST /session/login ; login
+POST: Session ouverte dans l'application. L'utilisateur·ice n'accède qu'aux écrans de son rôle.
+  step  [Opération] Réponse
+  OP POST /session/login | login | Public | Credentials ; email ; password | 200 Session ; user ; token ; expiresAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED | 401 pour TOUT refus — e-mail inconnu, mot de passe erroné, compte bloqué, désactivé, ou compte administrateur·ice : même code, même message, réponses indiscernables | Session de l'application ouverte, jeton délivré ; Cinq échecs consécutifs bloquent le compte 15 minutes, sans que la réponse l'annonce | Non, réseau requis | Pas d'expiresAt : la session ne se ferme jamais d'elle-même (ADR 0029) ; Un même compte peut être connecté sur plusieurs téléphones ; Aucune donnée d'authentification n'est renvoyée
+
+== UC-CPT-08 Réinitialiser son mot de passe depuis l'application
+  step UC-CPT-08-1 [verification_tokens ; users] POST /session/password-resets ; requestPasswordReset
+  step UC-CPT-08-3 [verification_tokens ; users] POST /session/password-resets/confirmation ; confirmPasswordReset
+POST: Le mot de passe est remplacé, l'ancien n'est plus valide, les sessions de l'application sont fermées.
+  step  [Opération] Réponse
+  OP POST /session/password-resets | requestPasswordReset | Public | PasswordResetRequest ; email | 202 ;  | 400 VALIDATION_ERROR ; 429 TOO_MANY_REQUESTS | 429 au-delà de trois demandes par heure | E-mail de réinitialisation envoyé, lien à usage unique valable 30 minutes ; AUCUN e-mail pour un compte désactivé ni pour un compte administrateur·ice, mais la réponse reste la même (202 dans tous les cas) | Non, réseau requis | Pas d'énumération des comptes ; Le lien ouvre l'écran de l'application, ou une page web si elle n'est pas installée
+  OP POST /session/password-resets/confirmation | confirmPasswordReset | Public ; Porteur du lien | PasswordResetConfirmation ; token ; password | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED | 401 lien expiré ou déjà utilisé ; 400 politique non respectée, ou mot de passe identique à l'ancien | Mot de passe enregistré, lien désactivé ; TOUTES les sessions de l'application fermées ; Compte débloqué, compteur d'échecs remis à zéro ; E-mail d'information de sécurité, non désactivable — ADR 0020 | Non, réseau requis | —
+
+== UC-CPT-09 Se déconnecter de l'application
+  step UC-CPT-09-2 [devices] POST /session/logout ; logout
+POST: Session de l'application fermée sur ce téléphone. L'écran de présentation s'affiche.
+  step  [Opération] Réponse
+  OP POST /session/logout | logout | Bearer ; Tout compte authentifié | — | 204 ;  | 401 UNAUTHORIZED | — | Jeton présenté révoqué ; Les autres sessions du même compte restent valides | Non, réseau requis | Les bilans saisis hors ligne et pas encore envoyés RESTENT sur le téléphone (ADR 0025) : la déconnexion n'est pas une perte de données
+
+### Fonctionnalité : Connexion au back-office (web)
+
+== UC-CPT-17 Se connecter au back-office
+  step UC-CPT-17-2 [users ; devices ; audit_logs] POST /back-office/session/login ; loginToBackOffice
+POST: Session du back-office ouverte pour 24 h. L'administrateur·ice n'accède qu'aux écrans de son rôle. La connexion est inscrite au journal.
+  step  [Opération] Réponse
+  OP POST /back-office/session/login | loginToBackOffice | Public ; Rôles Administrateur·ice et Super administrateur·ice | Credentials ; email ; password | 200 Session ; user ; token ; expiresAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED | 401 pour TOUT refus, y compris un compte de l'application : réponses indiscernables | Session du back-office ouverte, valable 24 h, avec expiresAt ; Cinq échecs consécutifs bloquent le compte 15 minutes ; CHAQUE CONNEXION, réussie ou refusée, est inscrite au journal du back-office | Non, réseau requis | C'est au journal — et nulle part dans la réponse — qu'une tentative sur un compte existant se relit
+
+== UC-CPT-18 Réinitialiser son mot de passe du back-office
+  step UC-CPT-18-1 [verification_tokens ; users] POST /back-office/session/password-resets ; requestBackOfficePasswordReset
+  step UC-CPT-18-3 [verification_tokens ; users] POST /back-office/session/password-resets/confirmation ; confirmBackOfficePasswordReset
+POST: Le mot de passe est remplacé, l'ancien n'est plus valide, les sessions du back-office de ce compte sont fermées.
+  step  [Opération] Réponse
+  OP POST /back-office/session/password-resets | requestBackOfficePasswordReset | Public | PasswordResetRequest ; email | 202 ;  | 400 VALIDATION_ERROR ; 429 TOO_MANY_REQUESTS | 429 au-delà de trois demandes par heure | E-mail de réinitialisation envoyé, lien à usage unique valable 30 minutes, vers une page du BACK-OFFICE ; Rien n'est envoyé à une adresse de compte de l'application ni à un compte désactivé, mais la réponse reste la même | Non, réseau requis | Pas d'énumération des comptes : même réponse dans tous les cas
+  OP POST /back-office/session/password-resets/confirmation | confirmBackOfficePasswordReset | Public ; Porteur du lien | PasswordResetConfirmation ; token ; password | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED | 401 lien expiré ou déjà utilisé ; 400 politique de mot de passe non respectée | Mot de passe enregistré, lien désactivé ; Toutes les sessions du back-office de ce compte fermées ; celles de l'application ne le sont pas ; Compte débloqué, compteur d'échecs remis à zéro ; E-mail d'information ; Inscription au journal du back-office | Non, réseau requis | —
+
+== UC-CPT-19 Se déconnecter du back-office
+  step UC-CPT-19-2 [devices] POST /back-office/session/logout ; logoutFromBackOffice
+POST: Session du back-office fermée dans ce navigateur. La page de connexion s'affiche.
+  step  [Opération] Réponse
+  OP POST /back-office/session/logout | logoutFromBackOffice | Bearer ; Compte du back-office | — | 204 ;  | 401 UNAUTHORIZED | — | Session du back-office révoquée ; celles de l'application ne sont pas concernées ; Déconnexion inscrite au journal du back-office | Non, réseau requis | Au bout de 24 h la session se ferme d'elle-même, avec les mêmes effets
+
+== UC-CPT-20 Changer son mot de passe du back-office
+  step UC-CPT-20-2 [users ; devices] POST /me/password-changes ; changeMyPassword
+POST: Le mot de passe est remplacé, les autres sessions du back-office sont fermées et un e-mail d'information est envoyé.
+  step  [Opération] Réponse
+  OP POST /me/password-changes | changeMyPassword | Bearer ; Tout compte authentifié | PasswordChange ; currentPassword ; newPassword | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 429 TOO_MANY_REQUESTS | 401 mot de passe actuel incorrect ; 400 politique non respectée, ou mot de passe identique à l'actuel ; 429 au-delà de la limite de tentatives | Mot de passe remplacé ; Autres sessions de la même surface fermées, session en cours conservée ; E-mail d'information de sécurité, non désactivable — ADR 0020 | Non, réseau requis | Cinq erreurs consécutives bloquent le compte 15 minutes
+
+### Fonctionnalité : Onboarding
+
+== UC-CPT-03 Accueil du bénévole après inscription
+  step UC-CPT-03-3 [users] POST /me/onboarding/completion ; completeOnboarding
+POST: L'écran d'accueil a été affiché. Le parcours d'accueil est marqué comme vu.
+  step  [Opération] Réponse
+  OP POST /me/onboarding/completion | completeOnboarding | Bearer ; Tout compte authentifié | — | 204 ;  | 401 UNAUTHORIZED | — | Fin du parcours d'accueil enregistrée : l'écran de bienvenue ne s'affiche plus au lancement suivant | Non, réseau requis | Idempotente : la rappeler ne change rien et renvoie 204 ; Le parcours reste accessible depuis le menu
+
+== UC-CPT-10 Découvrir l'application sans compte
+POST: Le visiteur ou la visiteuse a consulté la présentation de l'association. Aucune donnée n'a été collectée.
+  step  [Opération] Réponse
+
+### Fonctionnalité : Contrôler l'accès selon le rôle
+
+== UC-CPT-11 Contrôler l'accès selon le rôle
+POST: Seules les données autorisées sont renvoyées. Les refus sont journalisés.
+
+### Fonctionnalité : Gérer mon compte utilisateur
+
+== UC-CPT-06 Chartes et CGU
+  step UC-CPT-06-4 [consents ; legal_document_versions] POST /charters/{version}/acceptance ; acceptCharter
+POST: La version en vigueur est enregistrée comme acceptée, ou reproposée plus tard. L'accès à l'application n'est jamais bloqué.
+  step  [Opération] Réponse
+  OP POST /charters/{version}/acceptance | acceptCharter | Bearer ; Tout compte authentifié | — | 200 CharterAcceptance ; charter ; acceptedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 version périmée : la version en vigueur doit être affichée avant ; 400 politique de confidentialité, qui informe et ne s'accepte pas ; 404 version inconnue | Acceptation ajoutée à l'historique, avec date et heure | Non, réseau requis | Rejeu de la même acceptation : 200, aucun doublon ; L'historique n'est pas supprimable par l'utilisateur·ice
+
+== UC-CPT-13 Exporter mes données personnelles
+  step UC-CPT-13-2 [data_export_requests] POST /me/data-exports ; requestDataExport
+POST: Fichier d'export généré. La demande est journalisée.
+  step  [Opération] Réponse
+  OP POST /me/data-exports | requestDataExport | Bearer ; Titulaire du compte | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 401 UNAUTHORIZED ; 409 CONFLICT | 409 un export est déjà en cours | Export CSV de ses données personnelles demandé ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) ; Quand le fichier est prêt, un lien part par e-mail ET dans l'application | Non, réseau requis | Il ne contient aucune donnée d'autres bénévoles ; Un seul export actif à la fois
+
+== UC-CPT-14 Supprimer mon compte
+  step UC-CPT-14-2 [users] POST /me/deletion ; deleteMyAccount
+POST: Compte supprimé, données personnelles effacées ou anonymisées, sessions fermées.
+  step  [Opération] Réponse
+  OP POST /me/deletion | deleteMyAccount | Bearer ; Titulaire du compte, mot de passe exigé | AccountDeletion ; password | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 403 compte du·de la super administrateur·ice ; 400 mot de passe absent ou faux | En une seule opération : deleted_at posé, données personnelles effacées, bilans anonymisés, sessions fermées ; Les bilans anonymisés restent dans les statistiques : ce ne sont plus des données personnelles ; AUCUN e-mail n'est envoyé après la suppression | Non, réseau requis | Une erreur pendant la suppression ne laisse aucune suppression partielle ; ADR 0013
+
+== UC-CPT-15 Modifier son profil
+  step UC-CPT-15-3 [users] PATCH /users/{id} ; updateUser
+  step UC-CPT-15-4 [verification_tokens ; users] POST /me/email-changes ; requestEmailChange ;  ; POST /me/email-changes/verification ; confirmEmailChange
+POST: Profil mis à jour. L'action « Compléter son profil » disparaît de l'accueil (UC-CPT-03).
+  step  [Opération] Réponse
+  OP PATCH /users/{id} | updateUser | Bearer ; La personne elle-même, ou un compte du back-office | UserUpdate ; firstName ; lastName ; photoUrl ; districtId ; role | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 modifier le profil d'autrui depuis l'application ; 403 champ role envoyé par un membre ; 400 PATCH vide | Profil modifié | Non, réseau requis | Seul un compte du back-office modifie un rôle ; L'adresse e-mail et le mot de passe ont leurs propres opérations, qui exigent un code ou le mot de passe actuel
+  OP POST /me/email-changes | requestEmailChange | Bearer ; Tout compte authentifié | EmailChangeRequest ; email | 202 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 409 CONFLICT ; 429 TOO_MANY_REQUESTS | 409 nouvelle adresse déjà utilisée par un autre compte ; 429 au-delà de la limite | Code à 6 chiffres envoyé à la NOUVELLE adresse ; L'ancienne reste active tant que le code n'est pas saisi | Non, réseau requis | Une faute de frappe ne rend donc jamais un compte inaccessible
+  OP POST /me/email-changes/verification | confirmEmailChange | Bearer ; Tout compte authentifié | EmailChangeConfirmation ; code | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 429 TOO_MANY_REQUESTS | 400 ou 429 code faux ou expiré : l'adresse n'est pas changée | Adresse du compte remplacée ; E-mail d'information vers l'ANCIENNE adresse, ce qui rend un changement non souhaité visible | Non, réseau requis | —
+
+== UC-CPT-16 Changer son mot de passe dans l'application
+  step UC-CPT-16-2 [users ; devices] POST /me/password-changes ; changeMyPassword
+POST: Le mot de passe est remplacé, les autres sessions sont fermées et un e-mail d'information est envoyé.
+  step  [Opération] Réponse
+  OP POST /me/password-changes | changeMyPassword | Bearer ; Tout compte authentifié | PasswordChange ; currentPassword ; newPassword | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 429 TOO_MANY_REQUESTS | 401 mot de passe actuel incorrect ; 400 politique non respectée, ou mot de passe identique à l'actuel ; 429 au-delà de la limite de tentatives | Mot de passe remplacé ; Autres sessions de la même surface fermées, session en cours conservée ; E-mail d'information de sécurité, non désactivable — ADR 0020 | Non, réseau requis | Cinq erreurs consécutives bloquent le compte 15 minutes
+
+### Fonctionnalité : Gérer mes notifications
+
+== UC-CPT-07 Gérer mes notifications
+  step UC-CPT-07-2 [users_notification_types ; notification_types] PUT /me/notification-preferences ; updateMyNotificationPreferences
+POST: Préférences enregistrées sur le compte et appliquées aux prochaines notifications.
+  step  [Opération] Réponse
+  OP PUT /me/notification-preferences | updateMyNotificationPreferences | Bearer ; Titulaire du compte | NotificationPreferenceUpdate ; items[].code ; items[].isEnabled | 200 NotificationPreferenceList ; items[].code ; items[].label ; items[].isEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED | 400 code de type inconnu | État des types de notification enregistré ; La préférence s'applique à TOUS les appareils du compte | Non, réseau requis | C'est un réglage du compte, pas du téléphone ; La permission système du téléphone est un autre sujet, signalé par un bandeau

@@ -1,0 +1,1003 @@
+L1 comptes
+A1=L1 — Gestion des comptes users
+A2=Périmètre couvert : Onboarding et cadre légal · Authentification, rôles et permissions (la gestion des comptes par l'administrateur·ice est dans L8) | H2=← Retour au sommaire
+A3=Marco
+A4=Lot fonctionnel : Gestion des comptes users
+A6=Fonctionnalité : Inscription d'un utilisateur
+A7=ID unique | B7=UC-CPT-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=S'inscrire dans l'application en quatre étapes | D8=UC-CPT-01-1 | E8=L'utilisateur·ice saisit son e-mail, choisit un mot de passe, le saisit une seconde fois, accepte les CGU et appuie sur « Continuer ». | F8=Étape 1 sur 4 « Mon compte ». | G8=Le système affiche le texte complet des CGU en vigueur, avec leur numéro de version et leur date, dans une zone qui défile, suivi de la case « J'ai lu et j'accepte les CGU » et du lien vers la politique de confidentialité. Quand l'utilisateur·ice appuie sur « Continuer », il contrôle le format de l'e-mail, la robustesse du mot de passe et l'identité des deux saisies, vérifie que l'e-mail n'est pas déjà utilisé et que la case CGU est cochée, puis envoie un code à 6 chiffres à cette adresse. | H8=Champs obligatoires. Case CGU obligatoire, non cochée par défaut : « Continuer » reste inactif et aucun code n'est envoyé tant qu'elle n'est pas cochée. Règle du mot de passe affichée sous le champ. Contrôle en échec : message sous le champ concerné. | I8=verification_tokens
+legal_document_versions | J8=email
+password | K8=email VARCHAR(255)
+password_hash VARCHAR(255) | L8=email : obligatoire, format email, ≤ 255 car.
+password : obligatoire, format password, ≥ 12 car., ≤ 128 car.
+aucun champ non déclaré accepté | M8=POST /registrations
+startRegistration
+A9=Acteur concerné | B9=Visiteur·euse (sans compte) | D9=UC-CPT-01-2 | E9=L'utilisateur·ice saisit le code reçu par e-mail. | F9=Étape 1 sur 4, code envoyé. | G9=Le système vérifie le code et confirme l'adresse e-mail. | H9=Code à usage unique, valable 15 minutes, 5 tentatives maximum. « Renvoyer le code » : 30 secondes d'écart, 5 envois maximum par heure. | I9=verification_tokens | J9=email
+code
+registrationToken
+expiresAt | K9=email VARCHAR(255)
+token_hash VARCHAR(255) — le code n'est stocké que haché
+token_hash VARCHAR(255) — même ligne, même empreinte
+expires_at TIMESTAMPTZ | L9=email : obligatoire, format email, ≤ 255 car.
+code : obligatoire, motif ^[0-9]{6}$
+aucun champ non déclaré accepté | M9=POST /registrations/verification
+verifyRegistrationEmail
+A10=Préconditions | B10=La personne n'est pas connectée. Son adresse e-mail n'est rattachée à aucun compte. | D10=UC-CPT-01-3 | E10=L'utilisateur·ice saisit son prénom, son nom et sa date de naissance, et peut choisir son quartier dans la liste. | F10=Étape 2 sur 4 « Qui es-tu ? ». | G10=Le système vérifie que les champs obligatoires sont remplis et calcule l'âge à partir de la date de naissance. | H10=Moins de 18 ans : inscription impossible (voir Exceptions). Quartier facultatif : il sert à proposer la brigade de ce quartier sur l'accueil (UC-CPT-03). | I10=— | J10=— | K10=— | L10=— | M10=— (côté client) : la saisie reste dans le formulaire jusqu'à l'étape 7 ; createUser recontrôle la majorité
+A11=Déclencheur | B11=Le visiteur ou la visiteuse appuie sur « Créer mon compte » depuis l'écran de présentation de l'application (UC-CPT-10). | D11=UC-CPT-01-4 | E11=L'utilisateur·ice lit les consignes de sécurité et coche « J'ai lu les consignes de sécurité ». | F11=Étape 3 sur 4 « Ta sécurité sur le terrain ». | G11=Le système affiche les consignes de sécurité en vigueur, en écrans courts illustrés, et active « Continuer » une fois la case cochée. | H11=Case obligatoire, non cochée par défaut. Les consignes restent consultables ensuite depuis le menu. | I11=legal_document_versions | J11=items[].id
+items[].type
+items[].title
+items[].versionNumber
+items[].isMajor
+items[].changeSummary
+items[].content
+items[].publishedAt | K11=id_legal_document_versions UUID
+type VARCHAR(30)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+version_number INT
+is_major BOOLEAN
+change_summary TEXT
+content TEXT
+published_at TIMESTAMPTZ | L11=filtres : type | M11=GET /charters
+listCharters
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre | D12=UC-CPT-01-5 | E12=L'utilisateur·ice lit la charte bénévole (charte éthique et convention de bénévolat) et choisit de l'accepter ou non. | F12=Étape 4 sur 4 « Mes engagements ». | G12=Le système affiche un résumé de la charte bénévole et un lien vers le texte complet. Si la case n'est pas cochée, il prévient : « Sans la charte bénévole, tu auras seulement accès à la vitrine de l'application. Tu pourras l'accepter plus tard dans Mes chartes. » | H12=Case non cochée par défaut. Elle ne bloque pas la création du compte : sans charte acceptée, l'accès est limité à la vitrine de l'application (UC-CPT-10) jusqu'à l'acceptation dans « Mes chartes » (UC-CPT-06). Les CGU ont déjà été acceptées à l'étape 1. | I12=legal_document_versions | J12=items[].id
+items[].type
+items[].title
+items[].versionNumber
+items[].isMajor
+items[].changeSummary
+items[].content
+items[].publishedAt | K12=id_legal_document_versions UUID
+type VARCHAR(30)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+version_number INT
+is_major BOOLEAN
+change_summary TEXT
+content TEXT
+published_at TIMESTAMPTZ | L12=filtres : type | M12=GET /charters
+listCharters
+A13=Règles métier | B13=• Inscription dans l'application mobile, en quatre étapes reprises du formulaire d'adhésion actuel de l'association : 1 « Mon compte », 2 « Qui es-tu ? », 3 « Ta sécurité sur le terrain », 4 « Mes engagements ». Une barre indique l'étape en cours ; « Retour » ramène à l'étape précédente sans perdre la saisie.
+• Cette inscription crée uniquement des comptes Bénévole. Les commerçant·es sont invité·es par l'association (L6, UC-COM-01). Les comptes administrateur·ice sont créés dans le back-office (L8) et ne passent pas par l'application.
+• Une adresse e-mail correspond à un seul compte.
+• Données demandées : e-mail, mot de passe, prénom, nom, date de naissance (obligatoires) et quartier (facultatif). Aucun numéro de téléphone (AO 4.3).
+• Inscription réservée aux personnes majeures : le système calcule l'âge à partir de la date de naissance. Il conserve seulement la confirmation « majeur·e » et la date du contrôle, pas la date de naissance.
+• Mot de passe : 12 caractères minimum, avec au moins une majuscule, une minuscule, un chiffre et un caractère spécial. Il est saisi deux fois pour éviter les fautes de frappe.
+• CGU (étape 1) : obligatoires. Elles sont acceptées avant l'envoi du code de vérification de l'e-mail ; sans acceptation, aucun compte n'est créé.
+• Consignes de sécurité (étape 3) : lecture obligatoire pour continuer.
+• Charte bénévole, charte éthique et convention de bénévolat (étape 4) : sans acceptation, le compte est créé mais n'a accès qu'à la vitrine de l'application (contenus de présentation, comme sans compte, UC-CPT-10). L'accès complet s'ouvre dès l'acceptation dans « Mes chartes » (UC-CPT-06).
+• Droit à l'image et newsletter : facultatifs, cases non cochées, modifiables à tout moment dans « Mes chartes » (UC-CPT-06). Refuser le droit à l'image ne limite rien : accès à toute l'application et participation aux sorties.
+• Information sur les données par un lien vers la politique de confidentialité à l'étape 1, sans case à cocher.
+• Les consignes de sécurité, la charte bénévole et les CGU sont publiées et versionnées par l'association (L8, UC-BKO-27). Chaque lecture, acceptation ou refus est enregistré avec la version, la date et l'heure.
+• Rôle par défaut : Bénévole. Les autres rôles sont attribués par l'association dans le back-office (L8, UC-BKO-07). | D13=UC-CPT-01-6 | E13=L'utilisateur·ice choisit ses consentements facultatifs (droit à l'image, newsletter) et appuie sur « Créer mon compte ». | F13=Étape 4 sur 4. | G13=Le système enregistre les choix de l'étape 4 et lance la création du compte. | H13=Cases facultatives non cochées par défaut. Refuser le droit à l'image ne limite aucun accès : la personne a accès à toute l'application. | I13=— | J13=— | K13=— | L13=— | M13=— (côté client) : les choix partent à l'étape 7, dans createUser
+A14=Exceptions / cas alternatifs | B14=E-mail mal formé, mot de passe trop faible ou saisies différentes : message sous le champ concerné, l'étape reste ouverte.
+CGU non acceptées : « Continuer » reste inactif, aucun code n'est envoyé et aucun compte n'est créé.
+E-mail déjà utilisé : message explicite avec un lien vers la connexion (UC-CPT-02) et vers « Mot de passe oublié » (UC-CPT-08).
+Code faux 5 fois ou expiré : un nouveau code est à demander.
+Moins de 18 ans : message « L'inscription est réservée aux personnes majeures. Les personnes mineures peuvent participer aux grands événements de l'association avec un·e responsable légal·e. » Aucun compte n'est créé et la saisie est effacée.
+Consignes de sécurité non cochées : impossible de continuer, un message explique pourquoi.
+Charte bénévole non acceptée : compte créé avec un accès limité à la vitrine de l'application ; un message l'explique, avec un lien vers « Mes chartes ».
+Droit à l'image refusé : aucune limite, accès à toute l'application.
+Nouvelle version d'un texte publiée pendant l'inscription : la nouvelle version est affichée avant la validation.
+Perte de réseau : la saisie reste sur le téléphone et l'étape reprend au retour du réseau.
+Inscription abandonnée : aucun compte créé ; les données saisies sont effacées au bout de 24 h. | D14=UC-CPT-01-7 | E14=Le système crée le compte. | F14=Étape 4 validée. | G14=Le système crée le compte avec le rôle Bénévole et enregistre la confirmation de majorité, la lecture des consignes, l'acceptation des CGU, l'acceptation ou le refus de la charte bénévole (version, date, heure) et les consentements choisis. Sans charte bénévole acceptée, le compte a un accès limité à la vitrine. Le mot de passe est enregistré de façon sécurisée : personne ne peut le lire, pas même l'association. | H14=En cas d'erreur, aucun compte n'est créé et l'utilisateur·ice revient à l'étape 4 avec sa saisie. | I14=users
+consents
+legal_document_versions
+verification_tokens | J14=registrationToken
+firstName
+lastName
+birthDate
+districtId
+acceptedDocumentVersionIds
+consents
+user
+token
+expiresAt | K14=token_hash VARCHAR(255) — même ligne, même empreinte
+first_name VARCHAR(100)
+last_name VARCHAR(100)
+— birthDate → NON CONSERVÉE (RGPD, UC-CPT-01) : seuls is_adult et adult_checked_at sont écrits
+id_districts UUID (nullable)
+— acceptedDocumentVersionIds : objet imbriqué (liste)
+— consents : objet imbriqué (ConsentChoices)
+— user : objet imbriqué (UserAccount)
+token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+expires_at TIMESTAMPTZ | L14=registrationToken : obligatoire, ≥ 1 car.
+firstName : obligatoire, ≥ 1 car., ≤ 100 car.
+lastName : obligatoire, ≥ 1 car., ≤ 100 car.
+birthDate : obligatoire, format date
+districtId : format uuid
+acceptedDocumentVersionIds : obligatoire, ≥ 1 élément(s)
+aucun champ non déclaré accepté | M14=POST /users
+createUser
+A15=Postconditions | B15=Compte Bénévole créé, actif, avec e-mail vérifié et majorité confirmée. Lecture des consignes de sécurité, acceptation des CGU, choix sur la charte bénévole (version, date, heure) et consentements facultatifs enregistrés. Utilisateur·ice connecté·e : redirigé·e vers l'accueil bénévole (UC-CPT-03) si la charte est acceptée, sinon vers la vitrine de l'application. | D15=UC-CPT-01-8 | E15=Le système ouvre la session et affiche l'accueil. | F15=Compte créé. | G15=Le système ouvre une session dans l'application et affiche l'accueil bénévole (UC-CPT-03), qui propose de rejoindre une brigade, en commençant par celle du quartier choisi. | H15=Aucune nouvelle saisie demandée. | I15=— | J15=— | K15=— | L15=— | M15=— (côté client) : createUser a déjà renvoyé la session
+I17=Opérations API — UC-CPT-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=POST /registrations | J19=startRegistration | K19=Public | L19=RegistrationStart
+email
+password | M19=202
+ | N19=400 VALIDATION_ERROR
+409 CONFLICT
+429 TOO_MANY_REQUESTS | O19=409 adresse déjà rattachée à un compte, avec de quoi orienter vers la connexion et « Mot de passe oublié »
+429 moins de 30 secondes entre deux envois, ou plus de 5 par heure | P19=AUCUN COMPTE N'EST CRÉÉ : la saisie est retenue le temps de l'inscription et effacée au bout de 24 h si elle n'aboutit pas
+Code à 6 chiffres envoyé à l'adresse, à usage unique et valable 15 minutes | Q19=Non, réseau requis | R19=Une inscription abandonnée ne laisse pas de compte derrière elle
+I20=POST /registrations/verification | J20=verifyRegistrationEmail | K20=Public | L20=RegistrationVerification
+email
+code | M20=200 RegistrationTicket
+registrationToken
+email
+expiresAt | N20=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+429 TOO_MANY_REQUESTS | O20=429 code faux cinq fois, ou expiré : un nouveau code est à demander | P20=Adresse confirmée
+Jeton d'inscription à usage unique rendu, que createUser exigera | Q20=Non, réseau requis | R20=Code à usage unique, valable 15 minutes, cinq tentatives au maximum
+I21=GET /charters | J21=listCharters | K21=Public | L21=— | M21=200 CharterList
+items[].id
+items[].type
+items[].title
+items[].versionNumber
+items[].isMajor
+items[].changeSummary
+items[].content
+items[].publishedAt | N21=400 VALIDATION_ERROR | O21=— | P21=— lecture seule | Q21=Lecture : dernière version connue affichée hors réseau | R21=Public, et il doit l'être : les étapes 3 et 4 de l'inscription affichent ces textes avant tout compte
+Le texte intégral est rendu par getCharter, un texte à la fois
+I22=GET /charters | J22=listCharters | K22=Public | L22=— | M22=200 CharterList
+items[].id
+items[].type
+items[].title
+items[].versionNumber
+items[].isMajor
+items[].changeSummary
+items[].content
+items[].publishedAt | N22=400 VALIDATION_ERROR | O22=— | P22=— lecture seule | Q22=Lecture : dernière version connue affichée hors réseau | R22=Public, et il doit l'être : les étapes 3 et 4 de l'inscription affichent ces textes avant tout compte
+Le texte intégral est rendu par getCharter, un texte à la fois
+I23=POST /users | J23=createUser | K23=Public
+Avec le jeton rendu par verifyRegistrationEmail | L23=UserCreation
+registrationToken
+firstName
+lastName
+birthDate
+districtId
+acceptedDocumentVersionIds
+consents | M23=201 Session
+user
+token
+expiresAt | N23=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+409 CONFLICT | O23=401 jeton d'inscription absent ou invalide : aucun compte n'est créé
+400 personne mineure : aucun compte n'est créé
+409 version d'un texte publiée pendant l'inscription, pour que la nouvelle soit affichée | P23=Compte Bénévole créé
+Versions des textes acceptés enregistrées avec date et heure
+Session ouverte : la réponse porte le jeton, la personne arrive connectée | Q23=Non, réseau requis | R23=Le rôle n'est pas attribuable ici, il est absent du schéma
+Seules la confirmation « majeur·e » et la date du contrôle sont conservées, pas la date de naissance
+A25=Fonctionnalité : Connexion à l'application mobile
+A26=ID unique | B26=UC-CPT-02 | D26=N° | E26=Étape | F26=Contexte | G26=Comportement du système | H26=Règles / Exceptions | I26=Table cible | J26=Donnée | K26=Type | L26=Validation | M26=Opération
+A27=Nom | B27=Se connecter à l'application mobile | D27=UC-CPT-02-1 | E27=L'utilisateur·ice saisit son e-mail et son mot de passe et appuie sur « Se connecter ». | F27=Écran de connexion de l'application. | G27=Le système vérifie que les deux champs sont renseignés. | H27=Bouton inactif tant qu'un champ est vide. Un œil permet d'afficher le mot de passe. | I27=— | J27=— | K27=— | L27=— | M27=— (côté client) : contrôle de forme avant l'envoi
+A28=Acteur concerné | B28=Bénévole, référent·e, commerçant·e | D28=UC-CPT-02-2 | E28=Le système vérifie les identifiants. | F28=Identifiants envoyés. | G28=Le système vérifie l'e-mail et le mot de passe et compte les échecs successifs. | H28=Échec : message générique. 5 échecs consécutifs : compte bloqué 15 minutes ; la réinitialisation du mot de passe le débloque tout de suite. | I28=users
+devices | J28=email
+password
+user
+token
+expiresAt | K28=email VARCHAR(255)
+password_hash VARCHAR(255)
+— user : objet imbriqué (UserAccount)
+token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+expires_at TIMESTAMPTZ | L28=email : obligatoire, format email
+password : obligatoire, ≥ 1 car.
+aucun champ non déclaré accepté | M28=POST /session/login
+login
+A29=Préconditions | B29=Un compte Bénévole, Référent·e ou Commerçant·e existe et n'est ni désactivé ni supprimé. Aucune session n'est ouverte dans l'application sur ce téléphone. | D29=UC-CPT-02-3 | E29=Le système vérifie le rôle et le statut du compte. | F29=Identifiants valides. | G29=Le système contrôle que le compte est actif et que son rôle donne accès à l'application. | H29=Compte administrateur·ice : accès refusé, renvoi vers le back-office (UC-CPT-17). Compte désactivé : accès refusé. | I29=— | J29=— | K29=— | L29=— | M29=— (côté serveur, dans login) : rôle et statut contrôlés avant d'ouvrir la session
+A30=Déclencheur | B30=L'utilisateur·ice appuie sur « Se connecter » depuis l'écran de présentation de l'application (UC-CPT-10), saisit ses identifiants et valide. | D30=UC-CPT-02-4 | E30=Le système vérifie la version des textes acceptés. | F30=Compte autorisé. | G30=Le système repère si une nouvelle version de la charte bénévole ou des CGU est à présenter. | H30=Nouvelle version : écran d'information non bloquant (UC-CPT-06). | I30=consents
+legal_document_versions | J30=pending
+acceptances
+consents | K30=— pending : objet imbriqué (Charter)
+— acceptances : objet imbriqué (CharterAcceptance)
+— consents : objet imbriqué (ConsentChoices) | L30=jeton requis | M30=GET /me/charters
+myCharters
+A31=Scénario nominal | B31=→ Voir le scénario nominal ci-contre | D31=UC-CPT-02-5 | E31=Le système ouvre la session et affiche l'accueil du rôle. | F31=Vérifications passées. | G31=Le système ouvre une session qui reste active sur ce téléphone jusqu'à la déconnexion. Bénévole : accueil (UC-CPT-03). Référent·e : accueil avec ses fonctions de référent·e (L2, L3). Commerçant·e : espace partenaire (L6). | H31=Les données hors ligne de ce compte déjà présentes sur le téléphone sont retrouvées. | I31=— | J31=— | K31=— | L31=— | M31=— (côté client) : login a renvoyé la session et le rôle
+A32=Règles métier | B32=• Point d'entrée réservé aux rôles Bénévole, Référent·e et Commerçant·e. Les administrateur·ices se connectent au back-office (UC-CPT-17) : même système d'identifiants et mêmes règles de sécurité, mais deux écrans de connexion et deux sessions séparés.
+• Connexion par e-mail et mot de passe (F00). La connexion par Apple, Google ou FranceConnect est hors périmètre (AO 3.3).
+• Les droits appliqués sont ceux du rôle du compte (UC-CPT-11).
+• Statuts d'un compte : actif, bloqué (15 minutes après 5 échecs), désactivé (par un·e administrateur·ice, L8, UC-BKO-03), supprimé (UC-CPT-14, ou L8, UC-BKO-04).
+• Après 5 échecs consécutifs, le compte est bloqué 15 minutes. Le nombre d'essais restants est indiqué, avec un lien vers « Mot de passe oublié » (UC-CPT-08).
+• Session de l'application : elle reste ouverte quelle que soit la durée d'inactivité, jusqu'à la déconnexion (UC-CPT-09) ou un changement de mot de passe (UC-CPT-08, UC-CPT-16).
+• Un même compte peut être connecté sur plusieurs téléphones.
+A33=Exceptions / cas alternatifs | B33=Identifiants incorrects : message générique, sans préciser lequel est faux.
+Compte bloqué après 5 échecs : message « Réessaie dans 15 minutes ou réinitialise ton mot de passe ».
+Compte administrateur·ice : message « Ce compte donne accès au back-office de l'association, pas à l'application », avec l'adresse du back-office.
+Compte désactivé : message et renvoi vers l'association.
+Pas de réseau : message « Connexion impossible sans réseau ».
+Nouvelle version des textes : écran d'information (UC-CPT-06), avec « Plus tard » possible.
+A34=Postconditions | B34=Session ouverte dans l'application. L'utilisateur·ice n'accède qu'aux écrans de son rôle.
+I36=Opérations API — UC-CPT-02
+I37=Opération | J37=operationId | K37=Accès | L37=Requête | M37=Réponse | N37=Erreurs | O37=Exceptions | P37=Conséquences | Q37=Hors ligne | R37=Informations techniques
+I38=POST /session/login | J38=login | K38=Public | L38=Credentials
+email
+password | M38=200 Session
+user
+token
+expiresAt | N38=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O38=401 pour TOUT refus — e-mail inconnu, mot de passe erroné, compte bloqué, désactivé, ou compte administrateur·ice : même code, même message, réponses indiscernables | P38=Session de l'application ouverte, jeton délivré
+Cinq échecs consécutifs bloquent le compte 15 minutes, sans que la réponse l'annonce | Q38=Non, réseau requis | R38=Pas d'expiresAt : la session ne se ferme jamais d'elle-même (ADR 0029)
+Un même compte peut être connecté sur plusieurs téléphones
+Aucune donnée d'authentification n'est renvoyée
+I39=GET /me/charters | J39=myCharters | K39=Bearer
+Tout compte authentifié | L39=— | M39=200 MyCharters
+pending
+acceptances
+consents | N39=401 UNAUTHORIZED | O39=— | P39=— lecture seule | Q39=Lecture : dernière version connue affichée hors réseau | R39=pending vide : rien à afficher
+Cet écran ne bloque jamais l'accès à l'application
+A41=ID unique | B41=UC-CPT-08 | D41=N° | E41=Étape | F41=Contexte | G41=Comportement du système | H41=Règles / Exceptions | I41=Table cible | J41=Donnée | K41=Type | L41=Validation | M41=Opération
+A42=Nom | B42=Réinitialiser son mot de passe depuis l'application | D42=UC-CPT-08-1 | E42=L'utilisateur·ice saisit son adresse e-mail. | F42=Écran « Mot de passe oublié » de l'application. | G42=Le système vérifie le format de l'adresse et accepte la demande. | H42=3 demandes maximum par heure. | I42=verification_tokens
+users | J42=email | K42=email VARCHAR(255) | L42=email : obligatoire, format email, ≤ 255 car.
+aucun champ non déclaré accepté | M42=POST /session/password-resets
+requestPasswordReset
+A43=Acteur concerné | B43=Bénévole, référent·e, commerçant·e | D43=UC-CPT-08-2 | E43=Le système envoie un lien si le compte existe. | F43=Demande reçue. | G43=Le système envoie le lien par e-mail et affiche le même message dans tous les cas. | H43=Compte désactivé ou compte administrateur·ice : aucun e-mail. | I43=— | J43=— | K43=— | L43=— | M43=— (côté serveur, dans requestPasswordReset) : l'e-mail part par la file (ADR 0017)
+A44=Préconditions | B44=Un compte Bénévole, Référent·e ou Commerçant·e existe avec cette adresse e-mail. L'utilisateur·ice n'est pas connecté·e dans l'application. | D44=UC-CPT-08-3 | E44=L'utilisateur·ice ouvre le lien et saisit deux fois son nouveau mot de passe. | F44=Lien reçu par e-mail. | G44=Le système vérifie la validité du lien et ouvre l'écran « Nouveau mot de passe » dans l'application, ou sur une page web si l'application n'est pas installée sur cet appareil. | H44=Lien expiré ou déjà utilisé : message et nouvelle demande proposée. | I44=verification_tokens
+users | J44=token
+password | K44=token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+password_hash VARCHAR(255) | L44=token : obligatoire, ≥ 1 car.
+password : obligatoire, format password, ≥ 12 car., ≤ 128 car.
+aucun champ non déclaré accepté | M44=POST /session/password-resets/confirmation
+confirmPasswordReset
+A45=Déclencheur | B45=Appui sur « Mot de passe oublié » depuis l'écran de connexion de l'application (UC-CPT-02). | D45=UC-CPT-08-4 | E45=Le système enregistre le nouveau mot de passe. | F45=Formulaire validé. | G45=Le système contrôle la politique de mot de passe, enregistre le nouveau mot de passe de façon sécurisée, désactive le lien et ferme toutes les sessions ouvertes dans l'application. | H45=Mot de passe identique à l'ancien : refus. | I45=— | J45=— | K45=— | L45=— | M45=— (côté serveur, dans confirmPasswordReset) : politique du mot de passe, sessions fermées, compte débloqué
+A46=Scénario nominal | B46=→ Voir le scénario nominal ci-contre | D46=UC-CPT-08-5 | E46=Le système confirme la réinitialisation. | F46=Mot de passe enregistré. | G46=Le système affiche la confirmation et renvoie vers l'écran de connexion de l'application. | H46=Un e-mail d'information est envoyé à l'adresse du compte. | I46=— | J46=— | K46=— | L46=— | M46=— (côté client)
+A47=Règles métier | B47=• Mot de passe oublié pour les comptes de l'application. Les administrateur·ices réinitialisent leur mot de passe depuis le back-office (UC-CPT-18).
+• Le lien est à usage unique et valable 30 minutes.
+• Le même message est affiché que le compte existe ou non (pas d'énumération des comptes).
+• Le nouveau mot de passe respecte la politique de UC-CPT-01.
+• Toutes les sessions ouvertes dans l'application sont fermées après la réinitialisation.
+• La réinitialisation débloque le compte et remet le compteur d'échecs à zéro (UC-CPT-02).
+A48=Exceptions / cas alternatifs | B48=Lien expiré ou déjà utilisé : message et proposition d'une nouvelle demande.
+Mot de passe non conforme : refus avec la règle non respectée.
+Compte désactivé ou compte administrateur·ice : aucun e-mail envoyé, même message affiché.
+A49=Postconditions | B49=Le mot de passe est remplacé, l'ancien n'est plus valide, les sessions de l'application sont fermées.
+I51=Opérations API — UC-CPT-08
+I52=Opération | J52=operationId | K52=Accès | L52=Requête | M52=Réponse | N52=Erreurs | O52=Exceptions | P52=Conséquences | Q52=Hors ligne | R52=Informations techniques
+I53=POST /session/password-resets | J53=requestPasswordReset | K53=Public | L53=PasswordResetRequest
+email | M53=202
+ | N53=400 VALIDATION_ERROR
+429 TOO_MANY_REQUESTS | O53=429 au-delà de trois demandes par heure | P53=E-mail de réinitialisation envoyé, lien à usage unique valable 30 minutes
+AUCUN e-mail pour un compte désactivé ni pour un compte administrateur·ice, mais la réponse reste la même (202 dans tous les cas) | Q53=Non, réseau requis | R53=Pas d'énumération des comptes
+Le lien ouvre l'écran de l'application, ou une page web si elle n'est pas installée
+I54=POST /session/password-resets/confirmation | J54=confirmPasswordReset | K54=Public
+Porteur du lien | L54=PasswordResetConfirmation
+token
+password | M54=204
+ | N54=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O54=401 lien expiré ou déjà utilisé
+400 politique non respectée, ou mot de passe identique à l'ancien | P54=Mot de passe enregistré, lien désactivé
+TOUTES les sessions de l'application fermées
+Compte débloqué, compteur d'échecs remis à zéro
+E-mail d'information de sécurité, non désactivable — ADR 0020 | Q54=Non, réseau requis | R54=—
+A56=ID unique | B56=UC-CPT-09 | D56=N° | E56=Étape | F56=Contexte | G56=Comportement du système | H56=Règles / Exceptions | I56=Table cible | J56=Donnée | K56=Type | L56=Validation | M56=Opération
+A57=Nom | B57=Se déconnecter de l'application | D57=UC-CPT-09-1 | E57=L'utilisateur·ice appuie sur « Se déconnecter ». | F57=Menu de l'application. | G57=Le système vérifie s'il reste des données à synchroniser. | H57=Données non synchronisées : avertissement. | I57=— | J57=— | K57=— | L57=— | M57=— (côté client) : la file hors-ligne est locale (ADR 0025)
+A58=Acteur concerné | B58=Bénévole, référent·e, commerçant·e connecté·e | D58=UC-CPT-09-2 | E58=Le système ferme la session. | F58=Action confirmée. | G58=Le système invalide la session sur le serveur et supprime les données de session du téléphone. | H58=Données hors ligne conservées pour la prochaine connexion à ce compte. | I58=devices | L58=jeton requis | M58=POST /session/logout
+logout
+A59=Préconditions | B59=Une session est ouverte dans l'application sur ce téléphone. | D59=UC-CPT-09-3 | E59=Le système affiche l'écran de présentation. | F59=Session fermée. | G59=Le système revient à l'écran de présentation de l'application (UC-CPT-10), sans donnée personnelle affichée. | I59=— | J59=— | K59=— | L59=— | M59=— (côté client)
+A60=Déclencheur | B60=Appui sur « Se déconnecter » dans le menu de l'application.
+A61=Scénario nominal | B61=→ Voir le scénario nominal ci-contre
+A62=Règles métier | B62=• La session est supprimée sur le serveur et sur ce téléphone. Les autres téléphones connectés au même compte restent connectés.
+• Les bilans saisis hors ligne et pas encore envoyés restent sur le téléphone (AO 4.2).
+• La déconnexion du back-office est décrite dans UC-CPT-19.
+A63=Exceptions / cas alternatifs | B63=Bilans non synchronisés : avertissement. L'utilisateur·ice peut attendre la synchronisation ou se déconnecter quand même, les données restant sur le téléphone.
+A64=Postconditions | B64=Session de l'application fermée sur ce téléphone. L'écran de présentation s'affiche.
+I66=Opérations API — UC-CPT-09
+I67=Opération | J67=operationId | K67=Accès | L67=Requête | M67=Réponse | N67=Erreurs | O67=Exceptions | P67=Conséquences | Q67=Hors ligne | R67=Informations techniques
+I68=POST /session/logout | J68=logout | K68=Bearer
+Tout compte authentifié | L68=— | M68=204
+ | N68=401 UNAUTHORIZED | O68=— | P68=Jeton présenté révoqué
+Les autres sessions du même compte restent valides | Q68=Non, réseau requis | R68=Les bilans saisis hors ligne et pas encore envoyés RESTENT sur le téléphone (ADR 0025) : la déconnexion n'est pas une perte de données
+A70=Fonctionnalité : Connexion au back-office (web)
+A71=ID unique | B71=UC-CPT-17 | D71=N° | E71=Étape | F71=Contexte | G71=Comportement du système | H71=Règles / Exceptions | I71=Table cible | J71=Donnée | K71=Type | L71=Validation | M71=Opération
+A72=Nom | B72=Se connecter au back-office | D72=UC-CPT-17-1 | E72=L'administrateur·ice saisit son e-mail et son mot de passe et clique sur « Se connecter ». | F72=Page de connexion du back-office, dans un navigateur. | G72=Le système vérifie que les deux champs sont renseignés. | H72=Bouton inactif tant qu'un champ est vide. | I72=— | J72=— | K72=— | L72=— | M72=— (côté client) : contrôle de forme avant l'envoi
+A73=Acteur concerné | B73=Administrateur·ice, super administrateur·ice | D73=UC-CPT-17-2 | E73=Le système vérifie les identifiants. | F73=Identifiants envoyés. | G73=Le système vérifie l'e-mail et le mot de passe et compte les échecs successifs. | H73=Échec : message générique. 5 échecs consécutifs : compte bloqué 15 minutes ; la réinitialisation du mot de passe le débloque tout de suite. | I73=users
+devices
+audit_logs | J73=email
+password
+user
+token
+expiresAt | K73=email VARCHAR(255)
+password_hash VARCHAR(255)
+— user : objet imbriqué (UserAccount)
+token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+expires_at TIMESTAMPTZ | L73=email : obligatoire, format email
+password : obligatoire, ≥ 1 car.
+aucun champ non déclaré accepté | M73=POST /back-office/session/login
+loginToBackOffice
+A74=Préconditions | B74=Un compte Administrateur·ice ou Super administrateur·ice existe et n'est ni désactivé ni supprimé. Aucune session du back-office n'est ouverte dans ce navigateur. | D74=UC-CPT-17-3 | E74=Le système vérifie le rôle et le statut du compte. | F74=Identifiants valides. | G74=Le système contrôle que le compte est actif et que son rôle est Administrateur·ice ou Super administrateur·ice. | H74=Autre rôle : accès refusé avec le message « Accès réservé à l'équipe de l'association ». Compte désactivé : accès refusé. | I74=— | J74=— | K74=— | L74=— | M74=— (côté serveur, dans loginToBackOffice) : accès réservé aux comptes de l'association
+A75=Déclencheur | B75=L'administrateur·ice ouvre l'adresse du back-office dans un navigateur, saisit ses identifiants et valide. | D75=UC-CPT-17-4 | E75=Le système ouvre la session et affiche le tableau de bord. | F75=Vérifications passées. | G75=Le système ouvre une session du back-office valable 24 h et affiche le tableau de bord (L8). Le menu n'affiche que les écrans autorisés pour le rôle (UC-CPT-11). | H75=Super administrateur·ice : menu complet, avec la gestion des comptes administrateur·ice et la signature des reçus fiscaux. | I75=— | J75=— | K75=— | L75=— | M75=— (côté client) : la session vaut 24 h, et c'est `expiresAt` qui le dit
+A76=Scénario nominal | B76=→ Voir le scénario nominal ci-contre
+A77=Règles métier | B77=• Le back-office est une application web séparée de l'application mobile, avec sa propre adresse et sa propre page de connexion. Le système d'identifiants et les règles de sécurité sont les mêmes que pour l'application (UC-CPT-02).
+• Accès réservé aux rôles Administrateur·ice et Super administrateur·ice. Ces comptes n'ont pas accès à l'application mobile : un membre de l'équipe qui participe aussi aux sorties utilise un compte Bénévole distinct, avec une autre adresse e-mail.
+• Les comptes administrateur·ice sont créés par le ou la super administrateur·ice dans le back-office (L8). Il n'y a pas d'inscription libre au back-office.
+• Après 5 échecs consécutifs, le compte est bloqué 15 minutes. Le nombre d'essais restants est indiqué, avec un lien vers « Mot de passe oublié » (UC-CPT-18).
+• Session du back-office : 24 h maximum, puis une nouvelle connexion est demandée. Elle est indépendante de toute session de l'application.
+• Chaque connexion au back-office, réussie ou refusée, est inscrite au journal du back-office (compte, date, heure).
+A78=Exceptions / cas alternatifs | B78=Identifiants incorrects : message générique, sans préciser lequel est faux.
+Compte bloqué après 5 échecs : message « Réessayez dans 15 minutes ou réinitialisez votre mot de passe ».
+Compte Bénévole, Référent·e ou Commerçant·e : message « Accès réservé à l'équipe de l'association », sans autre détail.
+Compte désactivé : message et renvoi vers le ou la super administrateur·ice.
+Session expirée : retour à la page de connexion, puis à la page en cours après la reconnexion.
+A79=Postconditions | B79=Session du back-office ouverte pour 24 h. L'administrateur·ice n'accède qu'aux écrans de son rôle. La connexion est inscrite au journal.
+I81=Opérations API — UC-CPT-17
+I82=Opération | J82=operationId | K82=Accès | L82=Requête | M82=Réponse | N82=Erreurs | O82=Exceptions | P82=Conséquences | Q82=Hors ligne | R82=Informations techniques
+I83=POST /back-office/session/login | J83=loginToBackOffice | K83=Public
+Rôles Administrateur·ice et Super administrateur·ice | L83=Credentials
+email
+password | M83=200 Session
+user
+token
+expiresAt | N83=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O83=401 pour TOUT refus, y compris un compte de l'application : réponses indiscernables | P83=Session du back-office ouverte, valable 24 h, avec expiresAt
+Cinq échecs consécutifs bloquent le compte 15 minutes
+CHAQUE CONNEXION, réussie ou refusée, est inscrite au journal du back-office | Q83=Non, réseau requis | R83=C'est au journal — et nulle part dans la réponse — qu'une tentative sur un compte existant se relit
+A85=ID unique | B85=UC-CPT-18 | D85=N° | E85=Étape | F85=Contexte | G85=Comportement du système | H85=Règles / Exceptions | I85=Table cible | J85=Donnée | K85=Type | L85=Validation | M85=Opération
+A86=Nom | B86=Réinitialiser son mot de passe du back-office | D86=UC-CPT-18-1 | E86=L'administrateur·ice saisit son adresse e-mail. | F86=Page « Mot de passe oublié » du back-office. | G86=Le système vérifie le format de l'adresse et accepte la demande. | H86=3 demandes maximum par heure. | I86=verification_tokens
+users | J86=email | K86=email VARCHAR(255) | L86=email : obligatoire, format email, ≤ 255 car.
+aucun champ non déclaré accepté | M86=POST /back-office/session/password-resets
+requestBackOfficePasswordReset
+A87=Acteur concerné | B87=Administrateur·ice, super administrateur·ice | D87=UC-CPT-18-2 | E87=Le système envoie un lien si le compte existe. | F87=Demande reçue. | G87=Le système envoie le lien par e-mail si l'adresse correspond à un compte administrateur·ice actif, et affiche le même message dans tous les cas. | H87=Autre rôle ou compte désactivé : aucun e-mail. | I87=— | J87=— | K87=— | L87=— | M87=— (côté serveur) : l'e-mail part par la file (ADR 0017)
+A88=Préconditions | B88=Un compte Administrateur·ice ou Super administrateur·ice existe avec cette adresse e-mail. L'administrateur·ice n'est pas connecté·e au back-office. | D88=UC-CPT-18-3 | E88=L'administrateur·ice ouvre le lien et saisit deux fois son nouveau mot de passe. | F88=Lien reçu par e-mail. | G88=Le système vérifie la validité du lien et affiche la page « Nouveau mot de passe » du back-office. | H88=Lien expiré ou déjà utilisé : message et nouvelle demande proposée. | I88=verification_tokens
+users | J88=token
+password | K88=token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+password_hash VARCHAR(255) | L88=token : obligatoire, ≥ 1 car.
+password : obligatoire, format password, ≥ 12 car., ≤ 128 car.
+aucun champ non déclaré accepté | M88=POST /back-office/session/password-resets/confirmation
+confirmBackOfficePasswordReset
+A89=Déclencheur | B89=Clic sur « Mot de passe oublié » sur la page de connexion du back-office (UC-CPT-17). | D89=UC-CPT-18-4 | E89=Le système enregistre le nouveau mot de passe. | F89=Formulaire validé. | G89=Le système contrôle la politique de mot de passe, enregistre le nouveau mot de passe de façon sécurisée, désactive le lien et ferme toutes les sessions du back-office de ce compte. | H89=Mot de passe identique à l'ancien : refus. | I89=— | J89=— | K89=— | L89=— | M89=— (côté serveur) : politique du mot de passe, sessions du back-office fermées
+A90=Scénario nominal | B90=→ Voir le scénario nominal ci-contre | D90=UC-CPT-18-5 | E90=Le système confirme la réinitialisation. | F90=Mot de passe enregistré. | G90=Le système affiche la confirmation et renvoie vers la page de connexion du back-office. | H90=Un e-mail d'information est envoyé à l'adresse du compte. La réinitialisation est inscrite au journal du back-office. | I90=— | J90=— | K90=— | L90=— | M90=— (côté client)
+A91=Règles métier | B91=• Le lien est à usage unique et valable 30 minutes ; il ouvre une page du back-office.
+• Le même message est affiché que le compte existe ou non (pas d'énumération des comptes).
+• Le nouveau mot de passe respecte la politique de UC-CPT-01.
+• Toutes les sessions du back-office de ce compte sont fermées après la réinitialisation.
+• La réinitialisation débloque le compte et remet le compteur d'échecs à zéro (UC-CPT-17).
+• Les comptes de l'application réinitialisent leur mot de passe depuis l'application (UC-CPT-08).
+A92=Exceptions / cas alternatifs | B92=Lien expiré ou déjà utilisé : message et proposition d'une nouvelle demande.
+Mot de passe non conforme : refus avec la règle non respectée.
+Adresse d'un compte de l'application ou compte désactivé : aucun e-mail envoyé, même message affiché.
+A93=Postconditions | B93=Le mot de passe est remplacé, l'ancien n'est plus valide, les sessions du back-office de ce compte sont fermées.
+I95=Opérations API — UC-CPT-18
+I96=Opération | J96=operationId | K96=Accès | L96=Requête | M96=Réponse | N96=Erreurs | O96=Exceptions | P96=Conséquences | Q96=Hors ligne | R96=Informations techniques
+I97=POST /back-office/session/password-resets | J97=requestBackOfficePasswordReset | K97=Public | L97=PasswordResetRequest
+email | M97=202
+ | N97=400 VALIDATION_ERROR
+429 TOO_MANY_REQUESTS | O97=429 au-delà de trois demandes par heure | P97=E-mail de réinitialisation envoyé, lien à usage unique valable 30 minutes, vers une page du BACK-OFFICE
+Rien n'est envoyé à une adresse de compte de l'application ni à un compte désactivé, mais la réponse reste la même | Q97=Non, réseau requis | R97=Pas d'énumération des comptes : même réponse dans tous les cas
+I98=POST /back-office/session/password-resets/confirmation | J98=confirmBackOfficePasswordReset | K98=Public
+Porteur du lien | L98=PasswordResetConfirmation
+token
+password | M98=204
+ | N98=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O98=401 lien expiré ou déjà utilisé
+400 politique de mot de passe non respectée | P98=Mot de passe enregistré, lien désactivé
+Toutes les sessions du back-office de ce compte fermées ; celles de l'application ne le sont pas
+Compte débloqué, compteur d'échecs remis à zéro
+E-mail d'information
+Inscription au journal du back-office | Q98=Non, réseau requis | R98=—
+A100=ID unique | B100=UC-CPT-19 | D100=N° | E100=Étape | F100=Contexte | G100=Comportement du système | H100=Règles / Exceptions | I100=Table cible | J100=Donnée | K100=Type | L100=Validation | M100=Opération
+A101=Nom | B101=Se déconnecter du back-office | D101=UC-CPT-19-1 | E101=L'administrateur·ice clique sur « Se déconnecter ». | F101=Menu du back-office. | G101=Le système vérifie s'il reste une saisie non enregistrée sur la page en cours. | H101=Saisie non enregistrée : avertissement. | I101=— | J101=— | K101=— | L101=— | M101=— (côté client) : avertissement sur une saisie non enregistrée
+A102=Acteur concerné | B102=Administrateur·ice, super administrateur·ice connecté·e | D102=UC-CPT-19-2 | E102=Le système ferme la session. | F102=Action confirmée. | G102=Le système invalide la session sur le serveur et la supprime du navigateur. | H102=La déconnexion est inscrite au journal du back-office. | I102=devices | L102=jeton requis | M102=POST /back-office/session/logout
+logoutFromBackOffice
+A103=Préconditions | B103=Une session du back-office est ouverte dans ce navigateur. | D103=UC-CPT-19-3 | E103=Le système affiche la page de connexion. | F103=Session fermée. | G103=Le système revient à la page de connexion du back-office (UC-CPT-17), sans donnée affichée. | I103=— | J103=— | K103=— | L103=— | M103=— (côté client)
+A104=Déclencheur | B104=Clic sur « Se déconnecter » dans le menu du back-office, ou fin des 24 h de session.
+A105=Scénario nominal | B105=→ Voir le scénario nominal ci-contre
+A106=Règles métier | B106=• La session est supprimée sur le serveur et dans ce navigateur.
+• Au bout de 24 h, la session se ferme automatiquement, avec les mêmes effets.
+• La déconnexion de l'application mobile est décrite dans UC-CPT-09 ; les deux sessions sont indépendantes.
+A107=Exceptions / cas alternatifs | B107=Saisie non enregistrée : avertissement avec « Rester sur la page » ou « Se déconnecter quand même » (la saisie est alors perdue).
+A108=Postconditions | B108=Session du back-office fermée dans ce navigateur. La page de connexion s'affiche.
+I110=Opérations API — UC-CPT-19
+I111=Opération | J111=operationId | K111=Accès | L111=Requête | M111=Réponse | N111=Erreurs | O111=Exceptions | P111=Conséquences | Q111=Hors ligne | R111=Informations techniques
+I112=POST /back-office/session/logout | J112=logoutFromBackOffice | K112=Bearer
+Compte du back-office | L112=— | M112=204
+ | N112=401 UNAUTHORIZED | O112=— | P112=Session du back-office révoquée ; celles de l'application ne sont pas concernées
+Déconnexion inscrite au journal du back-office | Q112=Non, réseau requis | R112=Au bout de 24 h la session se ferme d'elle-même, avec les mêmes effets
+A114=ID unique | B114=UC-CPT-20 | D114=N° | E114=Étape | F114=Contexte | G114=Comportement du système | H114=Règles / Exceptions | I114=Table cible | J114=Donnée | K114=Type | L114=Validation | M114=Opération
+A115=Nom | B115=Changer son mot de passe du back-office | D115=UC-CPT-20-1 | E115=L'administrateur·ice ouvre « Changer mon mot de passe ». | F115=Page « Mon compte » du back-office. | G115=Le système affiche les champs : mot de passe actuel, nouveau mot de passe, confirmation. | I115=— | J115=— | K115=— | L115=— | M115=— (côté client)
+A116=Acteur concerné | B116=Administrateur·ice, super administrateur·ice | D116=UC-CPT-20-2 | E116=L'administrateur·ice saisit les trois champs et valide. | F116=Formulaire affiché. | G116=Le système vérifie le mot de passe actuel puis la politique du nouveau mot de passe. | H116=Mot de passe actuel incorrect : refus. | I116=users
+devices | J116=currentPassword
+newPassword | K116=— currentPassword → saisie : comparée au haché, jamais stockée
+— newPassword → saisie : devient password après hachage | L116=currentPassword : obligatoire, ≥ 1 car.
+newPassword : obligatoire, format password, ≥ 12 car., ≤ 128 car.
+aucun champ non déclaré accepté
+jeton requis | M116=POST /me/password-changes
+changeMyPassword
+A117=Préconditions | B117=L'administrateur·ice est connecté·e au back-office et connaît son mot de passe actuel. | D117=UC-CPT-20-3 | E117=Le système enregistre le nouveau mot de passe. | F117=Contrôles validés. | G117=Le système enregistre le nouveau mot de passe de façon sécurisée et ferme les autres sessions du back-office de ce compte. | H117=La session en cours reste ouverte. | I117=— | J117=— | K117=— | L117=— | M117=— (côté serveur) : les autres sessions du back-office sont fermées, la courante reste
+A118=Déclencheur | B118=Choix de « Changer mon mot de passe » dans « Mon compte » du back-office. | D118=UC-CPT-20-4 | E118=Le système confirme le changement. | F118=Mot de passe changé. | G118=Le système affiche la confirmation et envoie un e-mail d'information. | H118=Le changement est inscrit au journal du back-office. | I118=— | J118=— | K118=— | L118=— | M118=— (côté serveur) : e-mail de sécurité, non désactivable (ADR 0020)
+A119=Scénario nominal | B119=→ Voir le scénario nominal ci-contre
+A120=Règles métier | B120=• Le mot de passe actuel est demandé.
+• Le nouveau mot de passe respecte la politique de UC-CPT-01 et doit être différent de l'actuel.
+• Après le changement, les autres sessions du back-office de ce compte sont fermées ; la session en cours reste ouverte.
+• Un e-mail d'information de sécurité est envoyé ; il ne peut pas être désactivé.
+• Mot de passe oublié : UC-CPT-18. Changement de mot de passe dans l'application : UC-CPT-16.
+A121=Exceptions / cas alternatifs | B121=Mot de passe actuel incorrect : refus ; 5 erreurs consécutives bloquent le compte 15 minutes (UC-CPT-17).
+Nouveau mot de passe non conforme ou identique à l'actuel : refus avec la règle non respectée.
+A122=Postconditions | B122=Le mot de passe est remplacé, les autres sessions du back-office sont fermées et un e-mail d'information est envoyé.
+I124=Opérations API — UC-CPT-20
+I125=Opération | J125=operationId | K125=Accès | L125=Requête | M125=Réponse | N125=Erreurs | O125=Exceptions | P125=Conséquences | Q125=Hors ligne | R125=Informations techniques
+I126=POST /me/password-changes | J126=changeMyPassword | K126=Bearer
+Tout compte authentifié | L126=PasswordChange
+currentPassword
+newPassword | M126=204
+ | N126=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+429 TOO_MANY_REQUESTS | O126=401 mot de passe actuel incorrect
+400 politique non respectée, ou mot de passe identique à l'actuel
+429 au-delà de la limite de tentatives | P126=Mot de passe remplacé
+Autres sessions de la même surface fermées, session en cours conservée
+E-mail d'information de sécurité, non désactivable — ADR 0020 | Q126=Non, réseau requis | R126=Cinq erreurs consécutives bloquent le compte 15 minutes
+A128=Fonctionnalité : Onboarding
+A129=ID unique | B129=UC-CPT-03 | D129=N° | E129=Étape | F129=Contexte | G129=Comportement du système | H129=Règles / Exceptions | I129=Table cible | J129=Donnée | K129=Type | L129=Validation | M129=Opération
+A130=Nom | B130=Accueil du bénévole après inscription | D130=UC-CPT-03-1 | E130=Le·la bénévole arrive sur l'accueil. | F130=Première connexion après l'inscription. | G130=Le système affiche :
+- le compteur de déchets de l'association (bilans validés) ;
+- les prochaines sorties de ses brigades, par date croissante, avec un bouton d'inscription ;
+- les actions à faire : compléter son profil (UC-CPT-15), rejoindre une brigade (L2, UC-BRI-01), en commençant par celle du quartier choisi à l'inscription. | H130=Liste des sorties sans limite, à faire défiler. Une action disparaît dès qu'elle est réalisée. | I130=settings
+historical_counters
+reports
+cleanups
+brigades | J130=getPresentation :
+title
+body
+updatedAt
+
+listCleanups :
+items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | K130=getPresentation :
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+— body → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+updated_at TIMESTAMPTZ
+
+listCleanups :
+id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L130=getPresentation :
+
+
+listCleanups :
+jeton requis
+filtres : brigadeId, status, type, mine, page, limit | M130=GET /presentation
+getPresentation
+
+GET /cleanups
+listCleanups
+A131=Acteur concerné | B131=[All] Bénévole (nouvel·le inscrit·e) | D131=UC-CPT-03-2 | E131=L'utilisateur·ice choisit une action. | F131=Liste d'actions affichée. | G131=Le système ouvre l'écran correspondant à l'action choisie. | H131=Action non disponible : elle n'est pas affichée. | I131=— | J131=— | K131=— | L131=— | M131=— (côté client)
+A132=Préconditions | B132=Le compte est créé et actif ; les consignes de sécurité sont lues, la charte bénévole et les CGU sont acceptées (UC-CPT-01). | D132=UC-CPT-03-3 | E132=Le système marque le parcours d'accueil comme vu. | F132=Retour sur l'accueil. | G132=Le système enregistre la fin du parcours et n'affiche plus l'écran de bienvenue au lancement suivant. | H132=Le parcours reste accessible depuis le menu. | I132=users | L132=jeton requis | M132=POST /me/onboarding/completion
+completeOnboarding
+A133=Déclencheur | B133=Première connexion réussie après l'inscription (UC-CPT-01 étape 8, ou UC-CPT-02).
+A134=Scénario nominal | B134=→ Voir le scénario nominal ci-contre
+A135=Règles métier | B135=Premier écran du bénévole (F01) : compteur de déchets de l'association, prochaines sorties, prochaines actions.
+Le parcours d'accueil ne bloque pas l'accès à l'application ; il peut être ignoré et relancé depuis le menu.
+Seuls les bilans validés alimentent le compteur (L3, L8).
+Une nouvelle version des CGU ou de la charte est présentée à l'ouverture, sans bloquer l'accès (UC-CPT-06).
+A136=Exceptions / cas alternatifs | B136=Pas encore de brigade : à la place des sorties de sa brigade, l'accueil propose « Rejoindre une brigade » (L2, UC-BRI-01).
+Aucune sortie à venir : message et invitation à consulter les sorties (L3).
+Aucun bilan : compteur affiché à 0, sans message d'erreur.
+Échec de chargement : écran de repli avec bouton « Réessayer ».
+A137=Postconditions | B137=L'écran d'accueil a été affiché. Le parcours d'accueil est marqué comme vu.
+I139=Opérations API — UC-CPT-03
+I140=Opération | J140=operationId | K140=Accès | L140=Requête | M140=Réponse | N140=Erreurs | O140=Exceptions | P140=Conséquences | Q140=Hors ligne | R140=Informations techniques
+I141=GET /presentation | J141=getPresentation | K141=Public | L141=— | M141=200 Presentation
+title
+body
+updatedAt | N141=404 NOT_FOUND | O141=404 aucune présentation publiée | P141=— lecture seule | Q141=Lecture : dernière version connue affichée hors réseau | R141=LA FRONTIÈRE DU PÉRIMÈTRE PUBLIC : seule lecture de contenu sans jeton
+Aucune donnée n'est collectée en l'appelant
+I142=GET /cleanups | J142=listCleanups | K142=Bearer
+Tout compte authentifié | L142=— | M142=200 CleanupList
+items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | N142=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O142=— | P142=— lecture seule | Q142=Lecture : dernière version connue affichée hors réseau | R142=Annulés et terminés absents par défaut
+Une demande pas encore validée n'est visible que de son auteur·rice, des référent·es et des admins
+Hors réseau : cache du client
+I143=POST /me/onboarding/completion | J143=completeOnboarding | K143=Bearer
+Tout compte authentifié | L143=— | M143=204
+ | N143=401 UNAUTHORIZED | O143=— | P143=Fin du parcours d'accueil enregistrée : l'écran de bienvenue ne s'affiche plus au lancement suivant | Q143=Non, réseau requis | R143=Idempotente : la rappeler ne change rien et renvoie 204
+Le parcours reste accessible depuis le menu
+A145=ID unique | B145=UC-CPT-10 | D145=N° | E145=Étape | F145=Contexte | G145=Comportement du système | H145=Règles / Exceptions | I145=Table cible | J145=Donnée | K145=Type | L145=Validation | M145=Opération
+A146=Nom | B146=Découvrir l'application sans compte | D146=UC-CPT-10-1 | E146=Le visiteur ou la visiteuse ouvre l'application. | F146=Premier lancement sans session. | G146=Le système affiche la présentation de l'association et les boutons « Créer mon compte » (UC-CPT-01) et « Se connecter » (UC-CPT-02). | H146=Texte publié par l'association. | I146=settings
+historical_counters
+reports | J146=title
+body
+updatedAt | K146=— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+— body → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+updated_at TIMESTAMPTZ | M146=GET /presentation
+getPresentation
+A147=Acteur concerné | B147=Visiteur·euse (sans compte) | D147=UC-CPT-10-2 | E147=Le visiteur ou la visiteuse appuie sur « Créer mon compte ». | F147=Présentation affichée. | G147=Le système ouvre l'inscription (UC-CPT-01). | H147=Aucun événement, aucune sortie ni aucune brigade n'est visible sans compte (L2, L3). | I147=— | J147=— | K147=— | L147=— | M147=— (côté client) : ouvre l'inscription (UC-CPT-01)
+A148=Préconditions | B148=Aucune session ouverte.
+A149=Déclencheur | B149=Ouverture de l'application sans session.
+A150=Scénario nominal | B150=→ Voir le scénario nominal ci-contre
+A151=Règles métier | B151=Le visiteur ou la visiteuse voit seulement la présentation de l'association (F01).
+Aucun événement, aucune sortie, aucune brigade et aucune donnée de bénévole ne sont visibles sans compte (L2, RG-BRI-30 ; L3, RG-RAM-11).
+Toute action demandant un compte déclenche l'inscription (UC-CPT-01).
+A152=Exceptions / cas alternatifs | B152=Contenu non chargé : écran de repli avec bouton « Réessayer ».
+A153=Postconditions | B153=Le visiteur ou la visiteuse a consulté la présentation de l'association. Aucune donnée n'a été collectée.
+I155=Opérations API — UC-CPT-10
+I156=Opération | J156=operationId | K156=Accès | L156=Requête | M156=Réponse | N156=Erreurs | O156=Exceptions | P156=Conséquences | Q156=Hors ligne | R156=Informations techniques
+I157=GET /presentation | J157=getPresentation | K157=Public | L157=— | M157=200 Presentation
+title
+body
+updatedAt | N157=404 NOT_FOUND | O157=404 aucune présentation publiée | P157=— lecture seule | Q157=Lecture : dernière version connue affichée hors réseau | R157=LA FRONTIÈRE DU PÉRIMÈTRE PUBLIC : seule lecture de contenu sans jeton
+Aucune donnée n'est collectée en l'appelant
+A159=Fonctionnalité : Contrôler l'accès selon le rôle
+A160=ID unique | B160=UC-CPT-11 | D160=N° | E160=Étape | F160=Contexte | G160=Comportement du système | H160=Règles / Exceptions | I160=Table cible | J160=Donnée | K160=Type | L160=Validation | M160=Opération
+A161=Nom | B161=Contrôler l'accès selon le rôle | D161=UC-CPT-11-1 | E161=Le système reçoit la requête. | F161=Requête authentifiée. | G161=Le système lit le jeton et identifie l'utilisateur·ice et son rôle. | H161=Jeton absent ou expiré : 401. | I161=— | J161=— | K161=— | L161=— | M161=— (côté serveur) : middleware d'authentification, sur TOUTES les opérations
+A162=Acteur concerné | B162=Système (toutes les requêtes) | D162=UC-CPT-11-2 | E162=Le système identifie la ressource demandée. | F162=Requête reçue. | G162=Le système détermine la ressource et l'action (lecture, création, modification, suppression). | H162=Ressource inconnue : 404. | I162=— | J162=— | K162=— | L162=— | M162=— (côté serveur) : l'operationId de la route désigne la ressource et l'action
+A163=Préconditions | B163=Un·e utilisateur·ice authentifié·e envoie une requête vers une ressource. | D163=UC-CPT-11-3 | E163=Le système vérifie la permission. | F163=Rôle et ressource identifiés. | G163=Le système consulte la matrice des permissions et, pour un·e référent·e ou un·e commerçant·e, le rattachement à la brigade ou à la fiche. | H163=Permission absente ou hors rattachement : 403. | I163=— | J163=— | K163=— | L163=— | M163=— (côté serveur) : garde de rôle dans chaque service, jamais à l'écran
+A164=Déclencheur | B164=Toute requête API ou écran qui lit ou modifie des données. | D164=UC-CPT-11-4 | E164=Le système renvoie la réponse. | F164=Permission validée. | G164=Le système ne renvoie que les champs autorisés pour le rôle. | H164=Champ sensible (e-mail) masqué selon le rôle. | I164=— | J164=— | K164=— | L164=— | M164=— (côté serveur) : la réponse est validée contre le contrat, champ par champ
+A165=Scénario nominal | B165=→ Voir le scénario nominal ci-contre | D165=UC-CPT-11-5 | E165=Le système journalise les refus. | F165=Refus émis. | G165=Le système enregistre l'auteur, la ressource, l'action, la date et le motif. | H165=Journal consultable par les administrateur·ice·s uniquement. | I165=— | J165=— | K165=— | L165=— | M165=— (côté serveur) : audit_logs, en ajout seul
+A166=Règles métier | B166=Principe du moindre privilège. Le contrôle se fait côté serveur : masquer un bouton à l'écran ne suffit pas.
+Matrice des permissions :
+- Bénévole : son compte ; rejoindre ou quitter une brigade (L2) ; s'inscrire à un ramassage, demande de création exceptionnelle (L3) ; chats de ses brigades et ramassages (L4) ; ses points et badges (L5) ; consulter les commerces et échanger ses points (L6) ; carte (L7).
+- Bénévole sans charte bénévole acceptée : seulement la vitrine de l'application (UC-CPT-10) et son compte (profil, « Mes chartes », export et suppression). L'acceptation de la charte dans « Mes chartes » ouvre les droits du·de la bénévole (UC-CPT-06). Le refus du droit à l'image ne limite aucun droit.
+- Référent·e : droits du·de la bénévole, plus les ramassages de ses brigades (créer, modifier, saisir le bilan, L3), la description et la photo de ses brigades et la liste de leurs membres (L2).
+- Commerçant·e : son compte, sa vitrine, ses offres, le scan des QR codes et ses transactions (L6).
+- Administrateur·ice : back-office (L8) uniquement, sans accès à l'application mobile, sauf la gestion des comptes administrateur·ice et la signature des reçus fiscaux.
+- Super administrateur·ice : tout le back-office, plus la gestion des comptes administrateur·ice et la signature des reçus fiscaux (L8). Il y a un seul compte super administrateur·ice ; il ne peut être ni désactivé ni supprimé ; il n'a pas accès à l'application mobile.
+Sessions séparées : une session de l'application (UC-CPT-02) ne donne pas accès au back-office, et une session du back-office (UC-CPT-17) ne donne pas accès à l'application.
+Un·e référent·e n'accède qu'aux données de ses brigades. Un·e commerçant·e n'accède qu'à sa fiche partenaire (L6).
+Aucun numéro de téléphone n'est collecté (AO 4.3). L'e-mail d'un·e utilisateur·ice n'est visible que des administrateur·ice·s.
+La gestion des rôles et des comptes par l'administrateur·ice (attribuer un rôle, consulter, modifier, désactiver ou supprimer un compte) est décrite dans le back-office : L8, UC-BKO-01 à UC-BKO-04 et UC-BKO-07.
+A167=Exceptions / cas alternatifs | B167=Droit insuffisant : refus (403) et journalisation de la tentative.
+Ressource hors brigade pour un·e référent·e : refus (403).
+Jeton absent ou expiré : refus (401) et renvoi vers la connexion.
+A168=Postconditions | B168=Seules les données autorisées sont renvoyées. Les refus sont journalisés.
+A170=Fonctionnalité : Gérer mon compte utilisateur
+A171=ID unique | B171=UC-CPT-06 | D171=N° | E171=Étape | F171=Contexte | G171=Comportement du système | H171=Règles / Exceptions | I171=Table cible | J171=Donnée | K171=Type | L171=Validation | M171=Opération
+A172=Nom | B172=Chartes et CGU | D172=UC-CPT-06-1 | E172=Le système détecte une version non acceptée. | F172=Connexion ou ouverture de l'application. | G172=Le système compare la version acceptée au dernier numéro publié. | H172=Rien à afficher si la version acceptée est la dernière. | I172=consents
+legal_document_versions | J172=pending
+acceptances
+consents | K172=— pending : objet imbriqué (Charter)
+— acceptances : objet imbriqué (CharterAcceptance)
+— consents : objet imbriqué (ConsentChoices) | L172=jeton requis | M172=GET /me/charters
+myCharters
+A173=Acteur concerné | B173=Bénévole, référent·e, commerçant·e (application) | D173=UC-CPT-06-2 | E173=Le système présente la nouvelle version. | F173=Écran d'information, non bloquant. | G173=Le système affiche le résumé des changements, le texte intégral et les boutons « J'accepte » et « Plus tard ». | H173=Aucune case pré-cochée. | I173=legal_document_versions | J173=id
+type
+title
+versionNumber
+isMajor
+changeSummary
+content
+publishedAt | K173=id_legal_document_versions UUID
+type VARCHAR(30)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+version_number INT
+is_major BOOLEAN
+change_summary TEXT
+content TEXT
+published_at TIMESTAMPTZ | M173=GET /charters/{version}
+getCharter
+A174=Préconditions | B174=L'utilisateur·ice est connecté·e. L'association a publié une nouvelle version de la charte ou des CGU. | D174=UC-CPT-06-3 | E174=L'utilisateur·ice accepte ou choisit « Plus tard ». | F174=Écran affiché. | G174=Le système attend le choix ; l'application reste accessible dans les deux cas. | H174=« Plus tard » : accès normal, l'écran est reproposé à l'ouverture suivante. Aucune déconnexion. | I174=— | J174=— | K174=— | L174=— | M174=— (côté client) : « Plus tard » n'appelle rien, l'écran est reproposé
+A175=Déclencheur | B175=Connexion ou ouverture de l'application lorsque la version acceptée n'est pas la dernière, ou choix de « Mes chartes » dans le menu. | D175=UC-CPT-06-4 | E175=Le système enregistre l'acceptation. | F175=Acceptation reçue. | G175=Le système enregistre l'identifiant de la version, la date et l'heure. | H175=Erreur d'enregistrement : nouvelle tentative proposée. | I175=consents
+legal_document_versions | J175=charter
+acceptedAt | K175=— charter : objet imbriqué (Charter)
+given_at TIMESTAMPTZ — une charte s'accepte, un consentement se donne | L175=jeton requis | M175=POST /charters/{version}/acceptance
+acceptCharter
+A176=Scénario nominal | B176=→ Voir le scénario nominal ci-contre | D176=UC-CPT-06-5 | E176=Le système conserve l'historique. | F176=Acceptation enregistrée. | G176=Le système conserve l'historique des acceptations ; les anciennes versions restent consultables dans « Mes chartes ». | H176=Historique non supprimable par l'utilisateur·ice. | I176=— | J176=— | K176=— | L176=— | M176=— (côté serveur) : consents est en ajout seul, aucune acceptation ne s'écrase
+A177=Règles métier | B177=Les chartes sont publiées et versionnées par l'association (F00).
+Charte bénévole non acceptée à l'inscription : l'accès est limité à la vitrine de l'application ; l'accepter dans « Mes chartes » ouvre tout de suite l'accès complet (UC-CPT-01, UC-CPT-11).
+Une nouvelle version est présentée à l'ouverture de l'application, sans bloquer l'accès : la personne accepte ou choisit « Plus tard » ; l'écran est reproposé tant qu'elle n'a pas accepté.
+Dans « Mes chartes », la personne consulte les versions et modifie à tout moment ses consentements facultatifs (droit à l'image, newsletter). Refuser ou retirer le droit à l'image ne limite aucun accès.
+Chaque acceptation est conservée avec la version, la date et l'heure. Les anciennes versions restent consultables.
+A178=Exceptions / cas alternatifs | B178=« Plus tard » : accès normal, écran reproposé à l'ouverture suivante.
+Erreur d'enregistrement : nouvelle tentative proposée.
+A179=Postconditions | B179=La version en vigueur est enregistrée comme acceptée, ou reproposée plus tard. L'accès à l'application n'est jamais bloqué.
+I181=Opérations API — UC-CPT-06
+I182=Opération | J182=operationId | K182=Accès | L182=Requête | M182=Réponse | N182=Erreurs | O182=Exceptions | P182=Conséquences | Q182=Hors ligne | R182=Informations techniques
+I183=GET /me/charters | J183=myCharters | K183=Bearer
+Tout compte authentifié | L183=— | M183=200 MyCharters
+pending
+acceptances
+consents | N183=401 UNAUTHORIZED | O183=— | P183=— lecture seule | Q183=Lecture : dernière version connue affichée hors réseau | R183=pending vide : rien à afficher
+Cet écran ne bloque jamais l'accès à l'application
+I184=GET /charters/{version} | J184=getCharter | K184=Public | L184=— | M184=200 Charter
+id
+type
+title
+versionNumber
+isMajor
+changeSummary
+content
+publishedAt | N184=404 NOT_FOUND | O184=404 version inconnue | P184=— lecture seule | Q184=Lecture : dernière version connue affichée hors réseau | R184=Public parce que les textes sont lus pendant l'inscription
+Les anciennes versions restent consultables
+I185=POST /charters/{version}/acceptance | J185=acceptCharter | K185=Bearer
+Tout compte authentifié | L185=— | M185=200 CharterAcceptance
+charter
+acceptedAt | N185=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O185=409 version périmée : la version en vigueur doit être affichée avant
+400 politique de confidentialité, qui informe et ne s'accepte pas
+404 version inconnue | P185=Acceptation ajoutée à l'historique, avec date et heure | Q185=Non, réseau requis | R185=Rejeu de la même acceptation : 200, aucun doublon
+L'historique n'est pas supprimable par l'utilisateur·ice
+A187=ID unique | B187=UC-CPT-13 | D187=N° | E187=Étape | F187=Contexte | G187=Comportement du système | H187=Règles / Exceptions | I187=Table cible | J187=Donnée | K187=Type | L187=Validation | M187=Opération
+A188=Nom | B188=Exporter mes données personnelles | D188=UC-CPT-13-1 | E188=L'utilisateur·ice demande l'export. | F188=Écran « Mon compte ». | G188=Le système demande confirmation. | H188=Un seul export actif à la fois. | I188=— | J188=— | K188=— | L188=— | M188=— (côté client) : confirmation
+A189=Acteur concerné | B189=Bénévole, référent·e, commerçant·e (application) | D189=UC-CPT-13-2 | E189=Le système rassemble les données. | F189=Demande confirmée. | G189=Le système collecte les données du compte, les consentements et chartes acceptées, les inscriptions et bilans saisis (L3), les points, badges et niveaux (L5), les échanges chez les commerçant·es (L6) et les messages envoyés (L4). | H189=Ne contient aucune donnée d'autres bénévoles. | I189=data_export_requests | J189=id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | K189=id_data_export_requests UUID
+status VARCHAR(20)
+file_url VARCHAR(255)
+requested_at TIMESTAMPTZ
+expires_at TIMESTAMPTZ
+downloaded_at TIMESTAMPTZ | L189=jeton requis | M189=POST /me/data-exports
+requestDataExport
+A190=Préconditions | B190=L'utilisateur·ice est connecté·e. | D190=UC-CPT-13-3 | E190=Le système prépare le fichier. | F190=Données collectées. | G190=Le système génère le fichier et le stocke de façon chiffrée. | H190=Échec : nouvelle tentative proposée. | I190=— | J190=— | K190=— | L190=— | M190=— (côté serveur) : travail de fond, fichier au stockage objet (ADR 0016, 0018)
+A191=Déclencheur | B191=Choix de « Exporter mes données » dans « Mon compte ». | D191=UC-CPT-13-4 | E191=Le système notifie l'utilisateur·ice. | F191=Fichier prêt. | G191=Le système envoie un lien de téléchargement sécurisé par e-mail et dans l'application. | H191=Lien valable 24 h, à usage unique. | I191=data_export_requests | J191=id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | K191=id_data_export_requests UUID
+status VARCHAR(20)
+file_url VARCHAR(255)
+requested_at TIMESTAMPTZ
+expires_at TIMESTAMPTZ
+downloaded_at TIMESTAMPTZ | L191=jeton requis | M191=GET /me/data-exports/{id}
+getDataExport
+A192=Scénario nominal | B192=→ Voir le scénario nominal ci-contre
+A193=Règles métier | B193=Droit d'accès et de portabilité (RGPD, AO 4.3).
+L'export contient : données du compte, consentements et chartes acceptées, inscriptions aux sorties et bilans saisis (L3), points, badges et niveaux (L5), échanges chez les commerçant·es (L6), messages envoyés (L4).
+Format lisible et exploitable : CSV.
+Lien sécurisé à usage unique, valable 24 h.
+A194=Exceptions / cas alternatifs | B194=Génération longue : message et envoi par e-mail à la fin.
+Échec : nouvelle tentative proposée.
+Lien expiré : nouvel export à demander.
+A195=Postconditions | B195=Fichier d'export généré. La demande est journalisée.
+I197=Opérations API — UC-CPT-13
+I198=Opération | J198=operationId | K198=Accès | L198=Requête | M198=Réponse | N198=Erreurs | O198=Exceptions | P198=Conséquences | Q198=Hors ligne | R198=Informations techniques
+I199=POST /me/data-exports | J199=requestDataExport | K199=Bearer
+Titulaire du compte | L199=— | M199=202 FileExport
+id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | N199=401 UNAUTHORIZED
+409 CONFLICT | O199=409 un export est déjà en cours | P199=Export CSV de ses données personnelles demandé
+Travail de fond : la réponse est 202 et porte l'avancement
+Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016)
+Quand le fichier est prêt, un lien part par e-mail ET dans l'application | Q199=Non, réseau requis | R199=Il ne contient aucune donnée d'autres bénévoles
+Un seul export actif à la fois
+I200=GET /me/data-exports/{id} | J200=getDataExport | K200=Bearer
+Titulaire de la demande | L200=— | M200=200 FileExport
+id
+status
+fileUrl
+requestedAt
+expiresAt
+downloadedAt | N200=401 UNAUTHORIZED
+404 NOT_FOUND | O200=404 export de quelqu'un d'autre — jamais 403 : un 403 confirmerait que la demande existe | P200=— lecture seule | Q200=Lecture : dernière version connue affichée hors réseau | R200=L'URL signée est à usage unique et valable 24 h
+Le fichier ne traverse jamais l'API (ADR 0016)
+A202=ID unique | B202=UC-CPT-14 | D202=N° | E202=Étape | F202=Contexte | G202=Comportement du système | H202=Règles / Exceptions | I202=Table cible | J202=Donnée | K202=Type | L202=Validation | M202=Opération
+A203=Nom | B203=Supprimer mon compte | D203=UC-CPT-14-1 | E203=L'utilisateur·ice demande la suppression. | F203=Écran « Mon compte ». | G203=Le système affiche les conséquences : données effacées, bilans anonymisés, action irréversible. | H203=Bouton inactif tant que la case de confirmation n'est pas cochée. | I203=— | J203=— | K203=— | L203=— | M203=— (côté client) : les conséquences sont affichées avant la confirmation
+A204=Acteur concerné | B204=Bénévole, référent·e, commerçant·e (application) | D204=UC-CPT-14-2 | E204=L'utilisateur·ice confirme avec son mot de passe. | F204=Avertissement lu. | G204=Le système vérifie le mot de passe saisi. | H204=Mot de passe incorrect : refus. | I204=users | J204=password | K204=password_hash VARCHAR(255) | L204=password : obligatoire, ≥ 1 car.
+aucun champ non déclaré accepté
+jeton requis | M204=POST /me/deletion
+deleteMyAccount
+A205=Préconditions | B205=L'utilisateur·ice est connecté·e. | D205=UC-CPT-14-3 | E205=Le système contrôle la possibilité de suppression. | F205=Mot de passe validé. | G205=Le système vérifie que le compte n'est pas celui du·de la super administrateur·ice. | H205=Compte super administrateur·ice : refus avec message. | I205=— | J205=— | K205=— | L205=— | M205=— (côté serveur) : le compte super administrateur·ice ne se supprime pas
+A206=Déclencheur | B206=Choix de « Supprimer mon compte », puis confirmation. | D206=UC-CPT-14-4 | E206=Le système efface ou anonymise les données. | F206=Contrôles validés. | G206=Le système supprime les données personnelles, anonymise les bilans et ferme les sessions, en une seule opération. | H206=Échec : aucune suppression partielle. | I206=— | J206=— | K206=— | L206=— | M206=— (côté serveur) : users vidé, reports et participations anonymisés (ADR 0013)
+A207=Scénario nominal | B207=→ Voir le scénario nominal ci-contre | D207=UC-CPT-14-5 | E207=Le système confirme la suppression. | F207=Données effacées. | G207=Le système affiche la confirmation et renvoie vers l'accueil visiteur. | H207=Aucun e-mail n'est envoyé après suppression. | I207=— | J207=— | K207=— | L207=— | M207=— (côté serveur) : e-mail de confirmation (ADR 0020)
+A208=Règles métier | B208=Droit à l'effacement (RGPD, AO 4.3).
+Les données personnelles du compte sont supprimées.
+Les bilans de ramassage sont anonymisés (nom retiré, rattachement conservé). Anonymisés, ils ne sont plus des données personnelles et restent conservés pour les statistiques de l'association (intérêt légitime).
+Un compte sans connexion depuis 3 ans est supprimé automatiquement de la même façon, après un e-mail de prévenance envoyé 30 jours avant.
+Les comptes administrateur·ice et super administrateur·ice n'ont pas accès à l'application : ils sont gérés dans le back-office (L8). Le compte du·de la super administrateur·ice ne peut pas être supprimé.
+Sur demande écrite de la personne, un·e administrateur·ice peut aussi supprimer le compte à sa place (L8, UC-BKO-04), avec les mêmes effets.
+A209=Exceptions / cas alternatifs | B209=Compte super administrateur·ice : refus avec message.
+Erreur pendant la suppression : aucune donnée n'est effacée partiellement.
+A210=Postconditions | B210=Compte supprimé, données personnelles effacées ou anonymisées, sessions fermées.
+I212=Opérations API — UC-CPT-14
+I213=Opération | J213=operationId | K213=Accès | L213=Requête | M213=Réponse | N213=Erreurs | O213=Exceptions | P213=Conséquences | Q213=Hors ligne | R213=Informations techniques
+I214=POST /me/deletion | J214=deleteMyAccount | K214=Bearer
+Titulaire du compte, mot de passe exigé | L214=AccountDeletion
+password | M214=204
+ | N214=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O214=403 compte du·de la super administrateur·ice
+400 mot de passe absent ou faux | P214=En une seule opération : deleted_at posé, données personnelles effacées, bilans anonymisés, sessions fermées
+Les bilans anonymisés restent dans les statistiques : ce ne sont plus des données personnelles
+AUCUN e-mail n'est envoyé après la suppression | Q214=Non, réseau requis | R214=Une erreur pendant la suppression ne laisse aucune suppression partielle
+ADR 0013
+A216=ID unique | B216=UC-CPT-15 | D216=N° | E216=Étape | F216=Contexte | G216=Comportement du système | H216=Règles / Exceptions | I216=Table cible | J216=Donnée | K216=Type | L216=Validation | M216=Opération
+A217=Nom | B217=Modifier son profil | D217=UC-CPT-15-1 | E217=L'utilisateur·ice ouvre « Modifier mon profil ». | F217=Écran « Mon compte ». | G217=Le système affiche le formulaire pré-rempli : prénom, nom, photo, quartier de référence, e-mail. | I217=users | J217=id
+email
+firstName
+lastName
+photoUrl
+role
+status
+districtId
+onboardingSeenAt
+createdAt | K217=id_users UUID
+email VARCHAR(255)
+first_name VARCHAR(100)
+last_name VARCHAR(100)
+photo_url VARCHAR(255)
+id_roles UUID
+status VARCHAR(20)
+id_districts UUID (nullable)
+onboarding_seen_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L217=jeton requis | M217=GET /me
+myProfile
+A218=Acteur concerné | B218=Bénévole, référent·e, commerçant·e (application) | D218=UC-CPT-15-2 | E218=L'utilisateur·ice modifie un ou plusieurs champs. | F218=Formulaire affiché. | G218=Le système contrôle les champs : champs obligatoires, format et taille de la photo. | H218=Prénom ou nom vide : refus. | I218=— | J218=— | K218=— | L218=— | M218=— (côté client) : contrôle de forme avant l'envoi
+A219=Préconditions | B219=L'utilisateur·ice est connecté·e. | D219=UC-CPT-15-3 | E219=L'utilisateur·ice enregistre. | F219=Champs valides. | G219=Le système enregistre le profil et affiche une confirmation. | I219=users | J219=firstName
+lastName
+photoUrl
+districtId
+role
+id
+email
+status
+onboardingSeenAt
+createdAt | K219=first_name VARCHAR(100)
+last_name VARCHAR(100)
+photo_url VARCHAR(255)
+id_districts UUID (nullable)
+id_roles UUID
+id_users UUID
+email VARCHAR(255)
+status VARCHAR(20)
+onboarding_seen_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L219=firstName : ≥ 1 car., ≤ 100 car.
+lastName : ≥ 1 car., ≤ 100 car.
+photoUrl : format uri
+districtId : format uuid
+role : valeurs : super_admin, admin, volunteer, merchant
+aucun champ non déclaré accepté
+jeton requis | M219=PATCH /users/{id}
+updateUser
+A220=Déclencheur | B220=Choix de « Modifier mon profil » dans « Mon compte », ou action « Compléter son profil » de l'accueil (UC-CPT-03). | D220=UC-CPT-15-4 | E220=Si l'e-mail a changé, l'utilisateur·ice saisit le code reçu. | F220=Nouvel e-mail saisi. | G220=Le système envoie un code à la nouvelle adresse et remplace l'e-mail une fois le code validé. | H220=Code valable 15 minutes, 5 tentatives (UC-CPT-01). | I220=verification_tokens
+users | J220=requestEmailChange :
+email
+
+confirmEmailChange :
+code
+id
+email
+firstName
+lastName
+photoUrl
+role
+status
+districtId
+onboardingSeenAt
+createdAt | K220=requestEmailChange :
+email VARCHAR(255)
+
+confirmEmailChange :
+token_hash VARCHAR(255) — le code n'est stocké que haché
+id_verification_tokens UUID
+email VARCHAR(255)
+first_name VARCHAR(100)
+last_name VARCHAR(100)
+photo_url VARCHAR(255)
+id_roles UUID
+status VARCHAR(20)
+id_districts UUID (nullable)
+onboarding_seen_at TIMESTAMPTZ
+created_at TIMESTAMPTZ | L220=requestEmailChange :
+email : obligatoire, format email, ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis
+
+confirmEmailChange :
+code : obligatoire, motif ^[0-9]{6}$
+aucun champ non déclaré accepté
+jeton requis | M220=POST /me/email-changes
+requestEmailChange
+
+POST /me/email-changes/verification
+confirmEmailChange
+A221=Scénario nominal | B221=→ Voir le scénario nominal ci-contre | D221=UC-CPT-15-5 | E221=Le système informe l'ancienne adresse. | F221=E-mail changé. | G221=Le système envoie un e-mail d'information à l'ancienne adresse. | I221=— | J221=— | K221=— | L221=— | M221=— (côté serveur) : e-mail d'information à l'ancienne adresse (ADR 0020)
+A222=Règles métier | B222=Champs modifiables : prénom, nom, photo, quartier de référence (L7), e-mail. Le prénom et le nom restent obligatoires.
+Changement d'e-mail : un code de confirmation est envoyé à la nouvelle adresse (même règle que UC-CPT-01). L'ancienne adresse reste active tant que le code n'est pas saisi, puis reçoit un e-mail d'information.
+Le rôle ne se modifie pas ici (L8, UC-BKO-07).
+Aucun numéro de téléphone n'est demandé (AO 4.3).
+A223=Exceptions / cas alternatifs | B223=Prénom ou nom vide : enregistrement refusé.
+Photo trop lourde ou format non accepté : message, photo non enregistrée.
+Nouvel e-mail déjà utilisé : refus.
+Code de confirmation non saisi : l'e-mail n'est pas changé.
+A224=Postconditions | B224=Profil mis à jour. L'action « Compléter son profil » disparaît de l'accueil (UC-CPT-03).
+I226=Opérations API — UC-CPT-15
+I227=Opération | J227=operationId | K227=Accès | L227=Requête | M227=Réponse | N227=Erreurs | O227=Exceptions | P227=Conséquences | Q227=Hors ligne | R227=Informations techniques
+I228=GET /me | J228=myProfile | K228=Bearer
+Tout compte authentifié | L228=— | M228=200 UserAccount
+id
+email
+firstName
+lastName
+photoUrl
+role
+status
+districtId
+onboardingSeenAt
+createdAt | N228=401 UNAUTHORIZED | O228=401 jeton absent ou expiré | P228=— lecture seule | Q228=Lecture : dernière version connue affichée hors réseau | R228=C'est l'endpoint appelé au démarrage pour savoir si l'on est encore connecté
+Aucune donnée d'authentification n'est exposée
+I229=PATCH /users/{id} | J229=updateUser | K229=Bearer
+La personne elle-même, ou un compte du back-office | L229=UserUpdate
+firstName
+lastName
+photoUrl
+districtId
+role | M229=200 UserAccount
+id
+email
+firstName
+lastName
+photoUrl
+role
+status
+districtId
+onboardingSeenAt
+createdAt | N229=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O229=403 modifier le profil d'autrui depuis l'application
+403 champ role envoyé par un membre
+400 PATCH vide | P229=Profil modifié | Q229=Non, réseau requis | R229=Seul un compte du back-office modifie un rôle
+L'adresse e-mail et le mot de passe ont leurs propres opérations, qui exigent un code ou le mot de passe actuel
+I230=POST /me/email-changes | J230=requestEmailChange | K230=Bearer
+Tout compte authentifié | L230=EmailChangeRequest
+email | M230=202
+ | N230=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+409 CONFLICT
+429 TOO_MANY_REQUESTS | O230=409 nouvelle adresse déjà utilisée par un autre compte
+429 au-delà de la limite | P230=Code à 6 chiffres envoyé à la NOUVELLE adresse
+L'ancienne reste active tant que le code n'est pas saisi | Q230=Non, réseau requis | R230=Une faute de frappe ne rend donc jamais un compte inaccessible
+I231=POST /me/email-changes/verification | J231=confirmEmailChange | K231=Bearer
+Tout compte authentifié | L231=EmailChangeConfirmation
+code | M231=200 UserAccount
+id
+email
+firstName
+lastName
+photoUrl
+role
+status
+districtId
+onboardingSeenAt
+createdAt | N231=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+429 TOO_MANY_REQUESTS | O231=400 ou 429 code faux ou expiré : l'adresse n'est pas changée | P231=Adresse du compte remplacée
+E-mail d'information vers l'ANCIENNE adresse, ce qui rend un changement non souhaité visible | Q231=Non, réseau requis | R231=—
+A233=ID unique | B233=UC-CPT-16 | D233=N° | E233=Étape | F233=Contexte | G233=Comportement du système | H233=Règles / Exceptions | I233=Table cible | J233=Donnée | K233=Type | L233=Validation | M233=Opération
+A234=Nom | B234=Changer son mot de passe dans l'application | D234=UC-CPT-16-1 | E234=L'utilisateur·ice ouvre « Changer mon mot de passe ». | F234=Écran « Mon compte ». | G234=Le système affiche les champs : mot de passe actuel, nouveau mot de passe, confirmation. | I234=— | J234=— | K234=— | L234=— | M234=— (côté client)
+A235=Acteur concerné | B235=Bénévole, référent·e, commerçant·e (application) | D235=UC-CPT-16-2 | E235=L'utilisateur·ice saisit les trois champs et valide. | F235=Formulaire affiché. | G235=Le système vérifie le mot de passe actuel puis la politique du nouveau mot de passe. | H235=Mot de passe actuel incorrect : refus. | I235=users
+devices | J235=currentPassword
+newPassword | K235=— currentPassword → saisie : comparée au haché, jamais stockée
+— newPassword → saisie : devient password après hachage | L235=currentPassword : obligatoire, ≥ 1 car.
+newPassword : obligatoire, format password, ≥ 12 car., ≤ 128 car.
+aucun champ non déclaré accepté
+jeton requis | M235=POST /me/password-changes
+changeMyPassword
+A236=Préconditions | B236=L'utilisateur·ice est connecté·e et connaît son mot de passe actuel. | D236=UC-CPT-16-3 | E236=Le système enregistre le nouveau mot de passe. | F236=Contrôles validés. | G236=Le système enregistre le nouveau mot de passe de façon sécurisée et ferme les autres sessions. | H236=La session en cours reste ouverte. | I236=— | J236=— | K236=— | L236=— | M236=— (côté serveur) : les autres sessions de l'application sont fermées
+A237=Déclencheur | B237=Choix de « Changer mon mot de passe » dans « Mon compte ». | D237=UC-CPT-16-4 | E237=Le système confirme le changement. | F237=Mot de passe changé. | G237=Le système affiche la confirmation et envoie un e-mail d'information. | I237=— | J237=— | K237=— | L237=— | M237=— (côté serveur) : e-mail de sécurité, non désactivable (ADR 0020)
+A238=Scénario nominal | B238=→ Voir le scénario nominal ci-contre
+A239=Règles métier | B239=Le mot de passe actuel est demandé.
+Le nouveau mot de passe respecte la politique de UC-CPT-01 et doit être différent de l'actuel.
+Après le changement, les autres sessions de l'application sont fermées ; la session en cours reste ouverte.
+Un e-mail d'information de sécurité est envoyé ; il ne peut pas être désactivé.
+Mot de passe oublié : UC-CPT-08. Changement du mot de passe d'un compte du back-office : UC-CPT-20.
+A240=Exceptions / cas alternatifs | B240=Mot de passe actuel incorrect : refus ; 5 erreurs consécutives bloquent le compte 15 minutes (UC-CPT-02).
+Nouveau mot de passe non conforme ou identique à l'actuel : refus avec la règle non respectée.
+A241=Postconditions | B241=Le mot de passe est remplacé, les autres sessions sont fermées et un e-mail d'information est envoyé.
+I243=Opérations API — UC-CPT-16
+I244=Opération | J244=operationId | K244=Accès | L244=Requête | M244=Réponse | N244=Erreurs | O244=Exceptions | P244=Conséquences | Q244=Hors ligne | R244=Informations techniques
+I245=POST /me/password-changes | J245=changeMyPassword | K245=Bearer
+Tout compte authentifié | L245=PasswordChange
+currentPassword
+newPassword | M245=204
+ | N245=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+429 TOO_MANY_REQUESTS | O245=401 mot de passe actuel incorrect
+400 politique non respectée, ou mot de passe identique à l'actuel
+429 au-delà de la limite de tentatives | P245=Mot de passe remplacé
+Autres sessions de la même surface fermées, session en cours conservée
+E-mail d'information de sécurité, non désactivable — ADR 0020 | Q245=Non, réseau requis | R245=Cinq erreurs consécutives bloquent le compte 15 minutes
+A247=Fonctionnalité : Gérer mes notifications
+A248=ID unique | B248=UC-CPT-07 | D248=N° | E248=Étape | F248=Contexte | G248=Comportement du système | H248=Règles / Exceptions | I248=Table cible | J248=Donnée | K248=Type | L248=Validation | M248=Opération
+A249=Nom | B249=Gérer mes notifications | D249=UC-CPT-07-1 | E249=L'utilisateur·ice ouvre « Mes notifications ». | F249=Menu paramètres. | G249=Le système affiche la liste des types de notification avec leur état. | H249=Permission du téléphone absente : bandeau explicatif. | I249=users_notification_types
+notification_types | J249=items[].code
+items[].label
+items[].isEnabled | K249=token_hash VARCHAR(255) — le code n'est stocké que haché
+label VARCHAR(100)
+is_enabled BOOLEAN | L249=jeton requis | M249=GET /me/notification-preferences
+myNotificationPreferences
+A250=Acteur concerné | B250=Bénévole, référent·e, commerçant·e (application) | D250=UC-CPT-07-2 | E250=L'utilisateur·ice active ou désactive un type. | F250=Liste affichée. | G250=Le système enregistre le choix immédiatement. | I250=users_notification_types
+notification_types | J250=items[].code
+items[].isEnabled
+items[].label | K250=token_hash VARCHAR(255) — le code n'est stocké que haché
+is_enabled BOOLEAN
+label VARCHAR(100) | L250=items : obligatoire, ≥ 1 élément(s)
+aucun champ non déclaré accepté
+jeton requis | M250=PUT /me/notification-preferences
+updateMyNotificationPreferences
+A251=Préconditions | B251=L'utilisateur·ice est connecté·e. | D251=UC-CPT-07-3 | E251=Le système applique la préférence. | F251=Choix enregistré. | G251=Le système n'envoie plus les notifications du type désactivé, sur tous les appareils du compte. | I251=— | J251=— | K251=— | L251=— | M251=— (côté serveur) : la préférence s'applique à l'envoi, pas à l'affichage
+A252=Déclencheur | B252=L'utilisateur·ice ouvre « Mes notifications » dans les paramètres.
+A253=Scénario nominal | B253=→ Voir le scénario nominal ci-contre
+A254=Règles métier | B254=Notifications d'alerte sur le téléphone.
+Types : nouvelle sortie de sa brigade, rappel de sortie, annonces de brigade (L2 : ajout, ouverture, fermeture), gamification (L5 : badges, points, tirages au sort), échanges chez les commerçant·es (L6), changement de rôle (L8, UC-BKO-07), nouvelle charte (UC-CPT-06). Chaque type s'active ou se désactive.
+Les notifications des chats se règlent conversation par conversation (L4, UC-MSG-11).
+Les messages de sécurité (réinitialisation ou changement de mot de passe, désactivation du compte) ne sont pas des notifications de l'application : ils sont envoyés uniquement par e-mail et ne peuvent pas être désactivés.
+A255=Exceptions / cas alternatifs | B255=Permission du téléphone refusée : message avec lien vers les réglages du téléphone.
+Échec d'envoi : l'information reste visible dans l'application.
+A256=Postconditions | B256=Préférences enregistrées sur le compte et appliquées aux prochaines notifications.
+I258=Opérations API — UC-CPT-07
+I259=Opération | J259=operationId | K259=Accès | L259=Requête | M259=Réponse | N259=Erreurs | O259=Exceptions | P259=Conséquences | Q259=Hors ligne | R259=Informations techniques
+I260=GET /me/notification-preferences | J260=myNotificationPreferences | K260=Bearer
+Tout compte authentifié | L260=— | M260=200 NotificationPreferenceList
+items[].code
+items[].label
+items[].isEnabled | N260=401 UNAUTHORIZED | O260=— | P260=— lecture seule | Q260=Lecture : dernière version connue affichée hors réseau | R260=La liste vient du serveur, libellés compris : l'association ajoute un type sans republier l'application
+Les messages de sécurité n'y figurent pas
+I261=PUT /me/notification-preferences | J261=updateMyNotificationPreferences | K261=Bearer
+Titulaire du compte | L261=NotificationPreferenceUpdate
+items[].code
+items[].isEnabled | M261=200 NotificationPreferenceList
+items[].code
+items[].label
+items[].isEnabled | N261=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O261=400 code de type inconnu | P261=État des types de notification enregistré
+La préférence s'applique à TOUS les appareils du compte | Q261=Non, réseau requis | R261=C'est un réglage du compte, pas du téléphone
+La permission système du téléphone est un autre sujet, signalé par un bandeau

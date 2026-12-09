@@ -1,0 +1,2154 @@
+L3 ramassages
+A1=L3 — Ramassages
+A2=Périmètre couvert : Ramassage et leur gestion (participation) · Bilan et données terrain · Suggestion des thématiques de ramassages | H2=← Retour au sommaire
+A3=Fares
+A4=Lot fonctionnel : Ramassages
+A6=Fonctionnalité : Créer et gérer les ramassages (et leurs thématiques)
+A7=ID unique | B7=UC-RAM-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=Créer un ramassage | D8=UC-RAM-01-1 | E8=Le·la référent·e appuie sur « + » ou sur « + Création d'événement » dans la carte | F8=Référent·e connecté·e | G8=Le système ouvre le formulaire avec le nom, le statut et le titre pré-remplis | H8=Depuis la carte : lieu pré-rempli. Bénévole (cas exceptionnel) : bouton « Demander la création d'un ramassage » | I8=brigades
+districts | J8=items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | K8=id_brigades UUID
+type VARCHAR(20)
+name VARCHAR(100)
+status VARCHAR(20)
+id_districts UUID (nullable)
+founded_on DATE
+description TEXT
+photo_url VARCHAR(255)
+— leaders : objet imbriqué (BrigadeLeader)
+— memberCount → calculé : compte des adhésions actives de la brigade
+planned_date DATE — la date annoncée vit dans l'historique des statuts
+— statistics : objet imbriqué (BrigadeStatistics) | L8=jeton requis
+filtres : search, districtId, type, status | M8=GET /brigades
+listBrigades
+A9=Acteur concerné | B9=Référent·e de la brigade. À titre exceptionnel : bénévole, par une demande de création | D9=UC-RAM-01-2 | E9=Le·la référent·e choisit la brigade | F9=Formulaire ouvert | G9=Le système propose les brigades Active dont la personne est référent·e (ou membre, pour une demande de bénévole) et met à jour le titre | H9=Une seule brigade : choisie automatiquement | I9=— | J9=— | K9=— | L9=— | M9=— (côté client) : la brigade est choisie parmi celles reçues
+A10=Préconditions | B10=Le·la référent·e est connecté·e (UC-CPT-02) et référent·e d'une brigade Active. À titre exceptionnel, un·e bénévole membre d'une brigade Active (L2, UC-BRI-01) peut faire une demande de création. | D10=UC-RAM-01-3 | E10=Le·la référent·e saisit la date, les heures et le lieu de rendez-vous | F10=Brigade choisie | G10=Le système vérifie la date et les heures | H10=RG-RAM-05 | I10=— | J10=— | K10=— | L10=— | M10=— (côté client) : contrôle de forme avant l'envoi (RG-RAM-05)
+A11=Déclencheur | B11=Le·la référent·e appuie sur le bouton « + » de la barre de navigation, ou sur « + Création d'événement » dans la fiche d'un quartier de la carte (L7). Un·e bénévole appuie sur « Demander la création d'un ramassage ». | D11=UC-RAM-01-4 | E11=Le·la référent·e remplit les champs facultatifs : fin des inscriptions, thématique, note | F11=Champs obligatoires remplis | G11=Le système propose les thématiques actives (UC-RAM-06) | H11=RG-RAM-04 | I11=themes
+theme_items | J11=items[].id
+items[].name
+items[].isActive
+items[].items[].id
+items[].items[].name
+items[].items[].isActive | K11=id_themes UUID
+name VARCHAR(100)
+is_active BOOLEAN
+id_themes UUID
+name VARCHAR(100)
+is_active BOOLEAN | L11=jeton requis
+filtres : isActive | M11=GET /themes
+listThemes
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre | D12=UC-RAM-01-5 | E12=Le·la référent·e indique, s'il·elle le souhaite, le matériel qu'il·elle pense prêter | F12=Organisateur·rice référent·e | G12=Le système pré-remplit les quantités de gants, de chasubles et d'autre matériel avec celles de son dernier ramassage ; elles restent modifiables et le champ peut rester vide | H12=Facultatif, modifiable jusqu'au bilan (RG-RAM-06). Bénévole : pas de matériel prêté | I12=equipment | J12=items[].id
+items[].name
+items[].kind
+items[].askedAtRegistration
+items[].blocksRegistration
+items[].lowStockThreshold
+items[].isArchived | K12=id_equipment UUID
+name VARCHAR(100)
+type VARCHAR(20)
+asked_at_registration BOOLEAN
+blocks_registration BOOLEAN
+alert_threshold INT
+archived_at TIMESTAMPTZ — exposé en booléen | L12=jeton requis
+filtres : includeArchived | M12=GET /equipment
+listEquipmentItems
+A13=Règles métier | B13=- Seul·es les référent·es créent un ramassage pour leur brigade, directement et sans validation ; la personne qui le crée en devient l'organisateur·rice (RG-RAM-01).
+- À titre exceptionnel, un·e bénévole peut envoyer une demande de création. Avant l'envoi, il·elle est informé·e que la demande doit être validée par un·e référent·e de la brigade ou par un·e admin (UC-RAM-07), et qu'il·elle deviendra alors référent·e éphémère, avec les droits d'organisation pour ce seul ramassage. L'avertissement « Événement non géré par un·e référent·e » s'affiche ensuite à l'inscription (RG-RAM-02).
+- La demande d'un·e bénévole est envoyée aux référent·es de la brigade ; si la brigade n'a pas de référent·e, elle est envoyée aux admins (RG-RAM-03).
+- Champs obligatoires : brigade, titre (pré-rempli « Ramassage [quartier] », ou nom de la brigade pour une brigade bleue), date, heure de début, heure de fin, lieu de rendez-vous. Champs facultatifs : date de fin des inscriptions, thématique (option, UC-RAM-06), note d'information, matériel prêté (RG-RAM-04).
+- La date est dans le futur, l'heure de fin est après l'heure de début, et la fin des inscriptions, si elle est fixée, est avant le début (RG-RAM-05).
+- Seul·e un·e référent·e indique le matériel qu'il·elle prête (gants, chasubles, autre matériel). C'est une prévision facultative : elle est pré-remplie avec les quantités de son dernier ramassage et reste modifiable jusqu'au bilan, où les quantités réellement prêtées et rendues sont saisies (UC-RAM-14) (RG-RAM-06).
+- À la publication, le chat du ramassage est créé (L4) et les membres de la brigade sont notifié·es (RG-RAM-07).
+- Les ramassages d'une brigade bleue portent le label « Réservé aux nageur·euses et plongeur·euses » (RG-RAM-08). | D13=UC-RAM-01-6 | E13=Le·la référent·e publie le ramassage | F13=Formulaire complet | G13=Le système publie directement le ramassage, sans validation, crée son chat (L4) et notifie les membres de la brigade | H13=Bénévole (cas exceptionnel) : message « Ta demande doit être validée par un·e référent·e ou un·e admin. Une fois validée, tu deviendras référent·e éphémère de ce ramassage », puis demande envoyée pour validation (UC-RAM-07) | I13=cleanups
+cleanups_brigades
+users_cleanups_equipment_lend
+conversations | J13=brigadeId
+title
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+lentEquipment
+id
+type
+status
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K13=id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— lentEquipment : objet imbriqué (LentEquipmentQuantity)
+id_cleanups UUID
+type VARCHAR(20)
+status VARCHAR(20)
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L13=brigadeId : obligatoire, format uuid
+title : obligatoire, ≥ 1 car., ≤ 255 car.
+startAt : obligatoire, format date-time
+endAt : obligatoire, format date-time
+registrationClosesAt : format date-time
+meetingPlace : obligatoire, ≥ 1 car., ≤ 255 car.
+latitude : ≥ -90, ≤ 90
+longitude : ≥ -180, ≤ 180
+themeId : format uuid
+aucun champ non déclaré accepté
+jeton requis | M13=POST /cleanups
+createCleanup
+A14=Exceptions / cas alternatifs | B14=- Bénévole (cas exceptionnel) : bouton « Demander la création d'un ramassage » ; même formulaire, sans le matériel ; après le message d'information, la demande passe au statut Proposé et attend sa validation (UC-RAM-07).
+- Référent·e de plusieurs brigades : il·elle choisit la brigade du ramassage.
+- Création depuis la carte : lieu de rendez-vous pré-rempli avec l'adresse du point touché.
+- Date passée ou heure de fin avant l'heure de début : enregistrement bloqué, champ en erreur.
+- Brigade En cours de fermeture : création impossible.
+- Demande d'un·e bénévole : visible seulement par son auteur·rice, les référent·es de la brigade et les admins jusqu'à sa validation.
+A15=Postconditions | B15=- Référent·e : le ramassage est publié au statut À venir, visible sur l'accueil et sur la carte (L7) ; son chat est créé (L4) et les membres de la brigade sont notifié·es.
+- Bénévole (cas exceptionnel) : la demande est au statut Proposé, en attente de validation (UC-RAM-07).
+- Si un·e référent·e indique du matériel, une prévision est enregistrée (L8, suivi du matériel) ; les quantités réelles sont saisies dans le bilan (UC-RAM-14).
+I17=Opérations API — UC-RAM-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=GET /brigades | J19=listBrigades | K19=Bearer
+Tout compte authentifié | L19=— | M19=200 BrigadeList
+items[].id
+items[].type
+items[].name
+items[].status
+items[].districtId
+items[].foundedOn
+items[].description
+items[].photoUrl
+items[].leaders
+items[].memberCount
+items[].plannedClosingDate
+items[].statistics | N19=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O19=403 filtre status demandé par un compte de l'application : les brigades En création sont réservées au back-office | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=Visibles dans l'application : Active et En cours de fermeture
+Hors réseau, le client affiche la dernière version enregistrée : cette opération a à être cachée, pas à répondre
+I20=GET /themes | J20=listThemes | K20=Bearer
+Tout compte authentifié | L20=— | M20=200 ThemeList
+items[].id
+items[].name
+items[].isActive
+items[].items[].id
+items[].items[].name
+items[].items[].isActive | N20=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O20=— | P20=— lecture seule | Q20=Lecture : dernière version connue affichée hors réseau | R20=Seul le paramétrage est réservé au back-office
+F13 est une option du marché : une liste vide est un état normal
+I21=GET /equipment | J21=listEquipmentItems | K21=Bearer
+Tout compte authentifié | L21=— | M21=200 EquipmentItemList
+items[].id
+items[].name
+items[].kind
+items[].askedAtRegistration
+items[].blocksRegistration
+items[].lowStockThreshold
+items[].isArchived | N21=401 UNAUTHORIZED | O21=— | P21=— lecture seule | Q21=Lecture : dernière version connue affichée hors réseau | R21=Articles archivés exclus par défaut ; includeArchived les ramène, pour le back-office
+Seule l'écriture est réservée au back-office
+I22=POST /cleanups | J22=createCleanup | K22=Bearer
+Membre de la brigade — référent·e : publication directe ; bénévole : demande | L22=CleanupCreation
+brigadeId
+title
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+lentEquipment | M22=201 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N22=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O22=403 non-membre de la brigade
+403 matériel prêté envoyé par un·e bénévole
+409 brigade En cours de fermeture
+400 date passée, fin avant le début, ou fin des inscriptions après le début | P22=Référent·e → ramassage À venir, chat créé, membres de la brigade notifié·es, l'auteur·rice en devient organisateur·rice
+Bénévole → statut Proposé, visible de son auteur·rice, des référent·es et des admins, en attente de validation | Q22=Non, réseau requis | R22=Une seule opération pour deux issues, décidées par le serveur d'après le rôle dans la brigade
+Les grands événements se créent au back-office
+A24=ID unique | B24=UC-RAM-02 | D24=N° | E24=Étape | F24=Contexte | G24=Comportement du système | H24=Règles / Exceptions | I24=Table cible | J24=Donnée | K24=Type | L24=Validation | M24=Opération
+A25=Nom | B25=Consulter un ramassage | D25=UC-RAM-02-1 | E25=L'utilisateur·ice ouvre l'accueil | F25=Utilisateur·ice connecté·e | G25=Le système liste les ramassages à venir, ceux de ses brigades en premier | H25=Ramassages annulés et terminés non listés | I25=cleanups
+brigades | J25=items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | K25=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L25=jeton requis
+filtres : brigadeId, status, type, mine, page, limit | M25=GET /cleanups
+listCleanups
+A26=Acteur concerné | B26=Utilisateur·ice connecté·e | D26=UC-RAM-02-2 | E26=L'utilisateur·ice ouvre un ramassage | F26=Liste affichée | G26=Le système affiche la fiche : titre, brigade, thématique, date, horaires, lieu, organisateur·rice, nombre d'inscrit·es, matériel prévu par l'organisateur·rice, note d'information | H26=RG-RAM-08, RG-RAM-12. Avertissement si le ramassage est organisé par un·e bénévole | I26=cleanups
+brigades
+users_cleanups_register
+equipment | J26=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K26=attendance_claims.id UUID — idem
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L26=jeton requis | M26=GET /cleanups/{id}
+getCleanup
+A27=Préconditions | B27=L'utilisateur·ice est connecté·e (UC-CPT-02). | D27=UC-RAM-02-3 | E27=Le système adapte les boutons au profil | F27=Fiche affichée | G27=Non inscrit·e (membre ou non de la brigade) : « S'inscrire » ; non-membre : aussi « Rejoindre la brigade » (L2, UC-BRI-01). Inscrit·e : accès au chat (L4) et « Se désinscrire ». Organisateur·rice : « Gérer », puis « Présences » et « Bilan » dès le début du ramassage | H27=Renvoie vers UC-RAM-09, UC-RAM-10, UC-RAM-11, UC-RAM-12 ou UC-RAM-14 | I27=— | J27=— | K27=— | L27=— | M27=— (côté client) : les boutons dépendent du profil, déjà renvoyé par la fiche
+A28=Déclencheur | B28=Ouverture d'un ramassage depuis l'accueil, la carte (L7), une notification ou le chat du ramassage.
+A29=Scénario nominal | B29=→ Voir le scénario nominal ci-contre
+A30=Règles métier | B30=- Statuts d'un ramassage : Proposé (en attente de validation), À venir, En cours (de l'heure de début à l'heure de fin), Terminé, Annulé, Refusé, Expiré (RG-RAM-10).
+- Les ramassages de brigade ne sont visibles que par les personnes connectées ; un·e visiteur·euse sans compte n'en voit aucun. Les grands événements font exception : ils sont visibles par tous, même sans compte (UC-RAM-15) (RG-RAM-11).
+- Les inscrit·es apparaissent avec leur prénom, l'initiale de leur nom et leur avatar ; jamais de numéro de téléphone ni d'e-mail (RG-RAM-12).
+A31=Exceptions / cas alternatifs | B31=- Ramassage annulé : fiche affichée avec le motif, sans action possible.
+- Demande pas encore validée : visible seulement par son auteur·rice, les référent·es de la brigade et les admins.
+- Visiteur·euse sans compte : seuls les grands événements sont affichés (UC-RAM-15), avec une invitation à créer un compte (L1).
+A32=Postconditions | B32=Aucune donnée modifiée (consultation seule).
+I34=Opérations API — UC-RAM-02
+I35=Opération | J35=operationId | K35=Accès | L35=Requête | M35=Réponse | N35=Erreurs | O35=Exceptions | P35=Conséquences | Q35=Hors ligne | R35=Informations techniques
+I36=GET /cleanups | J36=listCleanups | K36=Bearer
+Tout compte authentifié | L36=— | M36=200 CleanupList
+items[].id
+items[].type
+items[].brigadeId
+items[].title
+items[].status
+items[].startAt
+items[].endAt
+items[].registrationClosesAt
+items[].meetingPlace
+items[].latitude
+items[].longitude
+items[].themeId
+items[].infoNote
+items[].organizer
+items[].organizerIsLeader
+items[].swimmersOnly
+items[].registeredCount
+items[].equipment
+items[].cancellationReason
+items[].createdAt
+total
+page
+limit | N36=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O36=— | P36=— lecture seule | Q36=Lecture : dernière version connue affichée hors réseau | R36=Annulés et terminés absents par défaut
+Une demande pas encore validée n'est visible que de son auteur·rice, des référent·es et des admins
+Hors réseau : cache du client
+I37=GET /cleanups/{id} | J37=getCleanup | K37=Bearer
+Tout compte authentifié | L37=— | M37=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N37=401 UNAUTHORIZED
+404 NOT_FOUND | O37=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P37=— lecture seule | Q37=Lecture : dernière version connue affichée hors réseau | R37=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+A39=ID unique | B39=UC-RAM-03 | D39=N° | E39=Étape | F39=Contexte | G39=Comportement du système | H39=Règles / Exceptions | I39=Table cible | J39=Donnée | K39=Type | L39=Validation | M39=Opération
+A40=Nom | B40=Modifier un ramassage | D40=UC-RAM-03-1 | E40=L'organisateur·rice ouvre « Gérer », puis « Modifier » | F40=Ramassage À venir | G40=Le système affiche le formulaire pré-rempli | I40=cleanups | J40=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K40=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L40=jeton requis | M40=GET /cleanups/{id}
+getCleanup
+A41=Acteur concerné | B41=Organisateur·rice | D41=UC-RAM-03-2 | E41=L'organisateur·rice modifie un ou plusieurs champs | F41=Formulaire affiché | G41=Le système vérifie les champs comme à la création | H41=RG-RAM-05, RG-RAM-13 | I41=— | J41=— | K41=— | L41=— | M41=— (côté client) : mêmes contrôles qu'à la création (RG-RAM-05)
+A42=Préconditions | B42=L'organisateur·rice est connecté·e et le ramassage est À venir. | D42=UC-RAM-03-3 | E42=L'organisateur·rice enregistre | F42=Champs valides | G42=Le système enregistre et trace la modification (auteur·rice, date) | I42=cleanups
+audit_logs | J42=title
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+id
+type
+brigadeId
+status
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K42=— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+status VARCHAR(20)
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L42=title : ≥ 1 car., ≤ 255 car.
+startAt : format date-time
+endAt : format date-time
+registrationClosesAt : format date-time
+meetingPlace : ≥ 1 car., ≤ 255 car.
+latitude : ≥ -90, ≤ 90
+longitude : ≥ -180, ≤ 180
+themeId : format uuid
+aucun champ non déclaré accepté
+jeton requis | M42=PATCH /cleanups/{id}
+updateCleanup
+A43=Déclencheur | B43=Appui sur « Modifier » dans l'écran de gestion du ramassage. | D43=UC-RAM-03-4 | E43=Le système prévient les inscrit·es | F43=Date, heure ou lieu modifiés | G43=Le système notifie les inscrit·es et publie un message dans le chat du ramassage (L4) | H43=RG-RAM-14 | I43=— | J43=— | K43=— | L43=— | M43=— (côté serveur) : notification aux inscrit·es si la date, l'heure ou le lieu changent (RG-RAM-14)
+A44=Scénario nominal | B44=→ Voir le scénario nominal ci-contre
+A45=Règles métier | B45=- L'organisateur·rice peut modifier la date, les heures, le lieu, la fin des inscriptions, la thématique et la note. Un·e référent·e peut aussi modifier le matériel prévu, à tout moment jusqu'au bilan (RG-RAM-13).
+- Un changement de date, d'heure ou de lieu est notifié à tous·tes les inscrit·es ; les inscriptions sont conservées (RG-RAM-14).
+- Mêmes contrôles qu'à la création (RG-RAM-05).
+- Si la date change, la date de suppression du chat est recalculée (L4).
+A46=Exceptions / cas alternatifs | B46=- Ramassage déjà commencé : modification impossible ; le matériel réellement prêté se saisit dans le bilan (UC-RAM-14).
+A47=Postconditions | B47=Le ramassage est à jour et la modification est tracée. Les inscrit·es sont prévenu·es si la date, l'heure ou le lieu ont changé.
+I49=Opérations API — UC-RAM-03
+I50=Opération | J50=operationId | K50=Accès | L50=Requête | M50=Réponse | N50=Erreurs | O50=Exceptions | P50=Conséquences | Q50=Hors ligne | R50=Informations techniques
+I51=GET /cleanups/{id} | J51=getCleanup | K51=Bearer
+Tout compte authentifié | L51=— | M51=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N51=401 UNAUTHORIZED
+404 NOT_FOUND | O51=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P51=— lecture seule | Q51=Lecture : dernière version connue affichée hors réseau | R51=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I52=PATCH /cleanups/{id} | J52=updateCleanup | K52=Bearer
+Organisateur·rice | L52=CleanupUpdate
+title
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote | M52=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N52=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O52=409 ramassage déjà commencé
+400 date passée ou fin avant le début
+400 PATCH vide | P52=Un changement de date, d'heure ou de lieu NOTIFIE tous·tes les inscrit·es et publie un message dans le chat ; les inscriptions sont conservées
+Un changement de date recalcule la date de suppression du chat | Q52=Non, réseau requis | R52=Le matériel prêté a sa propre opération : un·e référent·e simplement inscrit·e peut en prêter sans avoir le droit de changer la date
+Modifiable sans réseau, avec clé d'idempotence
+A54=ID unique | B54=UC-RAM-04 | D54=N° | E54=Étape | F54=Contexte | G54=Comportement du système | H54=Règles / Exceptions | I54=Table cible | J54=Donnée | K54=Type | L54=Validation | M54=Opération
+A55=Nom | B55=Annuler un ramassage | D55=UC-RAM-04-1 | E55=L'organisateur·rice choisit « Annuler l'événement » | F55=Écran de gestion ouvert | G55=Le système demande le motif et une confirmation | H55=RG-RAM-15 | I55=— | J55=— | K55=— | L55=— | M55=— (côté client) : le motif est obligatoire (RG-RAM-15)
+A56=Acteur concerné | B56=Organisateur·rice | D56=UC-RAM-04-2 | E56=L'organisateur·rice saisit le motif et confirme | F56=Motif demandé | G56=Le système passe le ramassage au statut Annulé | I56=cleanups
+users_cleanups_register | J56=reason
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K56=cancellation_reason / refusal_reason VARCHAR(255) — selon l'action
+attendance_claims.id UUID — idem
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L56=reason : obligatoire, ≥ 1 car., ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M56=POST /cleanups/{id}/cancellation
+cancelCleanup
+A57=Préconditions | B57=L'organisateur·rice est connecté·e et le ramassage est À venir. | D57=UC-RAM-04-3 | E57=Le système prévient les inscrit·es | F57=Ramassage annulé | G57=Le système envoie la notification et prépare la fenêtre d'information avec le motif | H57=RG-RAM-16 | I57=— | J57=— | K57=— | L57=— | M57=— (côté serveur) : notification et fenêtre d'information avec le motif (RG-RAM-16)
+A58=Déclencheur | B58=Appui sur « Annuler l'événement » dans l'écran de gestion du ramassage. | D58=UC-RAM-04-4 | E58=Le système met à jour le chat et le matériel | F58=Inscrit·es prévenu·es | G58=Le système passe le chat en lecture seule (L4) et supprime la prévision de matériel (L8, suivi du matériel) | H58=RG-RAM-17 | I58=— | J58=— | K58=— | L58=— | M58=— (côté serveur) : chat en lecture seule puis supprimé 48 h après, prévision de matériel supprimée (RG-RAM-17)
+A59=Scénario nominal | B59=→ Voir le scénario nominal ci-contre
+A60=Règles métier | B60=- Un motif est obligatoire pour annuler (RG-RAM-15).
+- Tous·tes les inscrit·es reçoivent une notification et voient une fenêtre d'information à l'ouverture de l'application, avec le motif (RG-RAM-16).
+- Le chat du ramassage passe en lecture seule et est supprimé 48 h après l'annulation (L4) ; la prévision de matériel est supprimée (L8, suivi du matériel) (RG-RAM-17).
+- Un·e admin peut aussi annuler un ramassage, notamment à la fermeture ou à la suppression d'une brigade (L2) (RG-RAM-18).
+A61=Exceptions / cas alternatifs | B61=- L'organisateur·rice renonce à annuler : rien ne change.
+- Demande encore en attente de validation : son auteur·rice peut la retirer, sans motif.
+A62=Postconditions | B62=Le ramassage est Annulé, avec son motif, son auteur·rice et sa date. Les inscrit·es sont prévenu·es.
+I64=Opérations API — UC-RAM-04
+I65=Opération | J65=operationId | K65=Accès | L65=Requête | M65=Réponse | N65=Erreurs | O65=Exceptions | P65=Conséquences | Q65=Hors ligne | R65=Informations techniques
+I66=POST /cleanups/{id}/cancellation | J66=cancelCleanup | K66=Bearer
+Organisateur·rice, ou admin | L66=CleanupCancellation
+reason | M66=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N66=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O66=409 ramassage déjà commencé, terminé ou déjà annulé | P66=Statut → Annulé, motif conservé
+Notification et fenêtre d'information à tous·tes les inscrit·es, avec le motif
+Chat en lecture seule, supprimé 48 h après l'annulation
+Matériel réservé libéré | Q66=Non, réseau requis | R66=Une demande encore en attente de validation se retire sans motif, par la même opération
+A68=ID unique | B68=UC-RAM-05 | D68=N° | E68=Étape | F68=Contexte | G68=Comportement du système | H68=Règles / Exceptions | I68=Table cible | J68=Donnée | K68=Type | L68=Validation | M68=Opération
+A69=Nom | B69=Passer l'organisation à un·e inscrit·e | D69=UC-RAM-05-1 | E69=L'organisateur·rice choisit « Passer les droits » | F69=Écran de gestion ouvert | G69=Le système affiche la liste des inscrit·es | H69=RG-RAM-19 | I69=users_cleanups_register
+users | J69=items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | K69=— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage | L69=jeton requis | M69=GET /cleanups/{id}/registrations
+listCleanupRegistrations
+A70=Acteur concerné | B70=Organisateur·rice | D70=UC-RAM-05-2 | E70=L'organisateur·rice choisit un·e inscrit·e et saisit le motif | F70=Liste affichée | G70=Le système envoie la demande à la personne choisie | I70=handovers | J70=userId
+reason | K70=id_users UUID
+reason VARCHAR(255) | L70=userId : obligatoire, format uuid
+reason : obligatoire, ≥ 1 car., ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M70=POST /cleanups/{id}/handover
+proposeHandover
+A71=Préconditions | B71=L'organisateur·rice est connecté·e. Le ramassage est À venir et compte au moins un·e autre inscrit·e. | D71=UC-RAM-05-3 | E71=La personne choisie accepte | F71=Demande reçue | G71=Le système transfère les droits d'organisation | H71=Refus : les droits ne changent pas (RG-RAM-20) | I71=handovers
+cleanups | J71=acceptHandover :
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt
+
+refuseHandover :
+ | K71=acceptHandover :
+id_handovers UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+
+refuseHandover :
+ | L71=acceptHandover :
+jeton requis
+
+refuseHandover :
+jeton requis | M71=POST /cleanups/{id}/handover/acceptance
+acceptHandover
+
+POST /cleanups/{id}/handover/refusal
+refuseHandover
+A72=Déclencheur | B72=Appui sur « Passer les droits » dans l'écran de gestion du ramassage. | D72=UC-RAM-05-4 | E72=Le système prévient les inscrit·es | F72=Droits transférés | G72=Le système notifie les inscrit·es et affiche la fenêtre d'information avec le motif | H72=RG-RAM-21 | I72=— | J72=— | K72=— | L72=— | M72=— (côté serveur) : les inscrit·es sont prévenu·es, la modération du chat suit (RG-RAM-21)
+A73=Scénario nominal | B73=→ Voir le scénario nominal ci-contre
+A74=Règles métier | B74=- Seul·e un·e inscrit·e peut recevoir l'organisation ; un motif est obligatoire (RG-RAM-19).
+- La passation ne prend effet qu'après acceptation par la personne choisie ; d'ici là, l'organisateur·rice actuel·le garde les droits (RG-RAM-20).
+- Après la passation, l'ancien·ne organisateur·rice reste inscrit·e ; tous·tes les inscrit·es sont prévenu·es (RG-RAM-21).
+- Les droits de modération du chat sont transmis à la nouvelle personne (L4).
+A75=Exceptions / cas alternatifs | B75=- La personne choisie refuse : l'organisateur·rice actuel·le garde les droits et en est informé·e.
+- Nouvel·le organisateur·rice bénévole : l'avertissement « Événement non géré par un·e référent·e » s'affiche (RG-RAM-02).
+A76=Postconditions | B76=La personne choisie devient organisateur·rice ; l'ancien·ne reste inscrit·e. Les inscrit·es sont prévenu·es avec le motif.
+I78=Opérations API — UC-RAM-05
+I79=Opération | J79=operationId | K79=Accès | L79=Requête | M79=Réponse | N79=Erreurs | O79=Exceptions | P79=Conséquences | Q79=Hors ligne | R79=Informations techniques
+I80=GET /cleanups/{id}/registrations | J80=listCleanupRegistrations | K80=Bearer
+Organisateur·rice, ou référent·e inscrit·e au ramassage | L80=— | M80=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N80=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O80=403 bénévole simplement inscrit·e | P80=— lecture seule | Q80=Lecture : dernière version connue affichée hors réseau | R80=Trois niveaux d'accès : l'organisateur·rice référent·e voit tout ; l'organisateur·rice bénévole voit les inscrit·es et leurs besoins ; un·e référent·e inscrit·e voit aussi le matériel
+guestCount porte les participant·es sans compte, en nombre
+I81=POST /cleanups/{id}/handover | J81=proposeHandover | K81=Bearer
+Organisateur·rice | L81=HandoverProposal
+userId
+reason | M81=202
+ | N81=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O81=409 ramassage qui n'est pas À venir
+409 aucun·e autre inscrit·e
+409 personne non inscrite
+409 passation déjà en attente | P81=Passation proposée, avec motif obligatoire
+ELLE NE PREND PAS EFFET : l'organisateur·rice actuel·le garde tous ses droits jusqu'à l'acceptation | Q81=Non, réseau requis | R81=C'est ce qui empêche de se débarrasser d'une sortie dont personne ne veut
+I82=POST /cleanups/{id}/handover/acceptance | J82=acceptHandover | K82=Bearer
+Personne à qui la passation a été proposée | L82=— | M82=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N82=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O82=403 quelqu'un d'autre
+404 aucune passation en attente | P82=Droits d'organisation et de modération du chat transférés
+L'ancien·ne organisateur·rice reste inscrit·e
+Tous·tes les inscrit·es prévenu·es, avec la fenêtre d'information et le motif
+Avertissement « Événement non géré par un·e référent·e » si la nouvelle personne est bénévole | Q82=Non, réseau requis | R82=—
+I83=POST /cleanups/{id}/handover/refusal | J83=refuseHandover | K83=Bearer
+Personne à qui la passation a été proposée | L83=— | M83=204
+ | N83=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O83=403 quelqu'un d'autre
+404 aucune passation en attente | P83=Passation refusée, les droits ne changent pas
+L'organisateur·rice actuel·le en est informé·e | Q83=Non, réseau requis | R83=Aucun motif demandé, contrairement à la proposition
+A85=ID unique | B85=UC-RAM-06 | D85=N° | E85=Étape | F85=Contexte | G85=Comportement du système | H85=Règles / Exceptions | I85=Table cible | J85=Donnée | K85=Type | L85=Validation | M85=Opération
+A86=Nom | B86=Gérer les thématiques de ramassage (option) | D86=UC-RAM-06-1 | E86=L'admin ouvre « Thématiques » | F86=Back-office | G86=Le système liste les thématiques actives et désactivées | I86=themes
+theme_items | J86=items[].id
+items[].name
+items[].isActive
+items[].items[].id
+items[].items[].name
+items[].items[].isActive | K86=id_themes UUID
+name VARCHAR(100)
+is_active BOOLEAN
+id_themes UUID
+name VARCHAR(100)
+is_active BOOLEAN | L86=jeton requis
+filtres : isActive | M86=GET /themes
+listThemes
+A87=Acteur concerné | B87=Admin | D87=UC-RAM-06-2 | E87=L'admin crée ou modifie une thématique | F87=Liste affichée | G87=Le système enregistre le nom et la liste des éléments à compter | H87=RG-RAM-23 | I87=themes
+theme_items | J87=createTheme :
+name
+items[].id
+items[].name
+id
+isActive
+items[].isActive
+
+updateTheme :
+name
+items[].id
+items[].name
+id
+isActive
+items[].isActive | K87=createTheme :
+name VARCHAR(100)
+id_themes UUID
+name VARCHAR(100)
+id_themes UUID
+is_active BOOLEAN
+is_active BOOLEAN
+
+updateTheme :
+name VARCHAR(100)
+id_themes UUID
+name VARCHAR(100)
+id_themes UUID
+is_active BOOLEAN
+is_active BOOLEAN | L87=createTheme :
+name : obligatoire, ≥ 1 car., ≤ 100 car.
+items : obligatoire, ≥ 1 élément(s)
+aucun champ non déclaré accepté
+jeton requis
+
+updateTheme :
+name : obligatoire, ≥ 1 car., ≤ 100 car.
+items : obligatoire, ≥ 1 élément(s)
+aucun champ non déclaré accepté
+jeton requis | M87=POST /themes
+createTheme
+
+PUT /themes/{id}
+updateTheme
+A88=Préconditions | B88=L'admin est connecté·e au back-office. | D88=UC-RAM-06-3 | E88=L'admin active ou désactive une thématique | F88=Thématique enregistrée | G88=Le système met à jour la liste proposée à la création et dans le bilan | H88=RG-RAM-24, RG-RAM-25 | I88=themes | J88=isActive
+id
+name
+items[].id
+items[].name
+items[].isActive | K88=is_active BOOLEAN
+id_themes UUID
+name VARCHAR(100)
+id_themes UUID
+name VARCHAR(100)
+is_active BOOLEAN | L88=isActive : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M88=PUT /themes/{id}/activation
+setThemeActivation
+A89=Déclencheur | B89=Ouverture du menu « Thématiques » du back-office.
+A90=Scénario nominal | B90=→ Voir le scénario nominal ci-contre
+A91=Règles métier | B91=- Une thématique permet de compter en détail certains déchets pendant un ramassage, pour des statistiques plus fines (exemple : « Bouteilles en verre », comptées par marque). C'est une option (proposition complémentaire F13 de la réponse à l'appel d'offres) (RG-RAM-22).
+- Une thématique a un nom et une liste d'éléments à compter (marques ou types de déchets) ; elle est active ou désactivée (RG-RAM-23).
+- Une thématique déjà utilisée ne peut pas être supprimée, seulement désactivée ; ses chiffres restent dans les bilans passés (RG-RAM-24).
+- Les thématiques actives sont proposées à la création d'un ramassage (UC-RAM-01) et dans le bilan (UC-RAM-14) (RG-RAM-25).
+A92=Exceptions / cas alternatifs | B92=- Thématique jamais utilisée : suppression possible.
+- Élément ajouté à une thématique déjà utilisée : proposé seulement dans les prochains bilans.
+A93=Postconditions | B93=La liste des thématiques est à jour et proposée aux organisateur·rices.
+I95=Opérations API — UC-RAM-06
+I96=Opération | J96=operationId | K96=Accès | L96=Requête | M96=Réponse | N96=Erreurs | O96=Exceptions | P96=Conséquences | Q96=Hors ligne | R96=Informations techniques
+I97=GET /themes | J97=listThemes | K97=Bearer
+Tout compte authentifié | L97=— | M97=200 ThemeList
+items[].id
+items[].name
+items[].isActive
+items[].items[].id
+items[].items[].name
+items[].items[].isActive | N97=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O97=— | P97=— lecture seule | Q97=Lecture : dernière version connue affichée hors réseau | R97=Seul le paramétrage est réservé au back-office
+F13 est une option du marché : une liste vide est un état normal
+I98=POST /themes | J98=createTheme | K98=Bearer
+Back-office | L98=ThemeWrite
+name
+items[].id
+items[].name | M98=201 Theme
+id
+name
+isActive
+items[].id
+items[].name
+items[].isActive | N98=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O98=400 aucun élément : une thématique sans élément ne compterait rien | P98=Thématique créée ACTIVE, avec sa liste d'éléments à compter | Q98=Non, réseau requis | R98=—
+I99=PUT /themes/{id} | J99=updateTheme | K99=Bearer
+Back-office | L99=ThemeWrite
+name
+items[].id
+items[].name | M99=200 Theme
+id
+name
+isActive
+items[].id
+items[].name
+items[].isActive | N99=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O99=404 thématique inconnue | P99=Nom et liste des éléments remplacés
+Un élément qui porte son identifiant est RENOMMÉ, et les comptages des bilans passés sont conservés
+Un élément sans identifiant est créé, et n'est proposé que dans les prochains bilans
+Un élément retiré est désactivé s'il a déjà servi, supprimé sinon | Q99=Non, réseau requis | R99=On ne perd jamais un chiffre déjà saisi sur le terrain
+isActive ne se modifie pas ici
+I100=PUT /themes/{id}/activation | J100=setThemeActivation | K100=Bearer
+Back-office | L100=isActive | M100=200 Theme
+id
+name
+isActive
+items[].id
+items[].name
+items[].isActive | N100=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O100=403 compte de l'application
+404 thématique inconnue | P100=Change ce qui est proposé à la création d'un ramassage et dans le bilan
+DÉSACTIVER NE TOUCHE PAS aux ramassages qui l'ont déjà choisie : leur bilan compte toujours ses éléments | Q100=Non, réseau requis | R100=Un PUT avec un booléen, idempotent : deux actions auraient demandé au client de connaître l'état avant d'appuyer
+A102=ID unique | B102=UC-RAM-07 | D102=N° | E102=Étape | F102=Contexte | G102=Comportement du système | H102=Règles / Exceptions | I102=Table cible | J102=Donnée | K102=Type | L102=Validation | M102=Opération
+A103=Nom | B103=Valider la demande de création d'un·e bénévole (cas exceptionnel) | D103=UC-RAM-07-1 | E103=Le·la référent·e ou l'admin ouvre la demande | F103=Notification reçue ou liste « Demandes à valider » | G103=Le système affiche la demande : brigade, date, horaires, lieu, auteur·rice, note | H103=Demande déjà traitée : décision affichée | I103=cleanups
+brigades | J103=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K103=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L103=jeton requis | M103=GET /cleanups/{id}
+getCleanup
+A104=Acteur concerné | B104=Référent·e de la brigade ou admin | D104=UC-RAM-07-2 | E104=Il·elle choisit « Valider » | F104=Demande affichée | G104=Le système demande une confirmation | H104=Refus : motif demandé (RG-RAM-28) | I104=— | J104=— | K104=— | L104=— | M104=— (côté client) : confirmation avant publication
+A105=Préconditions | B105=Un·e référent·e de la brigade (dans l'application) ou un·e admin (dans le back-office) est connecté·e. Une demande de création est au statut Proposé. | D105=UC-RAM-07-3 | E105=Il·elle confirme | F105=Confirmation affichée | G105=Le système publie le ramassage au statut À venir et désigne l'auteur·rice comme référent·e éphémère | H105=RG-RAM-26, RG-RAM-27 | I105=cleanups
+conversations
+users_brigades_lead_brigade | J105=approveCleanup :
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt
+
+refuseCleanup :
+reason
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K105=approveCleanup :
+id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ
+
+refuseCleanup :
+cancellation_reason / refusal_reason VARCHAR(255) — selon l'action
+id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L105=approveCleanup :
+jeton requis
+
+refuseCleanup :
+reason : obligatoire, ≥ 1 car., ≤ 255 car.
+aucun champ non déclaré accepté
+jeton requis | M105=POST /cleanups/{id}/approval
+approveCleanup
+
+POST /cleanups/{id}/refusal
+refuseCleanup
+A106=Déclencheur | B106=Notification « Nouvelle demande de création de ramassage », ou ouverture de la liste « Demandes à valider ». | D106=UC-RAM-07-4 | E106=Le système ouvre le ramassage aux membres | F106=Ramassage publié | G106=Le système crée le chat (L4), notifie les membres de la brigade et prévient l'auteur·rice : « Ta demande est validée » | H106=RG-RAM-27 | I106=— | J106=— | K106=— | L106=— | M106=— (côté serveur) : chat créé, membres notifiés, référent·e éphémère pour ce seul ramassage (RG-RAM-27)
+A107=Scénario nominal | B107=→ Voir le scénario nominal ci-contre
+A108=Règles métier | B108=- Une demande de création d'un·e bénévole reste exceptionnelle : en temps normal, seul·es les référent·es créent les ramassages (RG-RAM-01). Elle est validée par un·e référent·e de la brigade ou par un·e admin ; la première décision prise s'applique (RG-RAM-26).
+- À la validation, le ramassage est publié (À venir), son chat est créé (L4), les membres de la brigade sont notifié·es et le·la bénévole devient référent·e éphémère pour ce ramassage (RG-RAM-27).
+- Un refus s'accompagne d'un motif, envoyé au·à la bénévole ; la demande passe au statut Refusé (RG-RAM-28).
+- Une demande non traitée à l'heure de début prévue passe au statut Expiré ; son auteur·rice est prévenu·e (RG-RAM-29).
+A109=Exceptions / cas alternatifs | B109=- Refus : motif saisi, la demande passe Refusée, le·la bénévole est prévenu·e et peut faire une nouvelle demande.
+- Demande déjà traitée par une autre personne : message « Déjà traitée », avec la décision prise.
+A110=Postconditions | B110=La demande est publiée (À venir) ou refusée, avec l'auteur·rice de la décision et la date. Le·la bénévole est prévenu·e.
+I112=Opérations API — UC-RAM-07
+I113=Opération | J113=operationId | K113=Accès | L113=Requête | M113=Réponse | N113=Erreurs | O113=Exceptions | P113=Conséquences | Q113=Hors ligne | R113=Informations techniques
+I114=GET /cleanups/{id} | J114=getCleanup | K114=Bearer
+Tout compte authentifié | L114=— | M114=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N114=401 UNAUTHORIZED
+404 NOT_FOUND | O114=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P114=— lecture seule | Q114=Lecture : dernière version connue affichée hors réseau | R114=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I115=POST /cleanups/{id}/approval | J115=approveCleanup | K115=Bearer
+Référent·e de la brigade, ou admin | L115=— | M115=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N115=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O115=409 demande déjà traitée : la réponse porte la décision prise, pas une erreur de validation
+409 demande passée au statut Expiré à l'heure de début prévue | P115=Statut → À venir
+Chat du ramassage créé
+Membres de la brigade notifié·es
+L'auteur·rice devient référent·e éphémère pour ce seul ramassage | Q115=Non, réseau requis | R115=La première décision prise s'applique : deux référent·es ne peuvent pas se contredire
+I116=POST /cleanups/{id}/refusal | J116=refuseCleanup | K116=Bearer
+Référent·e de la brigade, ou admin | L116=CleanupRefusal
+reason | M116=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N116=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O116=409 demande déjà traitée : la réponse porte la décision prise | P116=Statut → Refusé
+Motif obligatoire envoyé à l'auteur·rice | Q116=Non, réseau requis | R116=Le refus n'interdit rien pour la suite : le motif sert à dire quoi corriger
+A118=Fonctionnalité : Participer à un ramassage
+A119=ID unique | B119=UC-RAM-09 | D119=N° | E119=Étape | F119=Contexte | G119=Comportement du système | H119=Règles / Exceptions | I119=Table cible | J119=Donnée | K119=Type | L119=Validation | M119=Opération
+A120=Nom | B120=S'inscrire à un ramassage | D120=UC-RAM-09-1 | E120=Le·la bénévole appuie sur « S'inscrire » | F120=Ramassage À venir | G120=Le système ouvre le questionnaire matériel par-dessus la fiche, pré-rempli avec ses réponses précédentes | H120=RG-RAM-34, RG-RAM-36. Avertissement si le ramassage est organisé par un·e bénévole | I120=cleanups
+equipment
+users_cleanups_equipment_lend | J120=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K120=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L120=jeton requis | M120=GET /cleanups/{id}
+getCleanup
+A121=Acteur concerné | B121=Bénévole connecté·e : membre de la brigade, ou participant·e découverte (non-membre) | D121=UC-RAM-09-2 | E121=Le·la bénévole coche le matériel qu'il·elle apporte | F121=Questionnaire affiché | G121=Le système indique ce qui lui sera fourni sur place ; « S'inscrire » reste toujours actif | H121=RG-RAM-36, RG-RAM-37 | I121=— | J121=— | K121=— | L121=— | M121=— (côté client) : une case non cochée réserve une unité (RG-RAM-36)
+A122=Préconditions | B122=Le·la bénévole est connecté·e. Le ramassage est À venir. Il n'est pas nécessaire d'être membre de la brigade (RG-RAM-34). | D122=UC-RAM-09-3 | E122=Le·la bénévole confirme | F122=Bouton actif | G122=Le système enregistre l'inscription et ajoute le matériel non coché aux besoins de l'organisateur·rice | H122=RG-RAM-38 | I122=users_cleanups_register
+users_cleanups_equipment_answer_equipment | J122=broughtEquipmentIds
+occurredAt
+user
+registeredAt
+missingEquipment
+isPresent | K122=— broughtEquipmentIds : objet imbriqué (liste)
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN | L122=occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M122=POST /cleanups/{id}/registration
+registerForCleanup
+A123=Déclencheur | B123=Appui sur « S'inscrire » sur la fiche du ramassage, ou sur « Rejoindre » depuis la carte (L7). | D123=UC-RAM-09-4 | E123=Le système ouvre l'accès au chat | F123=Inscription enregistrée | G123=Le système donne accès au chat du ramassage et y publie un message d'arrivée (L4) | H123=RG-RAM-39 | I123=— | J123=— | K123=— | L123=— | M123=— (côté serveur) : accès au chat du ramassage (L4, RG-RAM-39)
+A124=Scénario nominal | B124=→ Voir le scénario nominal ci-contre | D124=UC-RAM-09-5 | E124=Le système prévient l'organisateur·rice | F124=Inscription enregistrée | G124=Le système envoie « Nouvelle inscription : [prénom et initiale], matériel à fournir : … » | H124=RG-RAM-39 | I124=— | J124=— | K124=— | L124=— | M124=— (côté serveur) : « Nouvelle inscription » à l'organisateur·rice, avec le matériel à fournir
+A125=Règles métier | B125=- Tout·e bénévole connecté·e peut s'inscrire à un ramassage, même sans être membre de la brigade (participation découverte, par exemple pour un ramassage test). Un·e non-membre a accès au chat du ramassage, pas à celui de la brigade (L4). Rejoindre la brigade reste un choix libre : la personne la rejoint quand elle le souhaite (L2, UC-BRI-01) (RG-RAM-34).
+- L'inscription se fait en un geste : le nom et le prénom sont repris du profil, seul le questionnaire matériel est proposé (RG-RAM-35).
+- Questionnaire : gants, chasuble, pince à déchets, support de sac. Toutes les cases sont facultatives ; une case non cochée signale à l'organisateur·rice le matériel à fournir sur place. Les réponses sont reprises à l'inscription suivante (RG-RAM-36).
+- Le matériel ne bloque jamais l'inscription : une personne qui n'a ni gants ni chasuble peut s'inscrire, et l'organisateur·rice voit ce qu'il faut lui fournir (RG-RAM-37).
+- Les inscriptions se ferment au début du ramassage, ou plus tôt si l'organisateur·rice a fixé une date de fin des inscriptions (RG-RAM-38).
+- L'inscription donne accès au chat du ramassage (L4) ; l'organisateur·rice reçoit une notification avec le matériel à fournir (RG-RAM-39).
+A126=Exceptions / cas alternatifs | B126=- Pas membre de la brigade : inscription possible (participation découverte) ; le bouton « Rejoindre la brigade » (L2, UC-BRI-01) reste proposé.
+- Ramassage organisé par un·e bénévole : avertissement affiché ; sans matériel prévu par un·e référent·e, le matériel manquant est signalé dans le chat du ramassage.
+- Déjà inscrit·e : bouton « Se désinscrire » à la place.
+- Ramassage commencé : inscription impossible.
+A127=Postconditions | B127=La personne est inscrite et a accès au chat du ramassage. Le matériel à lui fournir figure dans les besoins de l'organisateur·rice, qui est prévenu·e.
+I129=Opérations API — UC-RAM-09
+I130=Opération | J130=operationId | K130=Accès | L130=Requête | M130=Réponse | N130=Erreurs | O130=Exceptions | P130=Conséquences | Q130=Hors ligne | R130=Informations techniques
+I131=GET /cleanups/{id} | J131=getCleanup | K131=Bearer
+Tout compte authentifié | L131=— | M131=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N131=401 UNAUTHORIZED
+404 NOT_FOUND | O131=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P131=— lecture seule | Q131=Lecture : dernière version connue affichée hors réseau | R131=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I132=POST /cleanups/{id}/registration | J132=registerForCleanup | K132=Bearer
+Membre de la brigade du ramassage | L132=RegistrationRequest
+broughtEquipmentIds
+occurredAt | M132=201 CleanupRegistration
+user
+registeredAt
+missingEquipment
+isPresent | N132=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O132=403 non-membre : l'écran propose alors de rejoindre la brigade
+409 équipement bloquant épuisé et non apporté
+409 déjà inscrit·e
+409 grand événement, dont les inscriptions passent par le site | P132=Inscription enregistrée et matériel non apporté RÉSERVÉ : une case non cochée est un besoin
+Accès au chat ouvert et message d'arrivée publié
+L'organisateur·rice reçoit une notification avec le matériel réservé | Q132=Non, réseau requis | R132=Inscriptions closes au début du ramassage ; après la fin des inscriptions, seule une personne qui apporte tout son matériel bloquant peut encore s'inscrire
+occurredAt et clé d'idempotence, pour qu'un rejeu ne réserve pas deux fois
+A134=ID unique | B134=UC-RAM-10 | D134=N° | E134=Étape | F134=Contexte | G134=Comportement du système | H134=Règles / Exceptions | I134=Table cible | J134=Donnée | K134=Type | L134=Validation | M134=Opération
+A135=Nom | B135=Se désinscrire ou modifier son inscription | D135=UC-RAM-10-1 | E135=L'inscrit·e ouvre la fiche du ramassage | F135=Inscriptions ouvertes | G135=Le système affiche « Se désinscrire » et « Modifier mon matériel » | H135=RG-RAM-40 | I135=cleanups
+users_cleanups_register | J135=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K135=attendance_claims.id UUID — idem
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L135=jeton requis | M135=GET /cleanups/{id}
+getCleanup
+A136=Acteur concerné | B136=Inscrit·e | D136=UC-RAM-10-2 | E136=L'inscrit·e choisit « Se désinscrire » et confirme | F136=Fiche affichée | G136=Le système retire l'inscription, met à jour les besoins en matériel et retire l'accès au chat | H136=RG-RAM-41 | I136=users_cleanups_register
+users_cleanups_equipment_answer_equipment | J136=cancelMyRegistration :
+occurredAt
+
+updateMyRegistration :
+broughtEquipmentIds
+occurredAt
+user
+registeredAt
+missingEquipment
+isPresent | K136=cancelMyRegistration :
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+
+updateMyRegistration :
+— broughtEquipmentIds : objet imbriqué (liste)
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN | L136=cancelMyRegistration :
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis
+
+updateMyRegistration :
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M136=POST /cleanups/{id}/registration/cancellation
+cancelMyRegistration
+
+PATCH /cleanups/{id}/registration
+updateMyRegistration
+A137=Préconditions | B137=La personne est inscrite au ramassage et les inscriptions sont encore ouvertes. | D137=UC-RAM-10-3 | E137=Le système prévient l'organisateur·rice | F137=Désinscription enregistrée | G137=Le système envoie la notification avec les besoins en matériel mis à jour | H137=RG-RAM-42 | I137=— | J137=— | K137=— | L137=— | M137=— (côté serveur) : notification à l'organisateur·rice, besoins en matériel mis à jour (RG-RAM-42)
+A138=Déclencheur | B138=Appui sur « Se désinscrire » ou sur « Modifier mon matériel » sur la fiche du ramassage.
+A139=Scénario nominal | B139=→ Voir le scénario nominal ci-contre
+A140=Règles métier | B140=- La désinscription et la modification des réponses sont possibles jusqu'à la date de fin des inscriptions, ou jusqu'au début du ramassage si aucune date n'est fixée (RG-RAM-40).
+- Une désinscription met à jour les besoins en matériel et retire l'accès au chat (L4) (RG-RAM-41).
+- Chaque désinscription ou modification est notifiée à l'organisateur·rice, avec les besoins en matériel mis à jour (RG-RAM-42).
+- Quitter une brigade ou en être retiré·e désinscrit des ramassages à venir de cette brigade (L2) (RG-RAM-43).
+A141=Exceptions / cas alternatifs | B141=- Inscriptions closes : désinscription impossible dans l'application ; la personne prévient dans le chat.
+- Organisateur·rice : ne peut pas se désinscrire ; il·elle doit d'abord passer l'organisation (UC-RAM-05) ou annuler le ramassage (UC-RAM-04).
+A142=Postconditions | B142=L'inscription est retirée ou modifiée, les besoins en matériel sont mis à jour et l'organisateur·rice est prévenu·e.
+I144=Opérations API — UC-RAM-10
+I145=Opération | J145=operationId | K145=Accès | L145=Requête | M145=Réponse | N145=Erreurs | O145=Exceptions | P145=Conséquences | Q145=Hors ligne | R145=Informations techniques
+I146=GET /cleanups/{id} | J146=getCleanup | K146=Bearer
+Tout compte authentifié | L146=— | M146=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N146=401 UNAUTHORIZED
+404 NOT_FOUND | O146=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P146=— lecture seule | Q146=Lecture : dernière version connue affichée hors réseau | R146=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I147=POST /cleanups/{id}/registration/cancellation | J147=cancelMyRegistration | K147=Bearer
+Personne inscrite, hors organisateur·rice | L147=OfflineIntent
+occurredAt | M147=204
+ | N147=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O147=409 inscriptions closes
+409 l'organisateur·rice ne peut pas se désinscrire : il·elle passe l'organisation ou annule
+404 pas inscrit·e | P147=Inscription retirée, matériel réservé libéré, accès au chat du ramassage retiré
+Organisateur·rice prévenu·e, avec le matériel réservé mis à jour | Q147=Non, réseau requis | R147=occurredAt et clé d'idempotence
+Quitter la brigade désinscrit automatiquement des sorties à venir
+I148=PATCH /cleanups/{id}/registration | J148=updateMyRegistration | K148=Bearer
+Personne inscrite | L148=RegistrationRequest
+broughtEquipmentIds
+occurredAt | M148=200 CleanupRegistration
+user
+registeredAt
+missingEquipment
+isPresent | N148=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O148=409 inscriptions closes
+409 décocher un équipement bloquant alors qu'il n'en reste plus
+404 pas inscrit·e | P148=Réponses au questionnaire changées, et donc le matériel réservé
+Chaque modification est notifiée à l'organisateur·rice, avec le matériel réservé mis à jour | Q148=Non, réseau requis | R148=Dire « finalement je n'apporte pas mes gants » crée un besoin, et ce besoin doit pouvoir être servi
+occurredAt et clé d'idempotence
+A150=ID unique | B150=UC-RAM-11 | D150=N° | E150=Étape | F150=Contexte | G150=Comportement du système | H150=Règles / Exceptions | I150=Table cible | J150=Donnée | K150=Type | L150=Validation | M150=Opération
+A151=Nom | B151=Suivre les inscrit·es et le matériel | D151=UC-RAM-11-1 | E151=L'organisateur·rice ouvre « Gérer » | F151=Ramassage À venir | G151=Le système affiche la liste des inscrit·es (membres et participant·es découverte) et la synthèse du matériel à fournir | H151=RG-RAM-44 | I151=users_cleanups_register
+users
+users_cleanups_equipment_answer_equipment | J151=items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | K151=— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage | L151=jeton requis | M151=GET /cleanups/{id}/registrations
+listCleanupRegistrations
+A152=Acteur concerné | B152=Organisateur·rice, ou référent·e inscrit·e | D152=UC-RAM-11-2 | E152=Le·la référent·e ajuste le matériel prévu | F152=Écran de gestion ouvert | G152=Le système enregistre les nouvelles quantités | H152=Modifiable jusqu'au bilan (RG-RAM-13) | I152=users_cleanups_equipment_lend
+equipment | J152=quantities
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | K152=— quantities : objet imbriqué (LentEquipmentQuantity)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage | L152=quantities : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M152=PUT /cleanups/{id}/lent-equipment
+updateLentEquipment
+A153=Préconditions | B153=La personne est organisatrice du ramassage, ou référent·e inscrit·e à un ramassage organisé par un·e bénévole. | D153=UC-RAM-11-3 | E153=Le·la référent·e inscrit·e à un ramassage de bénévole prête du matériel | F153=Ramassage organisé par un·e bénévole | G153=Le système enregistre la prévision et retire l'avertissement d'absence de matériel | H153=RG-RAM-46 | I153=users_cleanups_equipment_lend
+equipment | J153=quantities
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | K153=— quantities : objet imbriqué (LentEquipmentQuantity)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage | L153=quantities : obligatoire
+aucun champ non déclaré accepté
+jeton requis | M153=PUT /cleanups/{id}/lent-equipment
+updateLentEquipment
+A154=Déclencheur | B154=Appui sur « Gérer » sur la fiche du ramassage. | D154=UC-RAM-11-4 | E154=Le système rappelle le matériel à apporter | F154=Veille du ramassage, matériel prévu | G154=Le système envoie au·à la référent·e qui prête le matériel un rappel avec les besoins du moment | H154=RG-RAM-62 | I154=— | J154=— | K154=— | L154=— | M154=— (côté serveur) : rappel la veille au·à la référent·e qui prête (RG-RAM-62)
+A155=Scénario nominal | B155=→ Voir le scénario nominal ci-contre
+A156=Règles métier | B156=- L'écran de gestion affiche la liste des inscrit·es (membres et participant·es découverte) avec le matériel qui manque à chacun·e, et, pour chaque équipement, la quantité prévue et le total à fournir (RG-RAM-44).
+- Accès : organisateur·rice référent·e (tout) ; organisateur·rice bénévole (inscrit·es, besoins, annulation, passation) ; référent·e inscrit·e à un ramassage de bénévole (inscrit·es, besoins, matériel) (RG-RAM-45).
+- Un·e référent·e inscrit·e à un ramassage organisé par un·e bénévole peut y prévoir du matériel ; il·elle saisit alors le matériel prêté et rendu dans le bilan (RG-RAM-46).
+- La veille du ramassage, le·la référent·e qui prête le matériel reçoit un rappel avec les besoins du moment. Le matériel réellement sorti et rendu est saisi dans le bilan (UC-RAM-14), qui met à jour le stock (L8, suivi du matériel) (RG-RAM-62).
+A157=Exceptions / cas alternatifs | B157=- Bénévole simplement inscrit·e : pas d'accès à l'écran de gestion.
+- Aucun matériel prévu : pas de rappel ; le matériel prêté peut quand même être saisi dans le bilan (UC-RAM-14).
+A158=Postconditions | B158=L'organisation sait qui vient et quel matériel fournir.
+I160=Opérations API — UC-RAM-11
+I161=Opération | J161=operationId | K161=Accès | L161=Requête | M161=Réponse | N161=Erreurs | O161=Exceptions | P161=Conséquences | Q161=Hors ligne | R161=Informations techniques
+I162=GET /cleanups/{id}/registrations | J162=listCleanupRegistrations | K162=Bearer
+Organisateur·rice, ou référent·e inscrit·e au ramassage | L162=— | M162=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N162=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O162=403 bénévole simplement inscrit·e | P162=— lecture seule | Q162=Lecture : dernière version connue affichée hors réseau | R162=Trois niveaux d'accès : l'organisateur·rice référent·e voit tout ; l'organisateur·rice bénévole voit les inscrit·es et leurs besoins ; un·e référent·e inscrit·e voit aussi le matériel
+guestCount porte les participant·es sans compte, en nombre
+I163=PUT /cleanups/{id}/lent-equipment | J163=updateLentEquipment | K163=Bearer
+Référent·e : organisateur·rice référent·e, ou référent·e inscrit·e à un ramassage de bénévole | L163=quantities | M163=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N163=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O163=403 bénévole, même organisateur·rice : un·e référent·e éphémère n'a pas de stock de l'association à prêter
+409 quantité inférieure aux quantités DÉJÀ RÉSERVÉES, avec le minimum applicable
+409 ramassage terminé | P163=Matériel prêté déclaré
+Déclarer du matériel sur un ramassage de bénévole retire l'avertissement d'absence de matériel de sa fiche | Q163=Non, réseau requis | R163=UN PUT : un équipement absent de la liste n'est plus prêté, c'est le seul moyen d'en retirer un
+Clé d'idempotence
+I164=PUT /cleanups/{id}/lent-equipment | J164=updateLentEquipment | K164=Bearer
+Référent·e : organisateur·rice référent·e, ou référent·e inscrit·e à un ramassage de bénévole | L164=quantities | M164=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N164=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O164=403 bénévole, même organisateur·rice : un·e référent·e éphémère n'a pas de stock de l'association à prêter
+409 quantité inférieure aux quantités DÉJÀ RÉSERVÉES, avec le minimum applicable
+409 ramassage terminé | P164=Matériel prêté déclaré
+Déclarer du matériel sur un ramassage de bénévole retire l'avertissement d'absence de matériel de sa fiche | Q164=Non, réseau requis | R164=UN PUT : un équipement absent de la liste n'est plus prêté, c'est le seul moyen d'en retirer un
+Clé d'idempotence
+A166=Fonctionnalité : Saisir les données en fin de ramassage
+A167=ID unique | B167=UC-RAM-12 | D167=N° | E167=Étape | F167=Contexte | G167=Comportement du système | H167=Règles / Exceptions | I167=Table cible | J167=Donnée | K167=Type | L167=Validation | M167=Opération
+A168=Nom | B168=Valider la présence des participant·es | D168=UC-RAM-12-1 | E168=L'organisateur·rice ouvre « Présences » | F168=Ramassage En cours ou Terminé | G168=Le système affiche la liste des inscrit·es à cocher | I168=users_cleanups_register
+users | J168=items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | K168=— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage | L168=jeton requis | M168=GET /cleanups/{id}/registrations
+listCleanupRegistrations
+A169=Acteur concerné | B169=Organisateur·rice (référent·e ou référent·e éphémère) | D169=UC-RAM-12-2 | E169=L'organisateur·rice coche les personnes présentes | F169=Liste affichée | G169=Le système marque chaque personne présente | H169=RG-RAM-47 | I169=— | J169=— | K169=— | L169=— | M169=— (côté client) : les cases sont envoyées en une fois à l'étape 4
+A170=Préconditions | B170=L'organisateur·rice est connecté·e et le ramassage est En cours ou Terminé. | D170=UC-RAM-12-3 | E170=L'organisateur·rice ajoute les présent·es non inscrit·es | F170=Liste cochée | G170=Le système recherche les membres par nom et permet d'ajouter un nombre de participant·es sans compte | H170=RG-RAM-49 | I170=users | J170=items[].id
+items[].email
+items[].firstName
+items[].lastName
+items[].photoUrl
+items[].role
+items[].status
+items[].districtId
+items[].onboardingSeenAt
+items[].createdAt
+total
+page
+limit | K170=id_users UUID
+email VARCHAR(255)
+first_name VARCHAR(100)
+last_name VARCHAR(100)
+photo_url VARCHAR(255)
+id_roles UUID
+status VARCHAR(20)
+id_districts UUID (nullable)
+onboarding_seen_at TIMESTAMPTZ
+created_at TIMESTAMPTZ
+— total : pagination, hors MLD
+— page : pagination, hors MLD
+— limit : pagination, hors MLD | L170=jeton requis
+filtres : page, limit, role, status | M170=GET /users
+listUsers
+A171=Déclencheur | B171=Appui sur « Présences » sur la fiche du ramassage. | D171=UC-RAM-12-4 | E171=L'organisateur·rice valide | F171=Présences saisies | G171=Le système enregistre les présences et calcule le nombre de participant·es | H171=RG-RAM-48 | I171=users_cleanups_register
+point_operations
+users | J171=presentUserIds
+guestCount
+occurredAt
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment | K171=— presentUserIds : objet imbriqué (liste)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment) | L171=presentUserIds : obligatoire
+guestCount : ≥ 0
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M171=PUT /cleanups/{id}/attendance
+recordAttendance
+A172=Scénario nominal | B172=→ Voir le scénario nominal ci-contre
+A173=Règles métier | B173=- L'organisateur·rice coche les inscrit·es présent·es et peut ajouter un·e membre de l'application présent·e mais non inscrit·e (RG-RAM-47).
+- Seule une présence validée compte comme participation : elle rapporte des points et de l'XP (L5), et entre dans les chiffres (RG-RAM-48).
+- Les participant·es sans compte sont ajouté·es en nombre, sans points (RG-RAM-49).
+- Un oubli de présence est corrigé en priorité par l'organisateur·rice ; un·e admin peut aussi le corriger (L8) (RG-RAM-50).
+A174=Exceptions / cas alternatifs | B174=- Membre présent·e mais non inscrit·e : recherche par nom, puis ajout.
+A175=Postconditions | B175=Les présences sont enregistrées ; le nombre de participant·es alimente le bilan (UC-RAM-14).
+I177=Opérations API — UC-RAM-12
+I178=Opération | J178=operationId | K178=Accès | L178=Requête | M178=Réponse | N178=Erreurs | O178=Exceptions | P178=Conséquences | Q178=Hors ligne | R178=Informations techniques
+I179=GET /cleanups/{id}/registrations | J179=listCleanupRegistrations | K179=Bearer
+Organisateur·rice, ou référent·e inscrit·e au ramassage | L179=— | M179=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N179=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O179=403 bénévole simplement inscrit·e | P179=— lecture seule | Q179=Lecture : dernière version connue affichée hors réseau | R179=Trois niveaux d'accès : l'organisateur·rice référent·e voit tout ; l'organisateur·rice bénévole voit les inscrit·es et leurs besoins ; un·e référent·e inscrit·e voit aussi le matériel
+guestCount porte les participant·es sans compte, en nombre
+I180=GET /users | J180=listUsers | K180=Bearer
+Back-office | L180=— | M180=200 UserList
+items[].id
+items[].email
+items[].firstName
+items[].lastName
+items[].photoUrl
+items[].role
+items[].status
+items[].districtId
+items[].onboardingSeenAt
+items[].createdAt
+total
+page
+limit | N180=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O180=403 compte de l'application : l'e-mail n'est visible que des administrateur·ices | P180=— lecture seule | Q180=Lecture : dernière version connue affichée hors réseau | R180=Les comptes supprimés n'y figurent jamais (ADR 0013)
+I181=PUT /cleanups/{id}/attendance | J181=recordAttendance | K181=Bearer
+Organisateur·rice, ou admin pour corriger | L181=AttendanceRecord
+presentUserIds
+guestCount
+occurredAt | M181=200 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N181=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O181=409 ramassage ni En cours ni Terminé
+409 personne qui n'est pas membre de la brigade | P181=Présences enregistrées : une personne absente de la liste est marquée absente
+Chaque présence validée compte comme PARTICIPATION — points, XP, chiffres de la brigade
+Les heures bénévoles se calculent d'ici : présent·es × durée réelle du bilan
+RETIRER UNE PRÉSENCE NE RETIRE PAS L'XP : les 10 points partent par une opération de correction visible dans l'historique, les statistiques sont recalculées, le niveau n'est jamais retiré | Q181=Non, réseau requis | R181=UN PUT, donc idempotent par nature
+Participant·es sans compte comptés en nombre, sans points
+occurredAt et clé d'idempotence
+A183=ID unique | B183=UC-RAM-13 | D183=N° | E183=Étape | F183=Contexte | G183=Comportement du système | H183=Règles / Exceptions | I183=Table cible | J183=Donnée | K183=Type | L183=Validation | M183=Opération
+A184=Nom | B184=Signaler une présence oubliée | D184=UC-RAM-13-1 | E184=Le·la bénévole appuie sur « J'étais présent·e » | F184=Ramassage Terminé, personne non marquée présente | G184=Le système demande une confirmation | I184=— | J184=— | K184=— | L184=— | M184=— (côté client) : confirmation
+A185=Acteur concerné | B185=Bénévole | D185=UC-RAM-13-2 | E185=Le·la bénévole confirme | F185=Confirmation affichée | G185=Le système envoie le signalement à l'organisateur·rice | H185=RG-RAM-51 | I185=users_cleanups_register | J185=occurredAt
+id
+user
+status
+claimedAt
+decidedAt | K185=occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+attendance_claims.id UUID — idem
+— user : objet imbriqué (BrigadeLeader)
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+attendance_claims.claimed_at TIMESTAMPTZ — table décidée au MCD, absente de l'export V2
+attendance_claims.decided_at TIMESTAMPTZ — idem | L185=occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M185=POST /cleanups/{id}/attendance-claims
+claimAttendance
+A186=Préconditions | B186=Le·la bénévole est connecté·e. Le ramassage est Terminé et la personne n'y est pas marquée présente. | D186=UC-RAM-13-3 | E186=L'organisateur·rice confirme ou refuse | F186=Signalement reçu | G186=Le système ajoute la présence (confirmation) ou classe le signalement (refus) | H186=RG-RAM-52 | I186=users_cleanups_register
+point_operations | J186=confirmAttendanceClaim :
+id
+user
+status
+claimedAt
+decidedAt
+
+refuseAttendanceClaim :
+id
+user
+status
+claimedAt
+decidedAt | K186=confirmAttendanceClaim :
+attendance_claims.id UUID — idem
+— user : objet imbriqué (BrigadeLeader)
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+attendance_claims.claimed_at TIMESTAMPTZ — table décidée au MCD, absente de l'export V2
+attendance_claims.decided_at TIMESTAMPTZ — idem
+
+refuseAttendanceClaim :
+attendance_claims.id UUID — idem
+— user : objet imbriqué (BrigadeLeader)
+attendance_claims.status VARCHAR(20) — le signalement, pas l'inscription
+attendance_claims.claimed_at TIMESTAMPTZ — table décidée au MCD, absente de l'export V2
+attendance_claims.decided_at TIMESTAMPTZ — idem | L186=confirmAttendanceClaim :
+jeton requis
+
+refuseAttendanceClaim :
+jeton requis | M186=POST /cleanups/{id}/attendance-claims/{claimId}/confirmation
+confirmAttendanceClaim
+
+POST /cleanups/{id}/attendance-claims/{claimId}/refusal
+refuseAttendanceClaim
+A187=Déclencheur | B187=Appui sur « J'étais présent·e » sur la fiche du ramassage ou dans la liste de ses participations. | D187=UC-RAM-13-4 | E187=Le système prévient le·la bénévole | F187=Signalement traité | G187=Le système envoie le résultat | I187=— | J187=— | K187=— | L187=— | M187=— (côté serveur) : le résultat est notifié au·à la bénévole (RG-RAM-52)
+A188=Scénario nominal | B188=→ Voir le scénario nominal ci-contre
+A189=Règles métier | B189=- Chaque bénévole consulte ses participations et peut signaler un oubli ; le signalement est envoyé à l'organisateur·rice (RG-RAM-51).
+- L'organisateur·rice confirme (la présence est ajoutée, UC-RAM-12) ou refuse ; le·la bénévole est prévenu·e du résultat (RG-RAM-52).
+A190=Exceptions / cas alternatifs | B190=- L'organisateur·rice ne répond pas : un·e admin peut corriger la présence (L8).
+A191=Postconditions | B191=Le signalement est enregistré et traité ; s'il est confirmé, la participation compte.
+I193=Opérations API — UC-RAM-13
+I194=Opération | J194=operationId | K194=Accès | L194=Requête | M194=Réponse | N194=Erreurs | O194=Exceptions | P194=Conséquences | Q194=Hors ligne | R194=Informations techniques
+I195=POST /cleanups/{id}/attendance-claims | J195=claimAttendance | K195=Bearer
+Bénévole concerné·e | L195=OfflineIntent
+occurredAt | M195=201 AttendanceClaim
+id
+user
+status
+claimedAt
+decidedAt | N195=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O195=409 ramassage non terminé
+409 déjà marqué·e présent·e
+409 signalement déjà en attente sur ce ramassage | P195=Signalement envoyé à l'organisateur·rice, qui confirmera ou refusera | Q195=Non, réseau requis | R195=Aucun motif demandé
+Sans réponse de l'organisateur·rice, un·e admin peut corriger la présence directement
+I196=POST /cleanups/{id}/attendance-claims/{claimId}/confirmation | J196=confirmAttendanceClaim | K196=Bearer
+Organisateur·rice, ou admin | L196=— | M196=200 AttendanceClaim
+id
+user
+status
+claimedAt
+decidedAt | N196=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O196=409 signalement déjà traité : la réponse porte la décision prise | P196=Présence ajoutée : la participation compte désormais, avec ses points et son XP
+Le·la bénévole est prévenu·e du résultat | Q196=Non, réseau requis | R196=—
+I197=POST /cleanups/{id}/attendance-claims/{claimId}/refusal | J197=refuseAttendanceClaim | K197=Bearer
+Organisateur·rice, ou admin | L197=— | M197=200 AttendanceClaim
+id
+user
+status
+claimedAt
+decidedAt | N197=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O197=409 signalement déjà traité : la réponse porte la décision prise | P197=Signalement classé sans ajouter la présence
+Le·la bénévole est prévenu·e du résultat | Q197=Non, réseau requis | R197=Aucun motif demandé
+A199=ID unique | B199=UC-RAM-14 | D199=N° | E199=Étape | F199=Contexte | G199=Comportement du système | H199=Règles / Exceptions | I199=Table cible | J199=Donnée | K199=Type | L199=Validation | M199=Opération
+A200=Nom | B200=Saisir le bilan du ramassage | D200=UC-RAM-14-1 | E200=L'organisateur·rice ouvre « Bilan » | F200=Ramassage Terminé | G200=Le système ouvre le formulaire avec le nombre de participant·es repris des présences | H200=RG-RAM-53, RG-RAM-54 | I200=waste_categories
+reports
+reports_waste_categories | J200=listWasteCategories :
+items[].id
+items[].name
+items[].displayOrder
+items[].isActive
+averageBagWeightKg
+
+getReport :
+id
+cleanupId
+mode
+status
+wasteQuantities
+bagCount
+averageBagWeightKg
+totalWeightKg
+actualDurationMinutes
+participantCount
+themeItemCounts
+photoUrl
+comment
+reviewComment
+hasOutOfRangeValues
+isEnteredByAdmin
+originalValues
+occurredAt
+createdAt
+submittedAt
+reviewedAt | K200=listWasteCategories :
+id_waste_categories INT
+name VARCHAR(100)
+display_order INT
+is_active BOOLEAN
+value_ TEXT (réglage), copié dans average_bag_weight_kg à la saisie
+
+getReport :
+id_reports UUID
+id_cleanups UUID
+mode VARCHAR(20)
+status VARCHAR(20)
+— wasteQuantities : objet imbriqué (WasteQuantity)
+bag_count INT
+value_ TEXT (réglage), copié dans average_bag_weight_kg à la saisie
+— totalWeightKg → calculé : somme des catégories, ou sacs × poids moyen (RG-RAM-54)
+actual_duration_minutes INT
+— participantCount → calculé : compte des présences validées
+— themeItemCounts : objet imbriqué (ThemeItemCount)
+photo_url VARCHAR(255)
+comment TEXT
+review_comment VARCHAR(255)
+— hasOutOfRangeValues → calculé : comparaison aux seuils de validation (UC-BKO-39)
+is_entered_by_admin BOOLEAN
+old_value TEXT — une ligne par champ corrigé
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+submitted_at TIMESTAMPTZ
+submitted_at TIMESTAMPTZ
+reviewed_at TIMESTAMPTZ | L200=listWasteCategories :
+jeton requis
+filtres : isActive
+
+getReport :
+jeton requis | M200=GET /waste-categories
+listWasteCategories
+
+GET /cleanups/{id}/report
+getReport
+A201=Acteur concerné | B201=Organisateur·rice (référent·e ou référent·e éphémère) | D201=UC-RAM-14-2 | E201=L'organisateur·rice choisit « Pesée » ou « Estimation » | F201=Formulaire ouvert | G201=Le système affiche les catégories de déchets (pesée) ou le nombre de sacs (estimation) | H201=RG-RAM-55 | I201=— | J201=— | K201=— | L201=— | M201=— (côté client) : le mode décide des champs affichés (RG-RAM-55)
+A202=Préconditions | B202=L'organisateur·rice est connecté·e. Le ramassage est Terminé (ou En cours, pour commencer la saisie). | D202=UC-RAM-14-3 | E202=L'organisateur·rice saisit les déchets | F202=Mode choisi | G202=Le système calcule le total en kilos | H202=Total toujours calculé, jamais saisi | I202=— | J202=— | K202=— | L202=— | M202=— (côté client) : le total affiché est indicatif — le serveur le calcule (RG-RAM-54)
+A203=Déclencheur | B203=Appui sur « Bilan » sur la fiche du ramassage, ou ouverture de la notification de fin du ramassage. | D203=UC-RAM-14-4 | E203=L'organisateur·rice saisit la durée réelle et, si besoin, une photo et un commentaire | F203=Déchets saisis | G203=Le système enregistre la saisie et, si une thématique est choisie, propose de compter ses éléments | H203=Durée prévue proposée par défaut. Thématique : option (RG-RAM-54) | I203=— | J203=— | K203=— | L203=— | M203=— (côté client) : la saisie reste locale jusqu'à l'envoi, réseau ou pas (ADR 0025)
+A204=Scénario nominal | B204=→ Voir le scénario nominal ci-contre | D204=UC-RAM-14-5 | E204=Le·la référent·e saisit le matériel prêté et rendu | F204=Matériel de l'association utilisé | G204=Le système pré-remplit le matériel prévu ; le·la référent·e saisit les quantités réellement prêtées, puis rendues, et le stock est mis à jour (L8, suivi du matériel) | H204=RG-RAM-56. Aucun matériel prêté : étape sautée | I204=users_cleanups_equipment_lend
+equipment | J204=declareEquipmentWithdrawal :
+quantities
+occurredAt
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount
+
+declareEquipmentReturn :
+quantities
+occurredAt
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | K204=declareEquipmentWithdrawal :
+— quantities : objet imbriqué (LentEquipmentQuantity)
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage
+
+declareEquipmentReturn :
+— quantities : objet imbriqué (LentEquipmentQuantity)
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN
+— equipment : objet imbriqué (CleanupEquipment)
+guest_count INT — les participant·es sans compte, comptés sur le ramassage | L204=declareEquipmentWithdrawal :
+quantities : obligatoire, ≥ 1 élément(s)
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis
+
+declareEquipmentReturn :
+quantities : obligatoire, ≥ 1 élément(s)
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M204=POST /cleanups/{id}/equipment-withdrawal
+declareEquipmentWithdrawal
+
+POST /cleanups/{id}/equipment-return
+declareEquipmentReturn
+A205=Règles métier | B205=- Le bilan est rempli une seule fois, à la fin du ramassage, dans un formulaire de fin de sortie (RG-RAM-53).
+- Contenu : déchets par catégorie (le total est calculé, jamais saisi), durée réelle, nombre de participant·es (repris des présences), photo et commentaire facultatifs ; si une thématique est choisie, comptage de ses éléments (option, UC-RAM-06) (RG-RAM-54).
+- Sans balance, le mode « Estimation » calcule les kilos à partir du nombre de sacs et du poids moyen par sac réglé par l'admin (L8) ; le bilan est marqué « estimé » (RG-RAM-55).
+- Le même formulaire enchaîne sur le matériel : le·la référent·e qui l'a prêté saisit les quantités réellement prêtées (pré-remplies avec le matériel prévu, modifiables), puis rendues ; c'est cette saisie qui met à jour le stock (L8, suivi du matériel) (RG-RAM-56).
+- Une fois envoyé, le bilan est contrôlé par un·e admin (L8). Seuls les bilans validés comptent dans le compteur et le classement des brigades (L5) (RG-RAM-58). | D205=UC-RAM-14-6 | E205=L'organisateur·rice envoie le bilan | F205=Formulaire complet | G205=Le système enregistre le bilan au statut « Soumis » et l'envoie au back-office (L8) | H205=RG-RAM-58 | I205=reports
+reports_waste_categories
+reports_theme_items
+cleanups | J205=id
+mode
+wasteQuantities
+bagCount
+actualDurationMinutes
+themeItemCounts
+photoUrl
+comment
+occurredAt
+cleanupId
+status
+averageBagWeightKg
+totalWeightKg
+participantCount
+reviewComment
+hasOutOfRangeValues
+isEnteredByAdmin
+originalValues
+createdAt
+submittedAt
+reviewedAt | K205=id_reports UUID
+mode VARCHAR(20)
+— wasteQuantities : objet imbriqué (WasteQuantity)
+bag_count INT
+actual_duration_minutes INT
+— themeItemCounts : objet imbriqué (ThemeItemCount)
+photo_url VARCHAR(255)
+comment TEXT
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+id_cleanups UUID
+status VARCHAR(20)
+value_ TEXT (réglage), copié dans average_bag_weight_kg à la saisie
+— totalWeightKg → calculé : somme des catégories, ou sacs × poids moyen (RG-RAM-54)
+— participantCount → calculé : compte des présences validées
+review_comment VARCHAR(255)
+— hasOutOfRangeValues → calculé : comparaison aux seuils de validation (UC-BKO-39)
+is_entered_by_admin BOOLEAN
+old_value TEXT — une ligne par champ corrigé
+submitted_at TIMESTAMPTZ
+submitted_at TIMESTAMPTZ
+reviewed_at TIMESTAMPTZ | L205=id : obligatoire, format uuid, motif ^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$
+mode : obligatoire, valeurs : weighed, estimated
+bagCount : ≥ 0
+actualDurationMinutes : ≥ 0
+photoUrl : format uri
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M205=PUT /cleanups/{id}/report
+submitReport
+A206=Exceptions / cas alternatifs | B206=- Ramassage sans référent·e : le·la bénévole organisateur·rice (référent·e éphémère) remplit le bilan ; la partie matériel est masquée.
+- Bilan renvoyé « À corriger » par l'admin (L8) : l'organisateur·rice corrige et renvoie.
+A207=Postconditions | B207=Le bilan est envoyé avec les kilos par catégorie, la durée et le nombre de participant·es. Le matériel réellement prêté et rendu est enregistré et le stock mis à jour.
+I209=Opérations API — UC-RAM-14
+I210=Opération | J210=operationId | K210=Accès | L210=Requête | M210=Réponse | N210=Erreurs | O210=Exceptions | P210=Conséquences | Q210=Hors ligne | R210=Informations techniques
+I211=GET /waste-categories | J211=listWasteCategories | K211=Bearer
+Tout compte authentifié | L211=— | M211=200 WasteCategoryList
+items[].id
+items[].name
+items[].displayOrder
+items[].isActive
+averageBagWeightKg | N211=400 VALIDATION_ERROR
+401 UNAUTHORIZED | O211=— | P211=— lecture seule | Q211=Lecture : dernière version connue affichée hors réseau | R211=À METTRE EN CACHE SUR LE TÉLÉPHONE : le bilan est saisi sans réseau, et il ne peut pas s'afficher sans ces lignes
+I212=GET /cleanups/{id}/report | J212=getReport | K212=Bearer
+Membre de la brigade | L212=— | M212=200 Report
+id
+cleanupId
+mode
+status
+wasteQuantities
+bagCount
+averageBagWeightKg
+totalWeightKg
+actualDurationMinutes
+participantCount
+themeItemCounts
+photoUrl
+comment
+reviewComment
+hasOutOfRangeValues
+isEnteredByAdmin
+originalValues
+occurredAt
+createdAt
+submittedAt
+reviewedAt | N212=401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND | O212=404 aucun bilan saisi sur ce ramassage | P212=— lecture seule | Q212=Lecture : dernière version connue affichée hors réseau | R212=status dit si le bilan compte : seuls les bilans VALIDÉS entrent dans les compteurs
+I213=POST /cleanups/{id}/equipment-withdrawal | J213=declareEquipmentWithdrawal | K213=Bearer
+Référent·e qui prête le matériel — 403 pour un·e bénévole organisateur·rice | L213=EquipmentWithdrawal
+quantities
+occurredAt | M213=201 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N213=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O213=403 bénévole organisateur·rice : il·elle n'a pas de stock à sortir, l'étape lui est sautée | P213=Stock de l'association décrémenté de ce qui est réellement sorti | Q213=Non, réseau requis | R213=UNE INTENTION RELATIVE, jamais un état : deux référent·es qui déclarent en même temps ne s'écrasent pas
+occurredAt et clé d'idempotence, sinon un rejeu sortirait le matériel deux fois
+I214=POST /cleanups/{id}/equipment-return | J214=declareEquipmentReturn | K214=Bearer
+Référent·e qui a prêté le matériel | L214=EquipmentReturn
+quantities
+occurredAt | M214=201 CleanupRegistrationList
+items[].user
+items[].registeredAt
+items[].missingEquipment
+items[].isPresent
+equipment
+guestCount | N214=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O214=400 quantités rendues supérieures aux quantités sorties
+409 aucun matériel sorti sur ce ramassage : l'écran saute l'étape
+403 autre personne | P214=Stock de l'association mis à jour
+L'écart entre sorti et rendu est ce que le suivi du matériel exploite | Q214=Non, réseau requis | R214=occurredAt et clé d'idempotence
+Les quantités rendues peuvent être inférieures : du matériel se perd ou se casse
+I215=PUT /cleanups/{id}/report | J215=submitReport | K215=Bearer
+Organisateur·rice — référent·e ou référent·e éphémère — ou admin | L215=ReportSubmission
+id
+mode
+wasteQuantities
+bagCount
+actualDurationMinutes
+themeItemCounts
+photoUrl
+comment
+occurredAt | M215=200 Report
+id
+cleanupId
+mode
+status
+wasteQuantities
+bagCount
+averageBagWeightKg
+totalWeightKg
+actualDurationMinutes
+participantCount
+themeItemCounts
+photoUrl
+comment
+reviewComment
+hasOutOfRangeValues
+isEnteredByAdmin
+originalValues
+occurredAt
+createdAt
+submittedAt
+reviewedAt | N215=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O215=400 identifiant qui n'est pas un UUIDv7
+409 ramassage À venir ou annulé : la saisie exige En cours ou Terminé
+409 bilan déjà validé : il ne se corrige plus | P215=Bilan enregistré au statut « À vérifier » et envoyé au contrôle de l'association
+En mode Estimation, le serveur calcule les kilos depuis le nombre de sacs, marque le bilan « estimé » et Y COPIE le poids moyen employé, pour que l'historique ne bouge plus
+Le total et le nombre de participant·es sont CALCULÉS par le serveur, jamais envoyés | Q215=Non, réseau requis | R215=UN PUT, donc rejouable à l'identique : c'est ce que fait la file hors-ligne au retour du réseau
+occurredAt et clé d'idempotence
+Saisie hors réseau : cas d'usage central du produit et critère de recette (ADR 0006)
+A217=ID unique | B217=UC-RAM-15 | D217=N° | E217=Étape | F217=Contexte | G217=Comportement du système | H217=Règles / Exceptions | I217=Table cible | J217=Donnée | K217=Type | L217=Validation | M217=Opération
+A218=Nom | B218=Valider sa présence à un grand événement (QR code) | D218=UC-RAM-15-1 | E218=La personne ouvre le grand événement | F218=Événement publié | G218=Le système affiche la fiche : titre, date, horaires, lieu, description ; aucune inscription n'est demandée | H218=Visible même sans compte (RG-RAM-11) ; venue libre (RG-RAM-59) | I218=cleanups | J218=id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | K218=id_cleanups UUID
+type VARCHAR(20)
+id_brigades UUID (nullable)
+— title → value_ TEXT, sous sa clé — contenu éditorial, pas de table propre
+status VARCHAR(20)
+start_at TIMESTAMPTZ
+end_at TIMESTAMPTZ
+registration_deadline TIMESTAMPTZ
+meeting_place VARCHAR(255)
+latitude DECIMAL(9,6)
+longitude DECIMAL(9,6)
+id_themes UUID (nullable)
+info_note TEXT
+— organizer : objet imbriqué (BrigadeLeader)
+— organizerIsLeader → calculé : l'organisateur·rice est référent·e de la brigade
+— swimmersOnly → calculé : la brigade est de type bleu
+— registeredCount → calculé : compte des inscriptions non annulées
+— equipment : objet imbriqué (CleanupEquipment)
+cancellation_reason VARCHAR(255)
+created_at TIMESTAMPTZ | L218=jeton requis | M218=GET /cleanups/{id}
+getCleanup
+A219=Acteur concerné | B219=Participant·e avec un compte (bénévole) ; les participant·es sans compte sont compté·es par l'admin (L8) | D219=UC-RAM-15-2 | E219=Le jour J, la personne ouvre « Scanner » dans l'application | F219=Connecté·e, sur place | G219=Le système demande l'autorisation d'utiliser l'appareil photo (la première fois), puis ouvre le scanner de QR code | H219=Caméra refusée ou absente : champ de saisie du code de présence (RG-RAM-65) | I219=users_cleanups_register | J219=broughtEquipmentIds
+occurredAt
+user
+registeredAt
+missingEquipment
+isPresent | K219=— broughtEquipmentIds : objet imbriqué (liste)
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN | L219=occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M219=POST /cleanups/{id}/registration
+registerForCleanup
+A220=Préconditions | B220=L'admin a créé le grand événement dans le back-office (L8, UC-BKO-22) ; son QR code et son code de présence ont été générés à la création. | D220=UC-RAM-15-3 | E220=La personne scanne le QR code, ou saisit le code de présence affiché par l'association | F220=Scanner ou champ de saisie ouvert | G220=Le système vérifie le code, que l'événement est en cours et que la présence n'est pas déjà validée | H220=RG-RAM-60, RG-RAM-61 | I220=— | J220=— | K220=— | L220=— | M220=— (côté client) : l'appareil photo lit le lien profond du QR (ADR 0024)
+A221=Déclencheur | B221=Le jour J, sur place, scan du QR code ou saisie du code de présence affichés par l'association. | D221=UC-RAM-15-4 | E221=Le système valide la présence | F221=Vérifications réussies | G221=Le système enregistre la présence, l'ajoute à la fréquentation de l'événement et affiche « Présence validée » | H221=RG-RAM-61, RG-RAM-66 | I221=cleanups
+users_cleanups_register | J221=token
+occurredAt
+user
+registeredAt
+missingEquipment
+isPresent | K221=token_hash VARCHAR(255) — la valeur en clair ne se stocke jamais
+occurred_at TIMESTAMPTZ — l'heure du téléphone, bornée par clampOccurredAt (ADR 0006)
+— user : objet imbriqué (BrigadeLeader)
+registered_at TIMESTAMPTZ
+— missingEquipment : objet imbriqué (liste)
+is_present BOOLEAN | L221=token : obligatoire, ≥ 1 car., ≤ 255 car.
+occurredAt : obligatoire, format date-time
+aucun champ non déclaré accepté
+jeton requis | M221=POST /cleanups/{id}/attendance-scan
+scanCleanupAttendance
+A222=Scénario nominal | B222=→ Voir le scénario nominal ci-contre
+A223=Règles métier | B223=- Les grands événements sont créés par l'admin (L8). Ils sont visibles par tous dans l'application, même sans compte. La venue reste libre : aucune inscription préalable n'est demandée, comme aujourd'hui, pour faciliter la venue du public (RG-RAM-59).
+- À la création de l'événement, le back-office génère un QR code et un code de présence (code court à saisir). L'association les affiche sur place ; les participant·es scannent le QR code ou saisissent le code. Ils ne sont valables que pendant l'événement ; valider sa présence rapporte des points et de l'XP (L5) (RG-RAM-60).
+- Une même personne ne valide sa présence qu'une fois par événement (RG-RAM-61).
+- Les participant·es sans smartphone ou sans compte sont ajouté·es en nombre par l'admin (L8), sans points (RG-RAM-64).
+- Le scanner utilise l'appareil photo du téléphone : l'application demande l'autorisation d'accès à la caméra la première fois. Si la personne refuse ou n'a pas de caméra, elle saisit le code de présence à la place (RG-RAM-65).
+- Le QR code et le code de présence servent seulement à valider la présence sur place. Ils permettent à l'association de mesurer précisément la fréquentation de chaque grand événement : présences validées et participant·es ajouté·es par l'admin, visibles dans le back-office (L8) (RG-RAM-66).
+A224=Exceptions / cas alternatifs | B224=- QR code scanné ou code saisi hors de la période de l'événement : refus, message « Ce code n'est plus valable ».
+- Code saisi incorrect : message « Code invalide », nouvelle saisie possible.
+- Accès à la caméra refusé ou pas de caméra : l'application propose de saisir le code de présence.
+- Présence déjà validée : message « Ta présence est déjà enregistrée ».
+- Pas de compte au moment de valider sa présence : création de compte proposée (L1), puis validation de la présence ; sinon, la personne participe librement et l'admin la compte en nombre (RG-RAM-64).
+A225=Postconditions | B225=La présence est validée et comptée dans la fréquentation du grand événement ; les points et l'XP sont crédités (L5).
+I227=Opérations API — UC-RAM-15
+I228=Opération | J228=operationId | K228=Accès | L228=Requête | M228=Réponse | N228=Erreurs | O228=Exceptions | P228=Conséquences | Q228=Hors ligne | R228=Informations techniques
+I229=GET /cleanups/{id} | J229=getCleanup | K229=Bearer
+Tout compte authentifié | L229=— | M229=200 Cleanup
+id
+type
+brigadeId
+title
+status
+startAt
+endAt
+registrationClosesAt
+meetingPlace
+latitude
+longitude
+themeId
+infoNote
+organizer
+organizerIsLeader
+swimmersOnly
+registeredCount
+equipment
+cancellationReason
+createdAt | N229=401 UNAUTHORIZED
+404 NOT_FOUND | O229=404 demande pas encore validée, pour qui n'est ni son auteur·rice, ni référent·e de la brigade, ni admin | P229=— lecture seule | Q229=Lecture : dernière version connue affichée hors réseau | R229=Les inscrit·es apparaissent avec prénom, initiale du nom et avatar
+organizerIsLeader déclenche l'avertissement « Événement non géré par un·e référent·e »
+I230=POST /cleanups/{id}/registration | J230=registerForCleanup | K230=Bearer
+Membre de la brigade du ramassage | L230=RegistrationRequest
+broughtEquipmentIds
+occurredAt | M230=201 CleanupRegistration
+user
+registeredAt
+missingEquipment
+isPresent | N230=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN
+404 NOT_FOUND
+409 CONFLICT | O230=403 non-membre : l'écran propose alors de rejoindre la brigade
+409 équipement bloquant épuisé et non apporté
+409 déjà inscrit·e
+409 grand événement, dont les inscriptions passent par le site | P230=Inscription enregistrée et matériel non apporté RÉSERVÉ : une case non cochée est un besoin
+Accès au chat ouvert et message d'arrivée publié
+L'organisateur·rice reçoit une notification avec le matériel réservé | Q230=Non, réseau requis | R230=Inscriptions closes au début du ramassage ; après la fin des inscriptions, seule une personne qui apporte tout son matériel bloquant peut encore s'inscrire
+occurredAt et clé d'idempotence, pour qu'un rejeu ne réserve pas deux fois
+I231=POST /cleanups/{id}/attendance-scan | J231=scanCleanupAttendance | K231=Bearer
+Bénévole authentifié·e, à un grand événement | L231=AttendanceScan
+token
+occurredAt | M231=201 CleanupRegistration
+user
+registeredAt
+missingEquipment
+isPresent | N231=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+404 NOT_FOUND
+409 CONFLICT | O231=409 jeton scanné avant ou après l'événement : « Ce QR code n'est plus valable »
+409 présence déjà enregistrée
+409 sortie de brigade, dont les présences sont cochées par l'organisateur·rice | P231=Participation enregistrée : elle rapporte des points et de l'XP | Q231=Non, réseau requis | R231=Le scan marche sans réseau : il produit une intention qui part dans la file avec son heure
+La clé d'idempotence est ce qui distingue un rejeu de la file d'un vrai second scan

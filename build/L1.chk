@@ -1,0 +1,39 @@
+UC-CPT-01 ok 31.10 s  layout: 5 problems
+  [1] t=21.2s (base.py:288)  Text 'Consignes' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=21.2s (base.py:288)  Text 'Charte' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=21.2s (base.py:288)  Text 'Charte' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+  [4] t=21.2s (base.py:288)  Text 'Charte' and k[1][1] (TypstGlyph): TypstGlyph has its edge through the text
+  [5] t=21.2s (base.py:288)  Text 'Charte' and k[1][2] (TypstGlyph): TypstGlyph has its edge through the text
+UC-CPT-02 ok 22.00 s  layout: no problems in 56 samples
+UC-CPT-08 ok 29.20 s  layout: no problems in 70 samples
+UC-CPT-09 ok 15.45 s  layout: no problems in 36 samples
+UC-CPT-17 ok 18.80 s  layout: no problems in 44 samples
+UC-CPT-18 ok 29.70 s  layout: 2 problems
+  [1] t=9.6s (base.py:374)  Text 'alex@cmc.fr' and mob[0] (RoundedRectangle): RoundedRectangle runs through the text
+  [2] t=9.6s (base.py:374)  Text 'alex@cmc.fr' and mob[1] (VMobject): VMobject runs through the text
+UC-CPT-19 ok 17.30 s  layout: no problems in 36 samples
+UC-CPT-20 ok 23.30 s  layout: 6 problems
+  [1] t=6.7s (base.py:288)  Text 'Confirmation' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=6.7s (base.py:288)  Text 'Confirmation' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–6] the same for Text, Text, Text, Text
+UC-CPT-03 ok 21.95 s  layout: 4 problems
+  [1] t=18.15s (base.py:288)  Text 'Rejoindre' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=18.15s (base.py:288)  Text 'Endoume' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=18.15s (base.py:288)  Text 'Endoume' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+  [4] t=18.15s (base.py:288)  Text 'Endoume' and k[1][1] (TypstGlyph): TypstGlyph has its edge through the text
+UC-CPT-10 ok 14.95 s  layout: no problems in 36 samples
+UC-CPT-11 ok 19.70 s  layout: no problems in 46 samples
+UC-CPT-06 ok 24.65 s  layout: no problems in 60 samples
+UC-CPT-13 ok 24.75 s  layout: no problems in 52 samples
+UC-CPT-14 ok 24.75 s  layout: no problems in 59 samples
+UC-CPT-15 ok 25.20 s  layout: 9 problems
+  [1] t=5.65s (base.py:288)  Text 'lea@mail.fr' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=12.45s (base.py:288)  Text 'lea@neuf.fr' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [3] t=12.45s (base.py:288)  Text 'Code 731 204' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [4] t=12.45s (base.py:288)  Text 'Code 731 204' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [5–9] the same for Text, Text, Text, Text, Text
+UC-CPT-16 ok 21.90 s  layout: 1 problem
+  [1] t=5.55s (base.py:288)  Text 'Nouveau' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+UC-CPT-07 ok 16.55 s  layout: 1 problem
+  [1] t=6.1s (base.py:288)  Text 'Badges' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+17 clips, 0 échecs

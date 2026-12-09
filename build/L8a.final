@@ -1,0 +1,40 @@
+UC-BKO-01 ok 14.90 s  layout: no problems in 31 samples
+UC-BKO-02 ok 20.90 s  layout: 8 problems
+  [1] t=9.95s (base.py:290)  Text 'Niveau 4 · 2 badges' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=9.95s (base.py:290)  Text 'Niveau 4 · 2 badges' and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–8] the same for Text, Text, Text, Text, Text, Text
+UC-BKO-03 ok 30.00 s  layout: no problems in 68 samples
+UC-BKO-04 ok 29.90 s  layout: no problems in 70 samples
+UC-BKO-05 ok 3.00 s  layout: no problems in 5 samples
+UC-BKO-06 ok 18.20 s  layout: no problems in 42 samples
+UC-BKO-07 ok 27.60 s  layout: no problems in 63 samples
+UC-BKO-08 ok 26.05 s  layout: 5 problems
+  [1] t=10.15s (base.py:290)  Text 'Bompard' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=10.15s (base.py:290)  Text 'Bompard' and k[1][5] (TypstGlyph): TypstGlyph has its edge through the text
+  [3] t=10.15s (base.py:290)  Text 'Bompard' and k[1][6] (TypstGlyph): TypstGlyph has its edge through the text
+  [4] t=12.8s (base.py:290)  Text 'Vauban' and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [5] t=12.8s (base.py:290)  Text 'Vauban' and k[1][5] (TypstGlyph): TypstGlyph has its edge through the text
+UC-BKO-11 ok 29.05 s  layout: 2 problems
+  [1] t=13.45s (base.py:376)  l[1] (Text 'Léa') and mob[3] (Dot): Dot has its edge through the text
+  [2] t=18.55s (base.py:376)  s[1] (Text 'Sam') and mob[3] (Dot): Dot has its edge through the text
+UC-BKO-13 ok 26.40 s  layout: no problems in 64 samples
+UC-BKO-14 ok 26.60 s  layout: no problems in 58 samples
+UC-BKO-17 ok 25.30 s  layout: 6 problems
+  [1] t=5.2s (base.py:290)  src[1] (Text 'Enregistrer') and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.2s (base.py:290)  src[1] (Text 'Enregistrer') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–6] the same for src[1], src[1], src[1], src[1]
+UC-BKO-18 ok 26.60 s  layout: 7 problems
+  [1] t=7.6s (base.py:290)  src[1] (Text 'Enregistrer') and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=7.6s (base.py:290)  src[1] (Text 'Enregistrer') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–7] the same for src[1], src[1], src[1], src[1], src[1]
+UC-BKO-19 ok 22.25 s  layout: no problems in 50 samples
+UC-BKO-20 ok 19.85 s  layout: 6 problems
+  [1] t=5.2s (base.py:290)  src[1] (Text 'Enregistrer') and k[0] (RoundedRectangle): RoundedRectangle has its edge through the text
+  [2] t=5.2s (base.py:290)  src[1] (Text 'Enregistrer') and k[1][0] (TypstGlyph): TypstGlyph has its edge through the text
+      [3–6] the same for src[1], src[1], src[1], src[1]
+UC-BKO-21 ok 26.65 s  layout: no problems in 59 samples
+UC-BKO-22 ok 20.05 s  layout: no problems in 43 samples
+UC-BKO-23 ok 24.20 s  layout: no problems in 54 samples
+UC-BKO-24 ok 15.30 s  layout: no problems in 34 samples
+UC-BKO-25 ok 20.60 s  layout: no problems in 44 samples
+20 clips, 0 échecs

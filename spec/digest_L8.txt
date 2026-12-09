@@ -1,0 +1,345 @@
+
+### Fonctionnalité : Gérer les données de référence (liste des entités)
+
+== UC-BKO-01 Rechercher et filtrer les membres
+POST: • La liste filtrée est affichée. ; • Si un·e membre a été sélectionné·e, sa fiche est ouverte.
+  step  [Opération] Réponse
+
+== UC-BKO-02 Consulter et modifier la fiche d'un·e membre
+  step UC-BKO-02-5 [users ; audit_logs] PATCH /users/{id} ; updateUser
+POST: • La fiche a été consultée et la consultation est tracée. ; • Les modifications éventuelles sont enregistrées et journalisées.
+  step  [Opération] Réponse
+  OP PATCH /users/{id} | updateUser | Bearer ; La personne elle-même, ou un compte du back-office | UserUpdate ; firstName ; lastName ; photoUrl ; districtId ; role | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 modifier le profil d'autrui depuis l'application ; 403 champ role envoyé par un membre ; 400 PATCH vide | Profil modifié | Non, réseau requis | Seul un compte du back-office modifie un rôle ; L'adresse e-mail et le mot de passe ont leurs propres opérations, qui exigent un code ou le mot de passe actuel
+
+== UC-BKO-03 Désactiver / réactiver un compte
+  step UC-BKO-03-4 [users ; devices] POST /users/{id}/deactivation ; deactivateUser
+  step UC-BKO-03-6 [users ; audit_logs] POST /users/{id}/reactivation ; reactivateUser
+POST: • Le compte est désactivé (ou réactivé), ses sessions sont fermées. ; • L'action est journalisée et la personne est informée par e-mail.
+  step  [Opération] Réponse
+  OP POST /users/{id}/deactivation | deactivateUser | Bearer ; Back-office | reason | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 compte du·de la super administrateur·ice ; 409 compte déjà désactivé | Connexion empêchée et toutes les sessions du compte fermées ; Inscriptions aux ramassages à venir annulées ; Adhésions aux brigades CONSERVÉES, pour une éventuelle réactivation ; Si c'était un·e commerçant·e, son commerce est suspendu ; E-mail d'information à la personne, sans le motif ; Motif consigné au journal | Non, réseau requis | Le motif est destiné à l'association, il n'est pas visible du·de la membre ; Les trois effets en cascade sont du service, le contrat ne les exprime pas
+  OP POST /users/{id}/reactivation | reactivateUser | Bearer ; Back-office | — | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 compte déjà actif | Le compte peut à nouveau se connecter ; Les adhésions aux brigades sont retrouvées ; LES INSCRIPTIONS ANNULÉES NE SONT PAS RESTAURÉES ; E-mail d'information ; Action journalisée | Non, réseau requis | Règle explicite du référentiel : les sorties ont peut-être eu lieu, et d'autres ont pris les places
+
+== UC-BKO-04 Supprimer un compte
+  step UC-BKO-04-3 [users ; users_cleanups_register ; reports] POST /users/{id}/deletion ; deleteUser
+POST: • Le compte est supprimé et ses données d'activité sont anonymisées. ; • La personne n'est plus inscrite aux sorties à venir. ; • La personne a reçu un e-mail de confirmation.
+  step  [Opération] Réponse
+  OP POST /users/{id}/deletion | deleteUser | Bearer ; Back-office, à la demande écrite de la personne | emailConfirmation | 204 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 400 emailConfirmation qui ne reprend pas exactement l'adresse du compte ; 403 compte administrateur·ice : seul·e le ou la super administrateur·ice en supprime, par une autre opération | Mêmes effets que deleteMyAccount : deleted_at posé, données personnelles effacées, bilans et participations anonymisés et conservés dans les totaux, désinscription des sorties à venir ; E-mail de confirmation à la personne ; Si c'était le·la dernier·ère référent·e d'une brigade, elle reste Active et apparaît « sans référent·e » | Non, réseau requis | À n'employer qu'à la demande écrite : le contrat ne peut pas vérifier qu'une lettre existe, c'est le journal qui en garde la trace ; Dans les autres cas, on désactive
+
+== UC-BKO-05 Renvoyer l'e-mail de vérification (sans objet)
+  step UC-BKO-05-3 [verification_tokens] POST /registrations ; startRegistration
+POST: • Voir UC-CPT-01 (L1).
+  step  [Opération] Réponse
+  OP POST /registrations | startRegistration | Public | RegistrationStart ; email ; password | 202 ;  | 400 VALIDATION_ERROR ; 409 CONFLICT ; 429 TOO_MANY_REQUESTS | 409 adresse déjà rattachée à un compte, avec de quoi orienter vers la connexion et « Mot de passe oublié » ; 429 moins de 30 secondes entre deux envois, ou plus de 5 par heure | AUCUN COMPTE N'EST CRÉÉ : la saisie est retenue le temps de l'inscription et effacée au bout de 24 h si elle n'aboutit pas ; Code à 6 chiffres envoyé à l'adresse, à usage unique et valable 15 minutes | Non, réseau requis | Une inscription abandonnée ne laisse pas de compte derrière elle
+
+== UC-BKO-06 Exporter la liste des membres (CSV)
+  step UC-BKO-06-2 [data_export_requests ; users ; audit_logs] POST /users/exports ; requestUserExport
+POST: • Le fichier CSV est téléchargé. ; • L'export est tracé.
+  step  [Opération] Réponse
+  OP POST /users/exports | requestUserExport | Bearer ; Back-office | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 403 compte de l'application | Export CSV des membres filtré·es demandé : nom, prénom, e-mail, brigade, rôle, statut ; TOUT EXPORT EST TRACÉ (qui, quand) ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Non, réseau requis | Aucun numéro de téléphone : il n'en est collecté aucun dans tout le projet ; UTF-8, séparateur point-virgule ; Lieu de stockage et durée de conservation du fichier RESTENT À DÉFINIR avec l'association — question RGPD ouverte
+
+== UC-BKO-07 Attribuer / retirer un rôle
+  step UC-BKO-07-4 [users ; users_brigades_lead_brigade ; audit_logs] PATCH /users/{id} ; updateUser
+POST: • Le nouveau rôle est effectif immédiatement. ; • Le changement est journalisé et la personne est notifiée.
+  step  [Opération] Réponse
+  OP PATCH /users/{id} | updateUser | Bearer ; La personne elle-même, ou un compte du back-office | UserUpdate ; firstName ; lastName ; photoUrl ; districtId ; role | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 modifier le profil d'autrui depuis l'application ; 403 champ role envoyé par un membre ; 400 PATCH vide | Profil modifié | Non, réseau requis | Seul un compte du back-office modifie un rôle ; L'adresse e-mail et le mot de passe ont leurs propres opérations, qui exigent un code ou le mot de passe actuel
+
+== UC-BKO-08 Créer / modifier un quartier
+  step UC-BKO-08-5 [districts ; districts_districts] POST /districts ; createDistrict ;  ; PUT /districts/{id} ; updateDistrict
+POST: • Le quartier est enregistré (ou archivé). ; • Les quartiers limitrophes sont à jour.
+  step  [Opération] Réponse
+  OP POST /districts | createDistrict | Bearer ; Back-office | DistrictWrite ; name ; borough ; adjacentDistrictIds | 201 District ; id ; name ; borough ; freshness ; lastCleanupAt ; stalenessPercent ; isArchived ; perimeter | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 409 nom en doublon | Quartier créé avec son arrondissement et ses limitrophes, qui servent aux notifications des sorties | Non, réseau requis | Le périmètre n'est pas saisi en V1 : les limitrophes sont indiqués à la main
+  OP PUT /districts/{id} | updateDistrict | Bearer ; Back-office | DistrictWrite ; name ; borough ; adjacentDistrictIds | 200 District ; id ; name ; borough ; freshness ; lastCleanupAt ; stalenessPercent ; isArchived ; perimeter | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 nom en doublon | Nom, arrondissement et liste des limitrophes remplacés | Non, réseau requis | Un PUT : la liste des limitrophes est remplacée en entier, et en retirer un se fait en l'omettant
+
+== UC-BKO-11 Ajouter / retirer un·e référent·e
+  step UC-BKO-11-4 [users_brigades_lead_brigade ; users_brigades_join ; brigades ; districts ; audit_logs] POST /brigades/{id}/leaders ; addBrigadeLeader
+POST: • Le ou la membre est référent·e de la brigade (ou n'est plus référent·e après retrait). ; • La personne a été notifiée.
+  step  [Opération] Réponse
+  OP POST /brigades/{id}/leaders | addBrigadeLeader | Bearer ; Back-office | userId | 201 Brigade ; id ; type ; name ; status ; districtId ; foundedOn ; description ; photoUrl ; leaders ; memberCount ; plannedClosingDate ; statistics | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 compte désactivé ; 409 déjà référent·e de cette brigade | Rôle de référent·e attribué POUR CETTE BRIGADE ; Rattachement à la brigade si la personne n'en était pas membre ; La personne est notifiée | Non, réseau requis | Rôle de brigade et non rôle global — ADR 0009
+
+== UC-BKO-13 Inviter un commerce partenaire
+  step UC-BKO-13-3 [shops ; districts ; users] POST /shops ; createShop
+  step UC-BKO-13-4 [shops ; verification_tokens] POST /shops/{id}/invitation ; resendShopInvitation
+POST: • Voir UC-COM-01 (L6).
+  step  [Opération] Réponse
+  OP POST /shops | createShop | Bearer ; Back-office — 403 pour un compte de l'application | ShopCreation ; name ; address ; merchantEmail | 201 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 400 adresse introuvable à la géolocalisation ; 409 adresse e-mail déjà rattachée à un autre commerce | Commerce créé Actif, quartier de rattachement calculé depuis l'adresse ; Invitation envoyée par e-mail au·à la commerçant·e pour créer son compte | Non, réseau requis | L'échec d'envoi NE FAIT PAS échouer la création : l'e-mail part par un travail de fond, et l'invitation se renvoie (resendShopInvitation)
+  OP POST /shops/{id}/invitation | resendShopInvitation | Bearer ; Back-office | — | 202 ;  | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 invitation déjà acceptée : le compte existe | Nouvelle invitation envoyée par e-mail, avec un nouveau lien valable 7 jours — l'ancien ne se prolonge pas | Non, réseau requis | L'e-mail part par la file de travaux (ADR 0017) : la réponse dit que la demande est acceptée, pas que le message est arrivé
+
+== UC-BKO-14 Modifier la fiche d'un commerce
+  step UC-BKO-14-2 [shops ; districts] PATCH /shops/{id} ; updateShop
+  step UC-BKO-14-3 [shops] PUT /shops/{id}/trust-mode ; setShopTrustMode
+POST: • Voir UC-COM-11 (L6).
+  step  [Opération] Réponse
+  OP PATCH /shops/{id} | updateShop | Bearer ; Back-office — 403 pour un·e commerçant·e | ShopUpdate ; name ; address ; merchantEmail | 200 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 commerçant·e, qui tient sa vitrine par updateStorefront ; 409 adresse e-mail déjà rattachée ailleurs | Nom, adresse ou adresse e-mail modifiés ; Un changement d'adresse RECALCULE le quartier de rattachement ; Un changement d'adresse e-mail ENVOIE UNE NOUVELLE INVITATION : c'est un transfert de compte ; Chaque modification est enregistrée à l'historique du commerce | Non, réseau requis | Partage explicite : l'adresse appartient à l'association, la vitrine au·à la commerçant·e
+  OP PUT /shops/{id}/trust-mode | setShopTrustMode | Bearer ; Back-office — le commerce ne se l'accorde pas lui-même | isEnabled | 200 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 compte de l'application | En mode confiance, redeemPerks renvoie une commande DÉJÀ VALIDÉE et les points sont débités sans que personne ait présenté son écran ; Historisé comme toute modification de la fiche | Non, réseau requis | Idempotente ; C'est une confiance accordée au commerce
+
+== UC-BKO-17 Gérer le catalogue d'articles
+  step UC-BKO-17-4 [equipment] POST /equipment ; createEquipmentItem ;  ; PATCH /equipment/{id} ; updateEquipmentItem
+POST: • L'article est enregistré dans le catalogue (ou archivé). ; • Le questionnaire d'inscription est à jour.
+  step  [Opération] Réponse
+  OP POST /equipment | createEquipmentItem | Bearer ; Back-office | EquipmentItemWrite ; name ; kind ; askedAtRegistration ; blocksRegistration ; lowStockThreshold | 201 EquipmentItem ; id ; name ; kind ; askedAtRegistration ; blocksRegistration ; lowStockThreshold ; isArchived | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 409 nom déjà porté par un article, archivé compris | Article ajouté au catalogue, SANS stock : le stock résulte des sorties et des retours, jamais d'une saisie | Non, réseau requis | —
+  OP PATCH /equipment/{id} | updateEquipmentItem | Bearer ; Back-office | EquipmentItemWrite ; name ; kind ; askedAtRegistration ; blocksRegistration ; lowStockThreshold | 200 EquipmentItem ; id ; name ; kind ; askedAtRegistration ; blocksRegistration ; lowStockThreshold ; isArchived | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 nom déjà porté par un autre article | Changer askedAtRegistration ou blocksRegistration change le questionnaire des PROCHAINES sorties | Non, réseau requis | Les inscriptions déjà prises ne sont pas rejouées : la réservation reste telle qu'elle a été calculée ce jour-là
+
+== UC-BKO-18 Gérer les catégories de déchets
+  step UC-BKO-18-3 [waste_categories] POST /waste-categories ; createWasteCategory ;  ; PUT /waste-categories/{id} ; updateWasteCategory
+POST: • La liste des catégories est à jour pour les prochains bilans.
+  step  [Opération] Réponse
+  OP POST /waste-categories | createWasteCategory | Bearer ; Back-office | name | 201 WasteCategory ; id ; name ; displayOrder ; isActive | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 409 nom en doublon | Catégorie créée active, en dernière position ; Elle apparaît dans les PROCHAINS bilans | Non, réseau requis | Les bilans passés ne sont pas rouverts pour une colonne qui n'existait pas quand on pesait
+  OP PUT /waste-categories/{id} | updateWasteCategory | Bearer ; Back-office | name ; displayOrder | 200 WasteCategory ; id ; name ; displayOrder ; isActive | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 nom en doublon | Nom ou ordre d'affichage changés ; RENOMMER NE TOUCHE PAS AUX BILANS PASSÉS : ils référencent la catégorie par son identifiant et affichent donc le nouveau nom | Non, réseau requis | L'ordre est celui du formulaire de bilan, décidé par l'association : deux écrans qui trieraient autrement feraient saisir les kilos dans la mauvaise ligne
+
+== UC-BKO-19 Régler le poids moyen par sac
+  step UC-BKO-19-3 [settings] PATCH /data-settings ; updateDataSettings
+POST: • Le nouveau poids moyen s'applique aux prochains bilans estimés. ; • La modification est tracée.
+  step  [Opération] Réponse
+  OP PATCH /data-settings | updateDataSettings | Bearer ; Back-office | averageBagWeightKg ; reportDeadlineDays ; validationThresholds ; historicalCounters | 200 DataSettings ; averageBagWeightKg ; reportDeadlineDays ; validationThresholds ; historicalCounters | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 400 pourcentage au-delà de 100, ou valeur négative | Réglages enregistrés ; AUCUN N'EST RÉTROACTIF : ils s'appliquent aux bilans reçus ensuite ; Modifier le socle RECALCULE les compteurs publics ; Chaque modification est tracée avec l'ancienne et la nouvelle valeur | Non, réseau requis | Le poids moyen est copié dans chaque bilan estimé : corriger le réglage ne réécrit pas l'historique ; Compteurs publics mis à jour au plus tard toutes les heures
+
+== UC-BKO-20 Saisir le socle historique
+  step UC-BKO-20-3 [historical_counters ; audit_logs] PATCH /data-settings ; updateDataSettings
+POST: • Le socle est enregistré. ; • Les compteurs publics sont à jour.
+  step  [Opération] Réponse
+  OP PATCH /data-settings | updateDataSettings | Bearer ; Back-office | averageBagWeightKg ; reportDeadlineDays ; validationThresholds ; historicalCounters | 200 DataSettings ; averageBagWeightKg ; reportDeadlineDays ; validationThresholds ; historicalCounters | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 400 pourcentage au-delà de 100, ou valeur négative | Réglages enregistrés ; AUCUN N'EST RÉTROACTIF : ils s'appliquent aux bilans reçus ensuite ; Modifier le socle RECALCULE les compteurs publics ; Chaque modification est tracée avec l'ancienne et la nouvelle valeur | Non, réseau requis | Le poids moyen est copié dans chaque bilan estimé : corriger le réglage ne réécrit pas l'historique ; Compteurs publics mis à jour au plus tard toutes les heures
+
+== UC-BKO-21 Gérer la liste des présent·es
+  step UC-BKO-21-3 [users_cleanups_register ; cleanups ; audit_logs] PUT /cleanups/{id}/attendance ; recordAttendance
+POST: • La liste des présent·es est à jour. ; • La correction est tracée. ; • Les statistiques sont recalculées.
+  step  [Opération] Réponse
+  OP PUT /cleanups/{id}/attendance | recordAttendance | Bearer ; Organisateur·rice, ou admin pour corriger | AttendanceRecord ; presentUserIds ; guestCount ; occurredAt | 200 CleanupRegistrationList ; items[].user ; items[].registeredAt ; items[].missingEquipment ; items[].isPresent ; equipment ; guestCount | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 ramassage ni En cours ni Terminé ; 409 personne qui n'est pas membre de la brigade | Présences enregistrées : une personne absente de la liste est marquée absente ; Chaque présence validée compte comme PARTICIPATION — points, XP, chiffres de la brigade ; Les heures bénévoles se calculent d'ici : présent·es × durée réelle du bilan ; RETIRER UNE PRÉSENCE NE RETIRE PAS L'XP : les 10 points partent par une opération de correction visible dans l'historique, les statistiques sont recalculées, le niveau n'est jamais retiré | Non, réseau requis | UN PUT, donc idempotent par nature ; Participant·es sans compte comptés en nombre, sans points ; occurredAt et clé d'idempotence
+
+== UC-BKO-22 Définir le lieu et la date d'un grand événement
+  step UC-BKO-22-4 [cleanups ; districts] POST /public-events ; createPublicEvent ;  ; PUT /public-events/{id} ; updatePublicEvent
+POST: • Le grand événement a un lieu et une date valides. ; • Son QR code de présence peut être généré (UC-RAM-15, L3).
+  step  [Opération] Réponse
+  OP POST /public-events | createPublicEvent | Bearer ; Back-office | PublicEventWrite ; title ; startAt ; endAt ; meetingPlace ; latitude ; longitude ; infoNote ; participatingBrigadeIds | 201 Cleanup ; id ; type ; brigadeId ; title ; status ; startAt ; endAt ; registrationClosesAt ; meetingPlace ; latitude ; longitude ; themeId ; infoNote ; organizer ; organizerIsLeader ; swimmersOnly ; registeredCount ; equipment ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 400 date passée, ou fin avant le début ; 409 brigade désignée non Active | Grand événement créé ; Il sert à générer le QR code de présence et à porter le bilan saisi par l'association | Non, réseau requis | Il n'appartient à aucune brigade : ni inscription, ni notification dans l'application — les inscriptions se font sur le site
+  OP PUT /public-events/{id} | updatePublicEvent | Bearer ; Back-office | PublicEventWrite ; title ; startAt ; endAt ; meetingPlace ; latitude ; longitude ; infoNote ; participatingBrigadeIds | 200 Cleanup ; id ; type ; brigadeId ; title ; status ; startAt ; endAt ; registrationClosesAt ; meetingPlace ; latitude ; longitude ; themeId ; infoNote ; organizer ; organizerIsLeader ; swimmersOnly ; registeredCount ; equipment ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 ramassage de brigade, qui se modifie par updateCleanup | Date, lieu, note et brigades participantes remplacés ; AUCUNE NOTIFICATION, même en cas de changement de date | Non, réseau requis | C'est le site de l'association qui informe ; Un PUT : la liste des brigades est remplacée en entier
+
+== UC-BKO-23 Associer les brigades concernées
+  step UC-BKO-23-2 [cleanups_brigades ; cleanups] PUT /public-events/{id} ; updatePublicEvent
+POST: • Le grand événement indique ses brigades participantes. ; • La liste du matériel à préparer est établie.
+  step  [Opération] Réponse
+  OP PUT /public-events/{id} | updatePublicEvent | Bearer ; Back-office | PublicEventWrite ; title ; startAt ; endAt ; meetingPlace ; latitude ; longitude ; infoNote ; participatingBrigadeIds | 200 Cleanup ; id ; type ; brigadeId ; title ; status ; startAt ; endAt ; registrationClosesAt ; meetingPlace ; latitude ; longitude ; themeId ; infoNote ; organizer ; organizerIsLeader ; swimmersOnly ; registeredCount ; equipment ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 ramassage de brigade, qui se modifie par updateCleanup | Date, lieu, note et brigades participantes remplacés ; AUCUNE NOTIFICATION, même en cas de changement de date | Non, réseau requis | C'est le site de l'association qui informe ; Un PUT : la liste des brigades est remplacée en entier
+
+== UC-BKO-24 Consulter le stock et le matériel par brigade
+  step UC-BKO-24-4 [data_export_requests ; equipment] POST /equipment/inventory/exports ; requestEquipmentInventoryExport
+POST: • Le stock et le matériel par brigade ont été consultés. ; • Si demandé, l'export CSV est téléchargé.
+  step  [Opération] Réponse
+  OP POST /equipment/inventory/exports | requestEquipmentInventoryExport | Bearer ; Back-office | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 403 compte de l'application | Export CSV de l'inventaire demandé ; Tracé comme tous les exports du back-office, bien qu'il ne porte aucune donnée personnelle ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Non, réseau requis | Reprend les filtres de getEquipmentInventory : l'export rend la vue affichée
+
+== UC-BKO-25 Gérer les niveaux
+  step UC-BKO-25-3 [levels] PUT /levels/{number} ; updateLevel
+POST: • Les noms et illustrations des niveaux sont à jour.
+  step  [Opération] Réponse
+  OP PUT /levels/{number} | updateLevel | Bearer ; Back-office | name ; imageUrl | 200 Level ; number ; name ; xpThreshold ; imageUrl | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 404 niveau inconnu | Nom ou illustration du niveau changés | Non, réseau requis | LE SEUIL D'XP N'EST PAS MODIFIABLE : le barème est fixé par L5, et le champ est absent du corps ; Exactement cinquante niveaux : aucune création, aucune suppression
+
+== UC-BKO-26 Gérer le catalogue de badges
+  step UC-BKO-26-3 [badges ; levels ; users_badges] POST /badges ; createBadge
+POST: • Le catalogue de badges est à jour.
+  step  [Opération] Réponse
+  OP POST /badges | createBadge | Bearer ; Back-office | name ; imageUrl ; condition ; cleanupId | 201 Badge ; id ; name ; imageUrl ; origin ; levelNumber ; cleanupId ; obtainedAt ; isEquipped | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 400 origin: level — seuls des badges d'événement se créent ici | Badge ajouté au catalogue, VISIBLE GRISÉ dans la galerie de tout le monde, avec sa condition | Non, réseau requis | Aucun badge n'est codé en dur : création sans intervention de l'équipe de développement, nombre non limité ; L'attribution se fait ensuite
+
+== UC-BKO-27 Publier une nouvelle version de charte
+  step UC-BKO-27-3 [legal_document_versions ; users] POST /charter-versions ; publishCharterVersion
+POST: • La nouvelle version est publiée et datée. ; • L'historique des versions est conservé.
+  step  [Opération] Réponse
+  OP POST /charter-versions | publishCharterVersion | Bearer ; Back-office | type ; title ; content ; isMajor ; changeSummary | 201 Charter ; id ; type ; title ; versionNumber ; isMajor ; changeSummary ; content ; publishedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 400 version majeure sans résumé des changements | Nouvelle version publiée et FIGÉE : aucune opération ne la modifiera ; Présentée aux membres à leur prochaine ouverture, SANS bloquer l'accès — sauf la charte de bonne conduite, qui bloque la messagerie ; Historique conservé, les acceptations passées continuent de désigner leur version | Non, réseau requis | Toute correction crée une nouvelle version : c'est ce qui donne sa valeur à une acceptation datée
+
+== UC-BKO-28 Exporter le registre des consentements (V2)
+POST: • Le fichier est téléchargé. ; • L'export est tracé.
+  step  [Opération] Réponse
+
+== UC-BKO-29 Créer un compte administrateur·ice
+  step UC-BKO-29-4 [users ; verification_tokens] POST /admin-accounts ; createAdminAccount
+POST: • Le compte administrateur·ice est créé. ; • Le ou la nouvel·le administrateur·ice a reçu son lien.
+  step  [Opération] Réponse
+  OP POST /admin-accounts | createAdminAccount | Bearer ; Super administrateur·ice seulement — 403 pour un·e admin | AdminAccountCreation ; email ; firstName ; lastName | 201 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 409 adresse déjà utilisée, y compris par un compte de bénévole | Compte créé SANS mot de passe ; Lien d'activation envoyé : la personne se connecte en deux temps, et le compte ne peut pas ouvrir de session d'ici là | Non, réseau requis | Un des trois pouvoirs que le référentiel ne délègue pas
+
+== UC-BKO-30 Consulter les comptes administrateur·ices
+POST: • La fiche du compte a été consultée.
+  step  [Opération] Réponse
+
+== UC-BKO-31 Modifier un compte administrateur·ice
+  step UC-BKO-31-3 [users ; audit_logs] PATCH /users/{id} ; updateUser
+POST: • Le compte administrateur·ice est à jour. ; • La modification est tracée.
+  step  [Opération] Réponse
+  OP PATCH /users/{id} | updateUser | Bearer ; La personne elle-même, ou un compte du back-office | UserUpdate ; firstName ; lastName ; photoUrl ; districtId ; role | 200 UserAccount ; id ; email ; firstName ; lastName ; photoUrl ; role ; status ; districtId ; onboardingSeenAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 modifier le profil d'autrui depuis l'application ; 403 champ role envoyé par un membre ; 400 PATCH vide | Profil modifié | Non, réseau requis | Seul un compte du back-office modifie un rôle ; L'adresse e-mail et le mot de passe ont leurs propres opérations, qui exigent un code ou le mot de passe actuel
+
+== UC-BKO-32 Supprimer un compte administrateur·ice
+  step UC-BKO-32-3 [users ; devices] DELETE /admin-accounts/{id} ; deleteAdminAccount
+POST: • Le compte administrateur·ice est supprimé. ; • La suppression est tracée.
+  step  [Opération] Réponse
+  OP DELETE /admin-accounts/{id} | deleteAdminAccount | Bearer ; Super administrateur·ice seulement | — | 204 ;  | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 son propre compte : sans cette règle, le back-office pourrait se retrouver sans signataire ; 403 compte qui n'est pas administrateur·ice, qui se supprime par deleteUser | Compte supprimé ; TOUTES ses sessions révoquées immédiatement ; L'activité du compte — bilans validés, corrections, signatures — reste rattachée et tracée | Non, réseau requis | Distincte de deleteUser : ici l'association retire un accès, là elle exécute un droit à l'effacement
+
+### Fonctionnalité : Consulter les indicateurs et tableaux de bord
+
+== UC-BKO-33 Consulter le tableau de bord
+POST: • Les indicateurs sont affichés, éventuellement filtrés. ; • Si un export a eu lieu, le fichier est téléchargé et l'export est tracé.
+  step  [Opération] Réponse
+
+== UC-BKO-34 Consulter et filtrer les bilans à vérifier
+POST: • La liste est affichée selon les filtres choisis. ; • Si un bilan a été ouvert, son détail est affiché. ; • Aucune donnée n'est modifiée.
+  step  [Opération] Réponse
+
+== UC-BKO-35 Valider un bilan tel quel
+  step UC-BKO-35-4 [reports ; audit_logs] POST /reports/{id}/validation ; validateReport
+POST: • Le bilan est au statut « Validé ». ; • Les compteurs publics en tiennent compte. ; • La validation est tracée. ; • Le·la référent·e a été notifié·e.
+  step  [Opération] Réponse
+  OP POST /reports/{id}/validation | validateReport | Bearer ; Back-office | comment ; wasteQuantities ; bagCount ; actualDurationMinutes ; participantCount | 200 Report ; id ; cleanupId ; mode ; status ; wasteQuantities ; bagCount ; averageBagWeightKg ; totalWeightKg ; actualDurationMinutes ; participantCount ; themeItemCounts ; photoUrl ; comment ; reviewComment ; hasOutOfRangeValues ; isEnteredByAdmin ; originalValues ; occurredAt ; createdAt ; submittedAt ; reviewedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 bilan déjà traité, avec son statut actuel ; 400 valeurs corrigées sans motif | Statut → Validé, et le bilan entre dans les compteurs publics ; Avec des valeurs : les valeurs d'origine sont CONSERVÉES et l'organisateur·rice est notifié·e avec le motif ; Le·la référent·e est notifié·e à chaque décision | Non, réseau requis | Sans valeurs, c'est « valider tel quel » et le commentaire est facultatif ; La décision de l'administrateur·ice prime sur les seuils ; Compteurs publics mis à jour au plus tard toutes les heures
+
+== UC-BKO-36 Corriger puis valider un bilan
+  step UC-BKO-36-4 [reports ; report_corrections ; reports_waste_categories] POST /reports/{id}/validation ; validateReport
+POST: • Le bilan est corrigé et au statut « Validé ». ; • Les valeurs d'origine et corrigées sont conservées avec le motif. ; • Les compteurs publics en tiennent compte. ; • Le·la référent·e a été notifié·e.
+  step  [Opération] Réponse
+  OP POST /reports/{id}/validation | validateReport | Bearer ; Back-office | comment ; wasteQuantities ; bagCount ; actualDurationMinutes ; participantCount | 200 Report ; id ; cleanupId ; mode ; status ; wasteQuantities ; bagCount ; averageBagWeightKg ; totalWeightKg ; actualDurationMinutes ; participantCount ; themeItemCounts ; photoUrl ; comment ; reviewComment ; hasOutOfRangeValues ; isEnteredByAdmin ; originalValues ; occurredAt ; createdAt ; submittedAt ; reviewedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 bilan déjà traité, avec son statut actuel ; 400 valeurs corrigées sans motif | Statut → Validé, et le bilan entre dans les compteurs publics ; Avec des valeurs : les valeurs d'origine sont CONSERVÉES et l'organisateur·rice est notifié·e avec le motif ; Le·la référent·e est notifié·e à chaque décision | Non, réseau requis | Sans valeurs, c'est « valider tel quel » et le commentaire est facultatif ; La décision de l'administrateur·ice prime sur les seuils ; Compteurs publics mis à jour au plus tard toutes les heures
+
+== UC-BKO-37 Saisir un bilan à la place d'un·e référent·e
+  step UC-BKO-37-4 [reports ; reports_waste_categories ; reports_theme_items] POST /cleanups/{id}/report-substitution ; submitReportOnBehalf
+POST: • Le bilan existe au statut « Validé », avec la mention « saisi par l'administrateur·ice ». ; • Les compteurs publics en tiennent compte. ; • La saisie est tracée. ; • Le·la référent·e a été informé·e.
+  step  [Opération] Réponse
+  OP POST /cleanups/{id}/report-substitution | submitReportOnBehalf | Bearer ; Admin | ReportSubstitution ; report ; reason | 201 Report ; id ; cleanupId ; mode ; status ; wasteQuantities ; bagCount ; averageBagWeightKg ; totalWeightKg ; actualDurationMinutes ; participantCount ; themeItemCounts ; photoUrl ; comment ; reviewComment ; hasOutOfRangeValues ; isEnteredByAdmin ; originalValues ; occurredAt ; createdAt ; submittedAt ; reviewedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 sortie qui a déjà un bilan, y compris « À corriger » ; 409 sortie qui n'est pas passée | Bilan saisi et VALIDÉ DIRECTEMENT, avec la mention « saisi par l'administrateur·ice » visible de tout le monde ; Motif obligatoire ; Le·la référent·e est informé·e, avec le motif | Non, réseau requis | Sans cette opération, une sortie qui a eu lieu resterait hors des compteurs ; Un chiffre saisi par l'association ne doit pas pouvoir se faire passer pour un chiffre du terrain
+
+== UC-BKO-38 Relancer les bilans en retard (côté système)
+POST: • Les référent·e·s concerné·e·s ont été relancés. ; • Chaque relance est tracée. ; • Les bilans toujours en retard sont signalés à l'administrateur·ice.
+  step  [Opération] Réponse
+
+== UC-BKO-39 Paramétrer les seuils de validation
+  step UC-BKO-39-3 [settings] PATCH /data-settings ; updateDataSettings
+POST: • Les seuils de validation et le délai de saisie sont à jour. ; • Ils s'appliquent aux prochains bilans. ; • La modification est tracée.
+  step  [Opération] Réponse
+  OP PATCH /data-settings | updateDataSettings | Bearer ; Back-office | averageBagWeightKg ; reportDeadlineDays ; validationThresholds ; historicalCounters | 200 DataSettings ; averageBagWeightKg ; reportDeadlineDays ; validationThresholds ; historicalCounters | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 400 pourcentage au-delà de 100, ou valeur négative | Réglages enregistrés ; AUCUN N'EST RÉTROACTIF : ils s'appliquent aux bilans reçus ensuite ; Modifier le socle RECALCULE les compteurs publics ; Chaque modification est tracée avec l'ancienne et la nouvelle valeur | Non, réseau requis | Le poids moyen est copié dans chaque bilan estimé : corriger le réglage ne réécrit pas l'historique ; Compteurs publics mis à jour au plus tard toutes les heures
+
+== UC-BKO-40 Consulter l'historique des corrections
+POST: • La liste ou le détail demandé est affiché. ; • Aucune donnée n'est modifiée.
+  step  [Opération] Réponse
+
+### Fonctionnalité : Demander une correction ou rejeter un bilan
+
+== UC-BKO-68 Demander une correction d'un bilan
+  step UC-BKO-68-3 [reports ; audit_logs] POST /reports/{id}/correction-request ; requestReportCorrection
+  step UC-BKO-68-5 [reports ; reports_waste_categories ; reports_theme_items] PUT /cleanups/{id}/report ; submitReport
+  step  [Opération] Réponse
+  OP POST /reports/{id}/correction-request | requestReportCorrection | Bearer ; Back-office | comment | 200 Report ; id ; cleanupId ; mode ; status ; wasteQuantities ; bagCount ; averageBagWeightKg ; totalWeightKg ; actualDurationMinutes ; participantCount ; themeItemCounts ; photoUrl ; comment ; reviewComment ; hasOutOfRangeValues ; isEnteredByAdmin ; originalValues ; occurredAt ; createdAt ; submittedAt ; reviewedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 bilan déjà traité, avec son statut actuel | Statut → À corriger : le bilan n'entre pas dans les compteurs ; Commentaire obligatoire, qui dit QUOI corriger ; L'organisateur·rice est notifié·e et le bilan s'ouvre en modification dans l'application ; Renvoyé, il repasse « À vérifier » et revient dans la file | Non, réseau requis | La différence avec le rejet : une demande de correction attend quelque chose de la personne, un rejet clôt l'affaire
+  OP PUT /cleanups/{id}/report | submitReport | Bearer ; Organisateur·rice — référent·e ou référent·e éphémère — ou admin | ReportSubmission ; id ; mode ; wasteQuantities ; bagCount ; actualDurationMinutes ; themeItemCounts ; photoUrl ; comment ; occurredAt | 200 Report ; id ; cleanupId ; mode ; status ; wasteQuantities ; bagCount ; averageBagWeightKg ; totalWeightKg ; actualDurationMinutes ; participantCount ; themeItemCounts ; photoUrl ; comment ; reviewComment ; hasOutOfRangeValues ; isEnteredByAdmin ; originalValues ; occurredAt ; createdAt ; submittedAt ; reviewedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 400 identifiant qui n'est pas un UUIDv7 ; 409 ramassage À venir ou annulé : la saisie exige En cours ou Terminé ; 409 bilan déjà validé : il ne se corrige plus | Bilan enregistré au statut « À vérifier » et envoyé au contrôle de l'association ; En mode Estimation, le serveur calcule les kilos depuis le nombre de sacs, marque le bilan « estimé » et Y COPIE le poids moyen employé, pour que l'historique ne bouge plus ; Le total et le nombre de participant·es sont CALCULÉS par le serveur, jamais envoyés | Non, réseau requis | UN PUT, donc rejouable à l'identique : c'est ce que fait la file hors-ligne au retour du réseau ; occurredAt et clé d'idempotence ; Saisie hors réseau : cas d'usage central du produit et critère de recette (ADR 0006)
+POST: • Le bilan est au statut « À corriger ». ; • L'organisateur·rice a reçu le commentaire. ; • L'action est tracée.
+
+== UC-BKO-69 Rejeter un bilan
+  step UC-BKO-69-3 [reports ; audit_logs] POST /reports/{id}/rejection ; rejectReport
+  step  [Opération] Réponse
+  OP POST /reports/{id}/rejection | rejectReport | Bearer ; Back-office | reason | 200 Report ; id ; cleanupId ; mode ; status ; wasteQuantities ; bagCount ; averageBagWeightKg ; totalWeightKg ; actualDurationMinutes ; participantCount ; themeItemCounts ; photoUrl ; comment ; reviewComment ; hasOutOfRangeValues ; isEnteredByAdmin ; originalValues ; occurredAt ; createdAt ; submittedAt ; reviewedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 bilan déjà traité, avec son statut actuel | Statut → Rejeté, motif obligatoire ; Le bilan n'entre NI dans les compteurs NI dans les classements, et reste consultable dans l'historique ; L'organisateur·rice est notifié·e avec le motif | Non, réseau requis | LE BILAN NE PEUT PLUS ÊTRE MODIFIÉ : aucune opération ne revient sur un rejet ; Si le bilan est seulement à revoir, c'est une demande de correction qu'il faut
+POST: • Le bilan est au statut « Rejeté ». ; • L'organisateur·rice a reçu le motif. ; • L'action est tracée.
+
+### Fonctionnalité : Gérer la FAQ
+
+== UC-BKO-42 Consulter les FAQ
+POST: • La liste ou le détail est affiché. ; • Aucune donnée n'est modifiée.
+  step  [Opération] Réponse
+
+== UC-BKO-43 Créer une FAQ sans ticket
+  step UC-BKO-43-3 [faq_questions ; faq_categories] POST /faq-questions ; createFaqQuestion
+POST: • La FAQ existe au statut « Publié » et est visible dans l'application. ; • La création est tracée.
+  step  [Opération] Réponse
+  OP POST /faq-questions | createFaqQuestion | Bearer ; Back-office | FaqQuestionWrite ; question ; answer ; categoryId ; sourceTicketId ; confirmDuplicate | 201 FaqQuestion ; id ; question ; answer ; categoryId ; categoryName ; status ; position ; sourceTicketId | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 question très proche dans la catégorie : c'est un AVERTISSEMENT, que confirmDuplicate lève ; 409 ticket déjà transformé : c'est un refus, et la réponse porte l'identifiant de la question existante | Question créée en BROUILLON, invisible du site ; Placée en dernière position de sa catégorie | Non, réseau requis | Deux 409 de nature différente : l'un se lève, l'autre refuse
+
+== UC-BKO-44 Modifier une FAQ dépubliée
+  step UC-BKO-44-3 [faq_questions ; faq_categories] PATCH /faq-questions/{id} ; updateFaqQuestion
+POST: • La FAQ est modifiée et reste « Dépublié ». ; • La modification est tracée.
+  step  [Opération] Réponse
+  OP PATCH /faq-questions/{id} | updateFaqQuestion | Bearer ; Back-office | FaqQuestionWrite ; question ; answer ; categoryId ; sourceTicketId ; confirmDuplicate | 200 FaqQuestion ; id ; question ; answer ; categoryId ; categoryName ; status ; position ; sourceTicketId | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 doublon dans la catégorie | LA MODIFICATION NE CHANGE PAS LE STATUT : une question publiée reste publiée et est mise à jour sur le site dès l'enregistrement ; Changer de catégorie la place EN DERNIÈRE POSITION de la nouvelle | Non, réseau requis | Il n'y a pas de relecture entre la saisie et la mise en ligne, et c'est assumé
+
+== UC-BKO-45 Dépublier ou republier une FAQ
+  step UC-BKO-45-2 [faq_questions] PUT /faq-questions/{id}/publication ; setFaqQuestionPublication
+POST: • La FAQ est « Publié » ou « Dépublié ». ; • L'application reflète ce statut. ; • Le changement est tracé.
+  step  [Opération] Réponse
+  OP PUT /faq-questions/{id}/publication | setFaqQuestionPublication | Bearer ; Back-office | isPublished | 200 FaqQuestion ; id ; question ; answer ; categoryId ; categoryName ; status ; position ; sourceTicketId | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 publication d'une question incomplète — question, réponse et catégorie exigées, en nommant ce qui manque | Publier met la question en ligne ; Dépublier la passe au statut « Masquée » : elle quitte le site et reste au back-office | Non, réseau requis | Interrupteur IDEMPOTENT : poser le statut courant renvoie 200 ; Une question masquée ne redevient jamais « Brouillon »
+
+### Fonctionnalité : Gérer les transactions et les reçus fiscaux
+
+== UC-BKO-50 Archiver une transaction
+  step UC-BKO-50-1 [transactions ; contains ; perks ; point_operations] POST /shops/{id}/redemption ; redeemPerks
+POST: • La transaction est archivée au statut « Validée ». ; • Points et stock sont débités.
+  step  [Opération] Réponse
+  OP POST /shops/{id}/redemption | redeemPerks | Bearer ; Bénévole authentifié·e | RedemptionRequest ; lines | 201 Transaction ; id ; shopId ; volunteerFirstName ; volunteerUserId ; status ; lines ; totalPointsCost ; amountDue ; qrToken ; qrExpiresAt ; validatedAt ; cancelledAt ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 solde insuffisant, niveau minimum, nombre de ramassages, limite par personne ou stock — le refus dit lequel ; 409 commerce suspendu ; 409 ou 400 dotation en pause, archivée, ou d'un autre commerce | Commande créée EN ATTENTE et jeton rendu pour le QR code ; ELLE NE DÉBITE RIEN : les points restent au·à la bénévole jusqu'au scan, et la commande expire au bout de CINQ MINUTES sans rien avoir prélevé ; En mode confiance, la commande est validée sans scan et la réponse porte déjà le statut validated | Non, réseau requis | Pas de clé d'idempotence et pas d'occurredAt : on commande au comptoir, c'est une action synchrone
+
+== UC-BKO-51 Consulter le journal des transactions archivées
+POST: • La liste filtrée ou le détail est affiché. ; • La consultation est tracée.
+  step  [Opération] Réponse
+
+== UC-BKO-52 Annuler une transaction archivée
+  step UC-BKO-52-2 [transactions ; point_operations ; perks] POST /transactions/{id}/cancellation ; cancelTransaction
+POST: • La transaction est au statut « Annulée ». ; • Points et stock sont recrédités. ; • L'annulation est tracée et notifiée.
+  step  [Opération] Réponse
+  OP POST /transactions/{id}/cancellation | cancelTransaction | Bearer ; Back-office seulement : ni le commerce, ni le·la bénévole | TransactionCancellation ; reason | 200 Transaction ; id ; shopId ; volunteerFirstName ; volunteerUserId ; status ; lines ; totalPointsCost ; amountDue ; qrToken ; qrExpiresAt ; validatedAt ; cancelledAt ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 commerce ou bénévole ; 409 échange en attente, expiré ou déjà annulé | Points recrédités par une OPÉRATION DE CORRECTION visible dans l'historique, jamais par réécriture ; Stock de la dotation recrédité en même temps ; Échange exclu de la valorisation annuelle, du relevé d'utilisation, du cumul par membre et du reçu fiscal ; Il reste dans l'historique du commerce, distingué des échanges validés | Non, réseau requis | Motif obligatoire, imposé par le schéma ; Le registre est en ajout seul
+
+== UC-BKO-53 Exporter le journal des transactions (CSV)
+  step UC-BKO-53-2 [data_export_requests ; transactions] POST /transactions/exports ; requestTransactionExport
+POST: • Un fichier CSV a été téléchargé. ; • L'export est tracé.
+  step  [Opération] Réponse
+  OP POST /transactions/exports | requestTransactionExport | Bearer ; Back-office | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 403 compte de l'application | Export CSV du journal demandé, avec les filtres affichés ; Tracé comme tous les exports du back-office ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Non, réseau requis | LES MEMBRES NE SONT IDENTIFIÉ·ES QUE PAR LEUR IDENTIFIANT : ni nom, ni prénom, ni e-mail — un fichier nominatif qui circule deviendrait un fichier de bénévoles
+
+== UC-BKO-54 Établir et envoyer le relevé de transactions
+  step UC-BKO-54-3 [statements ; shops] POST /statements/{id}/issuance ; issueStatement
+POST: • Le ou la commerçant·e a reçu son relevé. ; • La demande est au statut « Envoyée ». ; • L'envoi est tracé.
+  step  [Opération] Réponse
+  OP POST /statements/{id}/issuance | issueStatement | Bearer ; Back-office | — | 200 Statement ; id ; shopId ; shopName ; periodStart ; periodEnd ; status ; pdfUrl ; requestedAt ; sentAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 demande déjà envoyée : un relevé reçu ne se remplace pas en silence | PDF généré — produits, quantités et dates des transactions VALIDÉES de la période — et envoyé au commerce | Non, réseau requis | REJOUABLE : c'est le traitement de l'échec d'envoi, et ce qu'on fait après avoir annulé des transactions erronées ; Aucun coût n'y figure ; PDF depuis un gabarit HTML (ADR 0023)
+
+== UC-BKO-55 Enregistrer une convention-cadre de don
+  step UC-BKO-55-4 [framework_agreements ; donors] POST /framework-agreements ; createFrameworkAgreement
+POST: • La convention est « Active » avec son PDF signé. ; • L'action est tracée.
+  step  [Opération] Réponse
+  OP POST /framework-agreements | createFrameworkAgreement | Bearer ; Back-office | FrameworkAgreementWrite ; donorId ; startDate ; endDate ; plannedPrizesPerPeriod ; periodUnit ; prizeValidity ; unusedPrizesPolicy ; commitments ; signedPdfUrl ; signedAt | 201 FrameworkAgreement ; id ; donorId ; donorName ; startDate ; endDate ; plannedPrizesPerPeriod ; periodUnit ; prizeValidity ; unusedPrizesPolicy ; commitments ; signedPdfUrl ; signedAt ; status | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 400 un des quatre engagements absent ou faux ; 409 convention active qui recouvre la période demandée | Convention enregistrée avec son PDF signé, qui est obligatoire | Non, réseau requis | Une seule convention active par donateur·ice à une date donnée ; Les quatre engagements sont la définition du mécénat, pas des options
+
+== UC-BKO-56 Définir les catégories de lots et leurs coûts de revient
+  step UC-BKO-56-4 [cost_prices ; prize_cases] POST /prize-cases/{id}/cost-prices ; addCostPrice
+POST: • Les catégories et cas de figure sont enregistrés avec un coût de revient justifié et daté. ; • L'action est tracée.
+  step  [Opération] Réponse
+  OP POST /prize-cases/{id}/cost-prices | addCostPrice | Bearer ; Back-office | CostPriceWrite ; unitCost ; effectiveDate ; declarationPdfUrl | 201 CostPrice ; id ; prizeCaseId ; unitCost ; effectiveDate ; declarationPdfUrl ; status | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 même date d'effet qu'un coût existant : deux coûts en vigueur le même jour laisseraient le choix au hasard | Coût daté ajouté ; Sans déclaration signée, il est enregistré « À justifier » et inutilisable pour un reçu ; Un coût supérieur ou égal au prix public est accepté ET signalé | Non, réseau requis | Le coût de revient, jamais le prix public : la valeur est déclarée par le·la donateur·ice sous sa responsabilité
+
+== UC-BKO-57 Enregistrer une cession de lots
+  step UC-BKO-57-4 [donations ; prizes ; prize_cases ; cost_prices] POST /framework-agreements/{id}/donations ; recordDonation
+POST: • Les lots sont « Disponibles » avec leur date de cession et leur coût figé. ; • Le ou la donateur·ice a reçu l'accusé de réception.
+  step  [Opération] Réponse
+  OP POST /framework-agreements/{id}/donations | recordDonation | Bearer ; Back-office | DonationWrite ; donationDate ; validFrom ; validUntil ; slipPdfUrl ; lines | 201 Donation ; id ; frameworkAgreementId ; donorId ; donorName ; donationDate ; validFrom ; validUntil ; slipPdfUrl ; acknowledgmentSentAt ; prizeCount ; isValuable | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 convention non active à la date de cession ; 409 écart ou doublon dans les codes, en nommant le code | Cession enregistrée ; UN CODE PAR LOT, et chaque lot naît avec son coût de revient FIGÉ à la date de cession ; Un cas de figure « coût à justifier » n'empêche pas la cession : elle est signalée « non valorisable » ; Accusé de réception au·à la donateur·ice, qui FAIT PREUVE de la réalité, de la date et de la quantité — il porte une URL signée, jamais le fichier (ADR 0020) | Non, réseau requis | Les lots doivent être cédés AVANT le tirage auquel ils seront affectés
+
+== UC-BKO-63 Consulter le procès-verbal d'un tirage au sort
+  step UC-BKO-63-3 [data_export_requests ; draws] POST /draws/{id}/minutes/exports ; requestDrawMinutesExport
+POST: • Le PV est consulté ou exporté. ; • L'export est tracé.
+  step  [Opération] Réponse
+  OP POST /draws/{id}/minutes/exports | requestDrawMinutesExport | Bearer ; Back-office | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 compte de l'application ; 404 tirage inconnu | Export du procès-verbal en PDF ou CSV demandé ; L'EXPORT EST TRACÉ : le PV nomme des lots attribués et sert de pièce justificative ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Non, réseau requis | Les gagnant·es y figurent par leur identifiant ; PDF depuis un gabarit HTML (ADR 0023)
+
+== UC-BKO-64 Préparer le reçu fiscal
+  step UC-BKO-64-3 [tax_receipts ; donations ; cost_prices] POST /tax-receipts/{id}/preparation ; prepareTaxReceipt
+POST: • Le reçu est pré-rempli et « À signer ». ; • Le ou la signataire est notifié·e.
+  step  [Opération] Réponse
+  OP POST /tax-receipts/{id}/preparation | prepareTaxReceipt | Bearer ; Back-office | — | 200 TaxReceipt ; id ; type ; shopId ; donorId ; year ; status ; amount ; receiptNumber ; pdfUrl ; refusalReason ; cancellationReason ; replacedByTaxReceiptId ; requestedAt ; signedAt ; sentAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 éligibilité au mécénat non activée : « Reçu impossible : éligibilité non validée » — le verrou le plus important du lot ; 409 reçu déjà signé : il n'est plus modifiable | Valeur du don calculée par le SERVEUR, dossier rassemblé, reçu placé « À signer » ; Les lots au coût « À justifier » sont EXCLUS et listés, le reçu est préparé sans eux | Non, réseau requis | Idempotente avant signature, refusée après : rejouable tant que le reçu n'est pas signé ; Une erreur se corrige par annulation et nouveau reçu
+
+== UC-BKO-65 Valider et signer le reçu fiscal
+  step UC-BKO-65-3 [tax_receipts ; users] POST /tax-receipts/{id}/signature ; signTaxReceipt
+POST: • Le reçu est signé, numéroté, envoyé et inscrit au registre.
+  step  [Opération] Réponse
+  OP POST /tax-receipts/{id}/signature | signTaxReceipt | Bearer ; Super administrateur·ice seulement — 403 pour un·e admin | — | 200 TaxReceipt ; id ; type ; shopId ; donorId ; year ; status ; amount ; receiptNumber ; pdfUrl ; refusalReason ; cancellationReason ; replacedByTaxReceiptId ; requestedAt ; signedAt ; sentAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 compte administrateur·ice ; 409 reçu déjà émis : il n'est plus modifiable | LE NUMÉRO D'ORDRE EST ATTRIBUÉ ICI, unique et continu par année (2026-0001, 2026-0002) : un reçu refusé n'en consomme aucun, et le numéro n'est jamais réattribué ; Reçu inscrit au registre et envoyé ; Si l'envoi échoue, il reste signé et numéroté, sentAt absent — état « Signé, à envoyer » : on relance l'envoi, on ne resigne pas | Non, réseau requis | Trois personnes dans la chaîne : le commerce ou l'association demande, un·e admin prépare, le ou la super administrateur·ice signe ; Une erreur se corrige par annulation et nouveau reçu
+
+== UC-BKO-66 Consulter le registre des reçus et préparer la déclaration annuelle
+  step UC-BKO-66-3 [data_export_requests ; tax_receipts] POST /tax-receipts/exports ; requestTaxReceiptRegisterExport
+POST: • La synthèse annuelle est disponible. ; • L'export est tracé.
+  step  [Opération] Réponse
+  OP POST /tax-receipts/exports | requestTaxReceiptRegisterExport | Bearer ; Back-office | — | 202 FileExport ; id ; status ; fileUrl ; requestedAt ; expiresAt ; downloadedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 403 compte de l'application | Export du registre d'une année en CSV ou PDF demandé ; L'export est tracé : c'est une pièce qui part chez un comptable ou à l'administration ; Travail de fond : la réponse est 202 et porte l'avancement ; Fichier mis à disposition par URL signée, à usage unique et valable 24 h — il ne traverse jamais l'API (ADR 0016) | Non, réseau requis | —
+
+== UC-BKO-67 Activer l'éligibilité au mécénat
+  step UC-BKO-67-3 [patronage_eligibility] PUT /patronage-eligibility ; setPatronageEligibility
+POST: • L'éligibilité est « Validée » (ou « Non validée ») avec ses pièces. ; • L'action est tracée.
+  step  [Opération] Réponse
+  OP PUT /patronage-eligibility | setPatronageEligibility | Bearer ; Super administrateur·ice seulement — 403 pour un·e admin | PatronageEligibilityUpdate ; status ; documentPdfUrl ; validatedOn ; scope ; deactivationReason | 200 PatronageEligibility ; status ; documentPdfUrl ; validatedOn ; scope ; activatedAt ; deactivationReason | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN | 400 activation sans le rescrit ou l'avis juridique, sa date et son périmètre ; 403 compte administrateur·ice | Activation : les reçus fiscaux peuvent être préparés ; Désactivation : BLOQUE IMMÉDIATEMENT les nouveaux reçus, motif obligatoire ; Les reçus déjà émis restent au registre : ils ont été signés sous une éligibilité valide | Non, réseau requis | PAR DÉFAUT L'ÉLIGIBILITÉ N'EST PAS VALIDÉE, et aucun reçu ne peut être préparé ; Idempotente : réactiver remplace la pièce
+
+### Fonctionnalité : Gérer les tickets (questions des utilisateurs)
+
+== UC-BKO-70 Consulter et filtrer les tickets
+POST: • La liste reflète les filtres choisis. ; • Aucune donnée n'est modifiée.
+
+== UC-BKO-73 Traiter un ticket (répondre sans publier)
+POST: • Le ticket est « Traité » et sa réponse est enregistrée. ; • L'auteur·rice a reçu la réponse par mail (sauf compte supprimé). ; • L'action est tracée.
+
+== UC-BKO-74 Traiter et publier un ticket
+POST: • Le ticket est « Publié » et visible comme FAQ dans l'application. ; • L'auteur·rice a reçu le mail de publication (sauf compte supprimé). ; • L'action est tracée.
+
+== UC-BKO-75 Publier un ticket déjà traité
+POST: • Le ticket est « Publié » et visible comme FAQ dans l'application. ; • L'auteur·rice a été prévenu·e par mail (sauf compte supprimé). ; • L'action est tracée.
+
+== UC-BKO-76 Classer un ticket en doublon ou hors sujet
+POST: • Le ticket est « Doublon » ou « Hors sujet » (ou supprimé, pour un doublon). ; • L'utilisateur·ice a été prévenu·e si la case était cochée. ; • L'action est tracée.

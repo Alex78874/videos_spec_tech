@@ -1,0 +1,87 @@
+
+### Fonctionnalité : Communiquer avec la brigade
+
+== UC-MSG-01 Participer à un sondage
+  step UC-MSG-01-3 [users_poll_options ; poll_options ; polls] PUT /conversations/{id}/polls/{pollId}/vote ; voteInPoll
+  step UC-MSG-01-5 [users_poll_options ; poll_options ; polls] PUT /conversations/{id}/polls/{pollId}/vote ; voteInPoll
+POST: • Le vote du·de la membre est enregistré. ; • Les résultats sont à jour pour tous·tes les membres de la brigade.
+  step  [Opération] Réponse
+  OP PUT /conversations/{id}/polls/{pollId}/vote | voteInPoll | Bearer ; Membre de la brigade | PollVote ; optionIds | 200 Poll ; id ; question ; isMultipleChoice ; maxChoices ; endsAt ; isClosed ; closedAt ; options ; totalVotes ; myVote ; canSeeVoters | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 non-membre ; 409 sondage clos : les résultats sont figés ; 400 plus d'un choix en choix unique, ou plus que maxChoices | Choix enregistrés et résultats recalculés ; Une liste vide retire son vote | Non, réseau requis | UN PUT avec la liste complète : le vote est modifiable tant que le sondage est ouvert, et l'opération est idempotente ; Le vote exige le réseau : hors connexion, l'écran affiche « Réessayer »
+  OP PUT /conversations/{id}/polls/{pollId}/vote | voteInPoll | Bearer ; Membre de la brigade | PollVote ; optionIds | 200 Poll ; id ; question ; isMultipleChoice ; maxChoices ; endsAt ; isClosed ; closedAt ; options ; totalVotes ; myVote ; canSeeVoters | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 non-membre ; 409 sondage clos : les résultats sont figés ; 400 plus d'un choix en choix unique, ou plus que maxChoices | Choix enregistrés et résultats recalculés ; Une liste vide retire son vote | Non, réseau requis | UN PUT avec la liste complète : le vote est modifiable tant que le sondage est ouvert, et l'opération est idempotente ; Le vote exige le réseau : hors connexion, l'écran affiche « Réessayer »
+
+== UC-MSG-02 Création de messagerie par brigade
+POST: • Le chat de la brigade existe et tous·tes ses membres y ont accès. ; • Un message de bienvenue est publié.
+
+== UC-MSG-06 Échanger dans le chat de brigade
+  step UC-MSG-06-3 [messages ; conversations ; users_conversations] POST /conversations/{id}/messages ; postMessage
+POST: • Le message est visible par tous·tes les membres de la brigade. ; • Les compteurs de non-lus sont mis à jour.
+  step  [Opération] Réponse
+  OP POST /conversations/{id}/messages | postMessage | Bearer ; Membre de la conversation, écriture ouverte | MessageDraft ; content | 201 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 brigade Fermée, ramassage annulé, écriture suspendue par la modération, ou charte de bonne conduite non acceptée ; 400 au-delà de maxMessageLength — 500 en brigade, 2 000 en ramassage | Message publié chez tous·tes les membres ; Membres notifié·es selon LEUR niveau pour cette conversation : un message ordinaire ne notifie pas au niveau « Important seulement » | Non, réseau requis | NI occurredAt NI clé d'idempotence : la messagerie ne passe pas par la file hors-ligne, l'écriture exige le réseau ; Notifications internes, sans push
+
+== UC-MSG-07 Créer un sondage
+  step UC-MSG-07-4 [polls ; poll_options ; conversations ; messages] POST /conversations/{id}/polls ; createPoll
+  step UC-MSG-07-5 [polls ; messages] POST /conversations/{id}/polls/{pollId}/closure ; closePoll
+POST: • Le sondage est visible dans le chat de la brigade et ouvert au vote (UC-MSG-01). ; • À sa clôture, le résultat est publié par un message système.
+  step  [Opération] Réponse
+  OP POST /conversations/{id}/polls | createPoll | Bearer ; Référent·e de la brigade — V1 | PollCreation ; question ; options ; isMultipleChoice ; maxChoices ; endsAt | 201 Poll ; id ; question ; isMultipleChoice ; maxChoices ; endsAt ; isClosed ; closedAt ; options ; totalVotes ; myVote ; canSeeVoters | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 membre simple ; 409 chat de ramassage : sondage réservé au chat de brigade en V1 ; 400 moins de deux réponses ; 400 date de fin au-delà de 30 jours, avec la date maximale | Sondage publié en carte dans le fil ; Membres notifié·es au niveau « Important seulement » | Non, réseau requis | Le sondage est libre : voter n'inscrit à aucun ramassage, et sa clôture ne déclenche aucune action
+  OP POST /conversations/{id}/polls/{pollId}/closure | closePoll | Bearer ; Auteur·rice du sondage, ou admin | — | 200 Poll ; id ; question ; isMultipleChoice ; maxChoices ; endsAt ; isClosed ; closedAt ; options ; totalVotes ; myVote ; canSeeVoters | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 autre référent·e : clore le sondage de quelqu'un d'autre reviendrait à couper sa question ; 409 sondage déjà clos | Votes figés ; Résultat publié dans un message système | Non, réseau requis | Clôture automatique à la date de fin, mêmes effets ; Un sondage clos reste consultable et ne se rouvre pas
+
+== UC-MSG-08 Épingler une annonce
+  step UC-MSG-08-3 [conversations ; messages] PUT /conversations/{id}/pinned-announcement ; pinAnnouncement
+  step UC-MSG-08-5 [conversations] DELETE /conversations/{id}/pinned-announcement ; unpinAnnouncement
+POST: L’annonce est affichée en haut du chat de la brigade pour tous·tes les membres.
+  step  [Opération] Réponse
+  OP PUT /conversations/{id}/pinned-announcement | pinAnnouncement | Bearer ; Référent·e de la brigade | PinnedAnnouncement ; messageId | 200 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 membre ; 409 chat de ramassage : réservé au chat de brigade (RG-MSG-19) ; 400 message système, supprimé, ou d'une autre conversation | Le message est affiché en haut du chat et REMPLACE l'annonce précédente : une seule à la fois ; Membres notifié·es aux niveaux « Tous les messages » ET « Important seulement » | Non, réseau requis | L'écran confirme avant, le serveur remplace sans demander
+  OP DELETE /conversations/{id}/pinned-announcement | unpinAnnouncement | Bearer ; Référent·e de la brigade | — | 204 ;  | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 membre ; 404 aucune annonce épinglée | L'annonce est retirée du haut du chat ; LE MESSAGE RESTE DANS LE FIL : ce n'est pas une suppression de contenu ; Aucune notification | Non, réseau requis | Désépingler n'est pas un événement
+
+### Fonctionnalité : Communiquer avec le groupe de ramassage
+
+== UC-MSG-03 Échanger avec le groupe d’un ramassage
+  step UC-MSG-03-3 [messages ; conversations ; users_conversations] POST /conversations/{id}/messages ; postMessage
+POST: • Le message est visible par tous·tes les participant·es. ; • Le chat sera supprimé automatiquement 48 h après la fin du ramassage.
+  step  [Opération] Réponse
+  OP POST /conversations/{id}/messages | postMessage | Bearer ; Membre de la conversation, écriture ouverte | MessageDraft ; content | 201 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 brigade Fermée, ramassage annulé, écriture suspendue par la modération, ou charte de bonne conduite non acceptée ; 400 au-delà de maxMessageLength — 500 en brigade, 2 000 en ramassage | Message publié chez tous·tes les membres ; Membres notifié·es selon LEUR niveau pour cette conversation : un message ordinaire ne notifie pas au niveau « Important seulement » | Non, réseau requis | NI occurredAt NI clé d'idempotence : la messagerie ne passe pas par la file hors-ligne, l'écriture exige le réseau ; Notifications internes, sans push
+
+### Fonctionnalité : Modérer la messagerie
+
+== UC-MSG-04 Modérer un message (référent·e et admin)
+  step UC-MSG-04-3 [messages ; users_messages ; audit_logs] POST /conversations/{id}/messages/{messageId}/removal ; removeMessage
+  step UC-MSG-04-4 [chat_suspensions ; messages ; users_messages ; notifications] POST /conversations/{id}/messages/{messageId}/removal ; removeMessage
+POST: • Le message est supprimé, ou rétabli, pour tous·tes les participant·es. ; • L’action est inscrite au journal de modération et les signalements liés sont clos.
+  step  [Opération] Réponse
+  OP POST /conversations/{id}/messages/{messageId}/removal | removeMessage | Bearer ; Référent·e de la brigade ou du ramassage où il·elle est inscrit·e, organisateur·rice, ou admin | MessageRemoval ; reason ; comment ; suspendWritingHours | 200 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 ses propres messages, et ceux d'un·e autre référent·e : règle de conflit d'intérêt, l'affaire part aux admins ; 400 message système ; 409 signalement déjà traité par quelqu'un d'autre | Le message est remplacé par « Message supprimé par la modération » chez tous·tes ; Signalements liés clos ; suspendWritingHours suspend l'écriture de l'auteur·rice dans cette conversation, dans le même geste, 24 h au plus ; Action tracée au journal : qui, quand, quelle décision, quel motif | Non, réseau requis | Un message signalé ou non peut être supprimé ; Une exclusion plus longue est une décision d'admin
+  OP POST /conversations/{id}/messages/{messageId}/removal | removeMessage | Bearer ; Référent·e de la brigade ou du ramassage où il·elle est inscrit·e, organisateur·rice, ou admin | MessageRemoval ; reason ; comment ; suspendWritingHours | 200 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 ses propres messages, et ceux d'un·e autre référent·e : règle de conflit d'intérêt, l'affaire part aux admins ; 400 message système ; 409 signalement déjà traité par quelqu'un d'autre | Le message est remplacé par « Message supprimé par la modération » chez tous·tes ; Signalements liés clos ; suspendWritingHours suspend l'écriture de l'auteur·rice dans cette conversation, dans le même geste, 24 h au plus ; Action tracée au journal : qui, quand, quelle décision, quel motif | Non, réseau requis | Un message signalé ou non peut être supprimé ; Une exclusion plus longue est une décision d'admin
+
+== UC-MSG-05 Signaler un message (reporting)
+  step UC-MSG-05-3 [users_messages ; messages] POST /conversations/{id}/messages/{messageId}/report ; reportMessage
+POST: Le signalement est enregistré « À traiter » : les référent·es le traitent dans l’app, les admins dans le dashboard (UC-MSG-04). Le message signalé reste disponible pour la modération jusqu’à son traitement, même si le chat est supprimé.
+  step  [Opération] Réponse
+  OP POST /conversations/{id}/messages/{messageId}/report | reportMessage | Bearer ; Membre de la conversation | MessageReport ; reason ; comment | 201 ;  | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 400 son propre message, ou un message système ; 409 déjà signalé par cette personne | Signalement enregistré avec son motif ; Message masqué AUSSITÔT pour la personne qui signale ; À PARTIR DE TROIS signalements de personnes différentes, masqué pour tous·tes en attendant le traitement ; Les référent·es habilité·es sont prévenu·es et le signalement entre dans la file de modération ; UN MESSAGE DE RÉFÉRENT·E N'ALERTE QUE LES ADMINS | Non, réseau requis | Le signalement conserve une copie du texte : si le chat est supprimé avant traitement, le message et son contexte restent dans la file
+
+### Fonctionnalité : Utiliser la messagerie
+
+== UC-MSG-09 Consulter ses conversations
+  step UC-MSG-09-5 [users_conversations ; conversations] PUT /conversations/{id}/read-marker ; markConversationRead
+POST: La conversation ouverte est marquée comme lue jusqu’au dernier message affiché.
+  step  [Opération] Réponse
+  OP PUT /conversations/{id}/read-marker | markConversationRead | Bearer ; Membre de la conversation | lastReadMessageId | 200 Conversation ; id ; type ; brigadeId ; cleanupId ; title ; notificationLevel ; unreadCount ; canWrite ; writingSuspendedUntil ; deletesAt ; maxMessageLength ; pinnedAnnouncement ; lastMessageAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 non-membre ; 404 conversation inconnue | Marqueur de lecture avancé ; Compteurs de non-lus recalculés — celui de la conversation et celui de l'icône Messagerie | Non, réseau requis | UN MARQUEUR DE POSITION, pas un compteur à décrémenter ; Idempotente, et le marqueur ne RECULE jamais : le plus avancé gagne entre deux appareils
+
+== UC-MSG-10 Accepter la charte de bonne conduite
+  step UC-MSG-10-3 [consents ; legal_document_versions] POST /charters/{version}/acceptance ; acceptCharter
+POST: L’acceptation est enregistrée avec la version et la date ; la Messagerie s’ouvre.
+  step  [Opération] Réponse
+  OP POST /charters/{version}/acceptance | acceptCharter | Bearer ; Tout compte authentifié | — | 200 CharterAcceptance ; charter ; acceptedAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 404 NOT_FOUND ; 409 CONFLICT | 409 version périmée : la version en vigueur doit être affichée avant ; 400 politique de confidentialité, qui informe et ne s'accepte pas ; 404 version inconnue | Acceptation ajoutée à l'historique, avec date et heure | Non, réseau requis | Rejeu de la même acceptation : 200, aucun doublon ; L'historique n'est pas supprimable par l'utilisateur·ice
+
+== UC-MSG-11 Régler ses notifications
+  step UC-MSG-11-3 [users_conversations ; conversations] PUT /conversations/{id}/notification-level ; setConversationNotificationLevel
+POST: Le nouveau niveau s’applique aux prochains messages de cette conversation.
+  step  [Opération] Réponse
+  OP PUT /conversations/{id}/notification-level | setConversationNotificationLevel | Bearer ; Membre de la conversation | level | 200 Conversation ; id ; type ; brigadeId ; cleanupId ; title ; notificationLevel ; unreadCount ; canWrite ; writingSuspendedUntil ; deletesAt ; maxMessageLength ; pinnedAnnouncement ; lastMessageAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 non-membre ; 404 conversation inconnue | Niveau d'alerte de CETTE conversation enregistré, pour cette personne | Non, réseau requis | Défaut : « Important seulement » en brigade, « Tous les messages » en ramassage ; LE COMPTEUR DE NON-LUS RESTE AFFICHÉ même à « Aucune » ; À ne pas confondre avec les préférences du compte
+
+== UC-MSG-12 Modifier ou supprimer son message
+  step UC-MSG-12-3 [messages] PATCH /conversations/{id}/messages/{messageId} ; editMyMessage
+  step UC-MSG-12-4 [messages] POST /conversations/{id}/messages/{messageId}/deletion ; deleteMyMessage
+POST: Le message est modifié avec la mention « modifié », ou remplacé par « Message supprimé », chez tous·tes les participant·es.
+  step  [Opération] Réponse
+  OP PATCH /conversations/{id}/messages/{messageId} | editMyMessage | Bearer ; Auteur·rice du message | MessageDraft ; content | 200 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 au-delà de 15 minutes : seule la suppression reste ; 403 message d'une autre personne ; 400 texte vide | Texte remplacé, mention « modifié » affichée chez tous·tes | Non, réseau requis | La limite protège la conversation : réécrire un message auquel on a déjà répondu change le sens des réponses
+  OP POST /conversations/{id}/messages/{messageId}/deletion | deleteMyMessage | Bearer ; Auteur·rice du message | — | 200 Message ; id ; author ; isSystem ; content ; status ; isPinned ; reportCount ; editedAt ; createdAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND | 403 message d'une autre personne | Le message est remplacé par « Message supprimé » chez tous·tes, et reste dans le fil sans son texte ; S'il était l'annonce épinglée, l'annonce est retirée automatiquement | Non, réseau requis | Sans limite de temps, contrairement à la modification bornée à 15 minutes

@@ -1,0 +1,204 @@
+L9 FAQ
+A1=L9 - FAQ
+A2=Périmètre couvert : FAQ dans l'application mobile, réservée aux utilisateur·ices connecté·es (consultation, recherche par mot-clé) · Questions à l'association (tickets) · Répercussion dans l'application des publications et dépublications faites au Back-Office (L8, UC-BKO-42 à 45, 70 et 73 à 76) | H2=← Retour au sommaire
+A4=Lot fonctionnel : FAQ
+A6=Fonctionnalité : Consulter la FAQ dans l'application (lecture)
+A7=ID unique | B7=UC-FAQ-01 | D7=N° | E7=Étape | F7=Contexte | G7=Comportement du système | H7=Règles / Exceptions | I7=Table cible | J7=Donnée | K7=Type | L7=Validation | M7=Opération
+A8=Nom | B8=Consulter la FAQ | D8=UC-FAQ-01-1 | E8=L'utilisateur·ice ouvre la section « FAQ » | F8=Utilisateur·ice connecté·e | G8=Le système affiche la liste des FAQ publiées, des plus récentes aux plus anciennes : #numéro et sujet | H8=Message « La FAQ est vide pour le moment » si aucune FAQ n'est publiée | I8=faq_categories
+faq_questions | J8=items[].id
+items[].name
+items[].position
+items[].questionCount | K8=id_faq_categories UUID
+name VARCHAR(100)
+position_ INT
+— questionCount → calculé : compte des questions de la catégorie | L8=jeton requis | M8=GET /faq-categories
+listFaqCategories
+A9=Acteur concerné | B9=Utilisateur·ice connecté·e | D9=UC-FAQ-01-2 | E9=L'utilisateur·ice ouvre une FAQ | F9=Liste affichée | G9=Le système affiche le #numéro, le sujet, la question, la réponse et la mention « Réponse apportée par l'administrateur » | H9=Aucun nom d'auteur·rice ni d'administrateur·ice affiché | I9=faq_questions
+faq_categories | J9=items[].id
+items[].question
+items[].answer
+items[].categoryId
+items[].categoryName
+items[].status
+items[].position
+items[].sourceTicketId | K9=id_faq_questions UUID
+question VARCHAR(255)
+answer TEXT
+id_faq_categories UUID
+— categoryName → jointure : name
+status VARCHAR(20)
+position_ INT
+id_support_tickets UUID (nullable) | L9=jeton requis
+filtres : search, categoryId, status | M9=GET /faq-questions
+listFaqQuestions
+A10=Préconditions | B10=L'utilisateur·ice est authentifié·e dans l'application mobile.
+A11=Déclencheur | B11=L'utilisateur·ice ouvre la section « FAQ » de l'application.
+A12=Scénario nominal | B12=→ Voir le scénario nominal ci-contre
+A13=Règles métier | B13=• La FAQ n'existe que dans l'application mobile et n'est accessible qu'aux utilisateur·ices connecté·es.
+• Tous les rôles voient la même FAQ.
+• Il n'y a pas de catégories : la FAQ est une liste unique, des plus récentes aux plus anciennes (date de publication).
+• Seules les FAQ au statut « Publié » sont visibles.
+• La consultation est en lecture seule.
+• Le lien « Poser une question à l'association » (UC-FAQ-03) est proposé sur la liste.
+A14=Exceptions / cas alternatifs | B14=A1, utilisateur·ice non connecté·e : le système demande de se connecter ou de créer un compte (L1) ; la FAQ n'est pas affichée.
+A2, FAQ vide : le système affiche « La FAQ est vide pour le moment » et propose de poser une question (UC-FAQ-03).
+A3, FAQ dépubliée pendant la consultation : à l'ouverture, le système indique qu'elle n'est plus disponible et réaffiche la liste à jour.
+A4, chargement impossible : le système affiche un toaster d'erreur.
+A15=Postconditions | B15=• La FAQ publiée est affichée.
+• Aucune donnée n'est modifiée.
+I17=Opérations API — UC-FAQ-01
+I18=Opération | J18=operationId | K18=Accès | L18=Requête | M18=Réponse | N18=Erreurs | O18=Exceptions | P18=Conséquences | Q18=Hors ligne | R18=Informations techniques
+I19=GET /faq-categories | J19=listFaqCategories | K19=Bearer
+Tout compte authentifié | L19=— | M19=200 FaqCategoryList
+items[].id
+items[].name
+items[].position
+items[].questionCount | N19=401 UNAUTHORIZED | O19=— | P19=— lecture seule | Q19=Lecture : dernière version connue affichée hors réseau | R19=L'écriture est réservée au back-office
+I20=GET /faq-questions | J20=listFaqQuestions | K20=Bearer
+Tout compte authentifié — tous statuts pour un·e admin | L20=— | M20=200 FaqQuestionList
+items[].id
+items[].question
+items[].answer
+items[].categoryId
+items[].categoryName
+items[].status
+items[].position
+items[].sourceTicketId | N20=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O20=403 filtre status demandé sans être admin | P20=— lecture seule | Q20=Lecture : dernière version connue affichée hors réseau | R20=Deux lectures par la même opération : publiées pour tout le monde, tous statuts pour un·e admin
+Recherche sur la question ET la réponse, sans accents ni casse
+Aucun résultat n'est une erreur
+A22=ID unique | B22=UC-FAQ-02 | D22=N° | E22=Étape | F22=Contexte | G22=Comportement du système | H22=Règles / Exceptions | I22=Table cible | J22=Donnée | K22=Type | L22=Validation | M22=Opération
+A23=Nom | B23=Rechercher une FAQ par mot-clé | D23=UC-FAQ-02-1 | E23=L'utilisateur·ice saisit un mot-clé | F23=Section « FAQ » affichée | G23=Le système affiche les FAQ publiées dont le sujet, la question, la réponse ou le #numéro contient le mot-clé | H23=Message « Aucun résultat » si aucune correspondance | I23=faq_questions
+faq_categories | J23=items[].id
+items[].question
+items[].answer
+items[].categoryId
+items[].categoryName
+items[].status
+items[].position
+items[].sourceTicketId | K23=id_faq_questions UUID
+question VARCHAR(255)
+answer TEXT
+id_faq_categories UUID
+— categoryName → jointure : name
+status VARCHAR(20)
+position_ INT
+id_support_tickets UUID (nullable) | L23=jeton requis
+filtres : search, categoryId, status | M23=GET /faq-questions
+listFaqQuestions
+A24=Acteur concerné | B24=Utilisateur·ice connecté·e | D24=UC-FAQ-02-2 | E24=L'utilisateur·ice ouvre un résultat | F24=Résultats affichés | G24=Le système affiche la FAQ comme à l'étape 2 de UC-FAQ-01 | H24=Lecture seule | I24=faq_questions
+faq_categories | J24=items[].id
+items[].question
+items[].answer
+items[].categoryId
+items[].categoryName
+items[].status
+items[].position
+items[].sourceTicketId | K24=id_faq_questions UUID
+question VARCHAR(255)
+answer TEXT
+id_faq_categories UUID
+— categoryName → jointure : name
+status VARCHAR(20)
+position_ INT
+id_support_tickets UUID (nullable) | L24=jeton requis
+filtres : search, categoryId, status | M24=GET /faq-questions
+listFaqQuestions
+A25=Préconditions | B25=L'utilisateur·ice est connecté·e et se trouve dans la section « FAQ ». | D25=UC-FAQ-02-3 | E25=L'utilisateur·ice efface la recherche | F25=Résultats affichés | G25=Le système réaffiche toute la liste des FAQ publiées | I25=— | J25=— | K25=— | L25=— | M25=— (côté client) : listFaqQuestions a déjà renvoyé la question et sa réponse
+A26=Déclencheur | B26=L'utilisateur·ice saisit un mot-clé dans la recherche.
+A27=Scénario nominal | B27=→ Voir le scénario nominal ci-contre
+A28=Règles métier | B28=• La recherche par mot-clé est le seul filtre : il n'y a pas de catégorie.
+• La recherche porte sur le sujet, la question, la réponse et le #numéro, sans tenir compte des majuscules.
+• Saisir un #numéro (par exemple « #123 ») retrouve la FAQ citée dans une réponse de l'association (UC-BKO-73, UC-BKO-76), si elle est publiée.
+• Seules les FAQ « Publié » sont recherchées.
+• La recherche est en lecture seule.
+A29=Exceptions / cas alternatifs | B29=A1, aucun résultat : le système affiche « Aucun résultat » et propose de poser une question (UC-FAQ-03).
+A2, recherche vide : le système réaffiche toute la FAQ publiée.
+A3, #numéro d'un ticket non publié : aucun résultat (A1).
+A30=Postconditions | B30=• Les résultats correspondent au mot-clé.
+• Aucune donnée n'est modifiée.
+I32=Opérations API — UC-FAQ-02
+I33=Opération | J33=operationId | K33=Accès | L33=Requête | M33=Réponse | N33=Erreurs | O33=Exceptions | P33=Conséquences | Q33=Hors ligne | R33=Informations techniques
+I34=GET /faq-questions | J34=listFaqQuestions | K34=Bearer
+Tout compte authentifié — tous statuts pour un·e admin | L34=— | M34=200 FaqQuestionList
+items[].id
+items[].question
+items[].answer
+items[].categoryId
+items[].categoryName
+items[].status
+items[].position
+items[].sourceTicketId | N34=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O34=403 filtre status demandé sans être admin | P34=— lecture seule | Q34=Lecture : dernière version connue affichée hors réseau | R34=Deux lectures par la même opération : publiées pour tout le monde, tous statuts pour un·e admin
+Recherche sur la question ET la réponse, sans accents ni casse
+Aucun résultat n'est une erreur
+I35=GET /faq-questions | J35=listFaqQuestions | K35=Bearer
+Tout compte authentifié — tous statuts pour un·e admin | L35=— | M35=200 FaqQuestionList
+items[].id
+items[].question
+items[].answer
+items[].categoryId
+items[].categoryName
+items[].status
+items[].position
+items[].sourceTicketId | N35=400 VALIDATION_ERROR
+401 UNAUTHORIZED
+403 FORBIDDEN | O35=403 filtre status demandé sans être admin | P35=— lecture seule | Q35=Lecture : dernière version connue affichée hors réseau | R35=Deux lectures par la même opération : publiées pour tout le monde, tous statuts pour un·e admin
+Recherche sur la question ET la réponse, sans accents ni casse
+Aucun résultat n'est une erreur
+A37=Fonctionnalité : Poser une question à l'association
+A38=ID unique | B38=UC-FAQ-03 | D38=N° | E38=Étape | F38=Contexte | G38=Comportement du système | H38=Règles / Exceptions | I38=Table cible | J38=Donnée | K38=Type | L38=Validation | M38=Opération
+A39=Nom | B39=Poser une question à l'association | D39=UC-FAQ-03-1 | E39=L'utilisateur·ice choisit « Poser une question à l'association » | F39=Utilisateur·ice connecté·e | G39=Le système affiche le formulaire (sujet et message) et l'avertissement : « Si votre question est pertinente, elle pourra être publiée dans la FAQ, sans vous citer. » | H39=Pas de photo ni de pièce jointe | I39=— | J39=— | K39=— | L39=— | M39=— (côté client) : le formulaire (sujet et message) ; un·e visiteur·euse sans compte est invité·e à se connecter (L1)
+A40=Acteur concerné | B40=Utilisateur·ice connecté·e | D40=UC-FAQ-03-2 | E40=L'utilisateur·ice saisit le sujet et le message | F40=Formulaire affiché | G40=Le système vérifie que les deux champs sont renseignés et que le message ne dépasse pas 500 caractères | H40=Sujet et message obligatoires ; message de 500 caractères maximum | I40=— | J40=— | K40=— | L40=— | M40=— (côté client) : contrôle de forme avant l'envoi ; l'opération de création, absente du contrat, devra le recontrôler
+A41=Préconditions | B41=L'utilisateur·ice est authentifié·e dans l'application mobile. | D41=UC-FAQ-03-3 | E41=L'utilisateur·ice valide l'envoi | F41=Champs valides | G41=Le système enregistre le ticket avec un #numéro, au statut « Non traité », rattaché à son compte et daté, et trace la création | H41=Le ticket apparaît au Back-Office (UC-BKO-70) | I41=— | J41=— | K41=— | L41=— | M41=— ÉCART : aucune opération ne crée un ticket de support. Le MLD a les colonnes (support_tickets : subject VARCHAR(255), message TEXT, status, created_at, id_users). Le statut s'appelle « Ouvert » ici et « Nouveau » au back-office (UC-BKO-70) : à harmoniser avec la MOA
+A42=Déclencheur | B42=L'utilisateur·ice choisit « Poser une question à l'association ». | D42=UC-FAQ-03-4 | E42=Le système envoie le mail d'accusé de réception | F42=Ticket enregistré | G42=Mail no-reply à l'adresse du compte : #numéro, sujet, message, mention de ne pas répondre à ce mail et adresse de suivi | H42=Adresse de suivi à définir | I42=— | J42=— | K42=— | L42=— | M42=— (côté serveur, dans la création du ticket, absente du contrat) : l'auteur·rice, la date et l'objet vont au journal (audit_logs)
+A43=Scénario nominal | B43=→ Voir le scénario nominal ci-contre | D43=UC-FAQ-03-5 | E43=Le système confirme l'envoi | F43=Mail envoyé | G43=Le système affiche un toaster long : « Votre question a bien été envoyée. Vous recevrez un mail lors de son traitement. » | H43=Pas de suivi des questions dans l'application | I43=— | J43=— | K43=— | L43=— | M43=— (côté client) : le message de confirmation et le ticket dans « Mes questions »
+A44=Règles métier | B44=• Il faut être connecté·e pour poser une question.
+• Le sujet et le message sont obligatoires ; le message fait 500 caractères maximum. Longueur maximale du sujet : à définir.
+• Pas de photo, pas de pièce jointe, pas de limite du nombre de questions par utilisateur·ice.
+• Chaque ticket reçoit un #numéro unique qui permet de le reconnaître.
+• Une fois envoyée, la question ne peut être ni modifiée ni supprimée par son auteur·rice.
+• L'application n'affiche pas les questions envoyées ni leurs réponses : tout le suivi se fait par mail.
+• Les mails partent d'une adresse no-reply et indiquent qu'il ne sert à rien d'y répondre ; pour toute suite, l'utilisateur·ice écrit à l'adresse de suivi (à définir) en indiquant le #numéro.
+• Toute action est tracée.
+A45=Exceptions / cas alternatifs | B45=A1, utilisateur·ice non connecté·e : la FAQ et le formulaire ne sont pas accessibles (UC-FAQ-01, A1).
+A2, champ vide ou message de plus de 500 caractères : le système refuse l'envoi et indique le champ à corriger.
+A3, annulation : l'utilisateur·ice quitte le formulaire, rien n'est enregistré.
+A4, erreur à l'envoi : le système affiche un toaster d'erreur.
+A46=Postconditions | B46=• Un ticket « Non traité » existe avec son #numéro, rattaché à son auteur·rice.
+• L'auteur·rice a reçu le mail d'accusé de réception.
+• La création est tracée.
+A48=Fonctionnalité : Répercuter dans l'application les publications et dépublications du Back-Office
+A49=ID unique | B49=UC-FAQ-04 | D49=N° | E49=Étape | F49=Contexte | G49=Comportement du système | H49=Règles / Exceptions | I49=Table cible | J49=Donnée | K49=Type | L49=Validation | M49=Opération
+A50=Nom | B50=Afficher dans l'application une FAQ publiée | D50=UC-FAQ-04-1 | E50=L'administrateur·ice publie une FAQ au Back-Office | F50=Ticket ou FAQ prêt à publier | G50=Le système passe le statut à « Publié » | H50=Voir UC-BKO-43, 45, 74 et 75 | I50=— | J50=— | K50=— | L50=— | M50=— ÉCART : aucune opération ne liste les tickets de la personne connectée (« Mes questions »). Elle ne lit que les siens : à porter par une route /me, comme les autres lectures personnelles
+A51=Acteur concerné | B51=Système (déclenché par l'administrateur·ice depuis le Back-Office) | D51=UC-FAQ-04-2 | E51=Le système met à jour la FAQ de l'application | F51=Statut « Publié » | G51=Le système ajoute la FAQ en tête de liste, avec son #numéro, son sujet, sa question et sa réponse | H51=Publication immédiate, sans brouillon | I51=— | J51=— | K51=— | L51=— | M51=— ÉCART : aucune opération ne lit un ticket. L'UC parle de « la réponse », au singulier, comme le MLD (support_tickets.answer) ; UC-BKO-71 en permet plusieurs : à harmoniser
+A52=Préconditions | B52=Une FAQ est publiée au Back-Office : ticket traité et publié (UC-BKO-74), ticket déjà traité publié ensuite (UC-BKO-75), FAQ créée par l'administrateur·ice (UC-BKO-43) ou FAQ republiée (UC-BKO-45). | D52=UC-FAQ-04-3 | E52=L'utilisateur·ice ouvre ou actualise la FAQ | F52=FAQ affichée | G52=Le système affiche la liste à jour ; la FAQ est trouvée par la recherche (UC-FAQ-02) | I52=— | J52=— | K52=— | L52=— | M52=— ÉCART : le lien ticket → question de FAQ existe au MLD (faq_questions.id_support_tickets), mais aucune opération ne le renvoie à l'auteur·rice ; il irait dans la lecture du ticket, et seulement si la question est publiée
+A53=Déclencheur | B53=L'administrateur·ice publie ou republie une FAQ au Back-Office.
+A54=Scénario nominal | B54=→ Voir le scénario nominal ci-contre
+A55=Règles métier | B55=• La publication est immédiate : il n'y a pas de brouillon.
+• Une FAQ publiée n'affiche aucun nom, ni celui de l'auteur·rice du ticket ni celui de l'administrateur·ice, seulement « Réponse apportée par l'administrateur ».
+• Une FAQ publiée ne peut pas être modifiée : pour la corriger, l'administrateur·ice la dépublie, la modifie puis la republie (UC-BKO-44, UC-BKO-45).
+• Le contenu affiché est toujours celui du Back-Office : il n'y a pas de copie à synchroniser.
+A56=Exceptions / cas alternatifs | B56=A1, échec de l'envoi du mail lors de la publication d'un ticket (UC-BKO-74, UC-BKO-75) : la publication n'a pas lieu et rien ne change dans l'application.
+A2, utilisateur·ice déjà sur la liste : il ou elle voit la nouvelle FAQ à la prochaine ouverture ou actualisation.
+A57=Postconditions | B57=• La FAQ est visible dans l'application et trouvée par la recherche.
+A59=ID unique | B59=UC-FAQ-05 | D59=N° | E59=Étape | F59=Contexte | G59=Comportement du système | H59=Règles / Exceptions | I59=Table cible | J59=Donnée | K59=Type | L59=Validation | M59=Opération
+A60=Nom | B60=Retirer de l'application une FAQ dépubliée | D60=UC-FAQ-05-1 | E60=L'administrateur·ice dépublie une FAQ au Back-Office (UC-BKO-45) | F60=FAQ « Publié » | G60=Le système passe le statut à « Dépublié » | H60=Une FAQ ne peut pas être supprimée, seulement dépubliée | I60=— | J60=— | K60=— | L60=— | M60=— (côté client) : le formulaire est prérempli par la lecture du ticket
+A61=Acteur concerné | B61=Système (déclenché par l'administrateur·ice depuis le Back-Office) | D61=UC-FAQ-05-2 | E61=Le système met à jour la FAQ de l'application | F61=Statut « Dépublié » | G61=Le système retire la FAQ de la liste et de la recherche | I61=— | J61=— | K61=— | L61=— | M61=— (côté client) : contrôle de forme avant l'envoi ; l'opération de modification, absente du contrat, devra le recontrôler
+A62=Préconditions | B62=Une FAQ « Publié » est visible dans l'application. | D62=UC-FAQ-05-3 | E62=L'utilisateur·ice ouvre ou actualise la FAQ | F62=FAQ affichée | G62=Le système affiche la liste sans la FAQ dépubliée | H62=Une recherche sur son #numéro ne donne plus de résultat | I62=— | J62=— | K62=— | L62=— | M62=— ÉCART : aucune opération ne modifie un ticket. Refus attendu dès que le statut n'est plus « Ouvert », et pour toute autre personne que l'auteur·rice
+A63=Déclencheur | B63=L'administrateur·ice dépublie une FAQ au Back-Office (UC-BKO-45).
+A64=Scénario nominal | B64=→ Voir le scénario nominal ci-contre
+A65=Règles métier | B65=• Dépublier une FAQ la passe au statut « Dépublié » : elle disparaît de l'application mais reste au Back-Office, où elle peut être modifiée puis republiée (UC-BKO-44, UC-BKO-45).
+• La dépublication n'envoie aucun mail.
+• Une FAQ n'est jamais supprimée.
+A66=Exceptions / cas alternatifs | B66=A1, FAQ dépubliée pendant sa consultation : à l'ouverture suivante, le système indique qu'elle n'est plus disponible (UC-FAQ-01, A3).
+A2, FAQ republiée : elle réapparaît dans l'application (UC-FAQ-04).
+A67=Postconditions | B67=• La FAQ n'est plus visible dans l'application.
+• Elle est au statut « Dépublié » au Back-Office.
+A69=Correspondance CRUD de la FAQ et des tickets
+A70=Create : Application UC-FAQ-03 (ticket) · Back-Office UC-BKO-43 (FAQ créée par l'administrateur·ice)
+A71=Read : Application UC-FAQ-01, UC-FAQ-02 · Back-Office UC-BKO-42 (FAQ), UC-BKO-70 (tickets)
+A72=Update : Back-Office UC-BKO-73 (traiter), UC-BKO-74 (traiter et publier), UC-BKO-75 (publier un ticket traité), UC-BKO-76 (doublon, hors sujet), UC-BKO-44 (modifier une FAQ dépubliée), UC-BKO-45 (publier, dépublier) · Application UC-FAQ-04, UC-FAQ-05
+A73=Delete : Back-Office UC-BKO-76 (suppression d'un ticket en doublon) · Une FAQ n'est jamais supprimée, seulement dépubliée · L'utilisateur·ice ne peut ni modifier ni supprimer sa question

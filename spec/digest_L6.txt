@@ -1,0 +1,84 @@
+
+### Fonctionnalité : Gérer les commerçant·es
+
+== UC-COM-01 Créer un commerce
+  step UC-COM-01-4 [shops ; verification_tokens ; districts] POST /shops ; createShop
+POST: Le commerce est créé au statut Actif et rattaché à son quartier. L'invitation est envoyée au·à la commerçant·e.
+  step  [Opération] Réponse
+  OP POST /shops | createShop | Bearer ; Back-office — 403 pour un compte de l'application | ShopCreation ; name ; address ; merchantEmail | 201 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 409 CONFLICT | 400 adresse introuvable à la géolocalisation ; 409 adresse e-mail déjà rattachée à un autre commerce | Commerce créé Actif, quartier de rattachement calculé depuis l'adresse ; Invitation envoyée par e-mail au·à la commerçant·e pour créer son compte | Non, réseau requis | L'échec d'envoi NE FAIT PAS échouer la création : l'e-mail part par un travail de fond, et l'invitation se renvoie (resendShopInvitation)
+
+== UC-COM-11 Modifier un commerce (back-office)
+  step UC-COM-11-3 [shops ; audit_logs] PATCH /shops/{id} ; updateShop
+POST: La fiche du commerce est à jour et la modification est enregistrée dans son historique.
+  step  [Opération] Réponse
+  OP PATCH /shops/{id} | updateShop | Bearer ; Back-office — 403 pour un·e commerçant·e | ShopUpdate ; name ; address ; merchantEmail | 200 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 commerçant·e, qui tient sa vitrine par updateStorefront ; 409 adresse e-mail déjà rattachée ailleurs | Nom, adresse ou adresse e-mail modifiés ; Un changement d'adresse RECALCULE le quartier de rattachement ; Un changement d'adresse e-mail ENVOIE UNE NOUVELLE INVITATION : c'est un transfert de compte ; Chaque modification est enregistrée à l'historique du commerce | Non, réseau requis | Partage explicite : l'adresse appartient à l'association, la vitrine au·à la commerçant·e
+
+== UC-COM-12 Suspendre ou réactiver un commerce
+  step UC-COM-12-2 [shops] POST /shops/{id}/suspension ; suspendShop
+  step UC-COM-12-4 [shops] POST /shops/{id}/reactivation ; reactivateShop
+POST: Le commerce est Suspendu (ou de nouveau Actif). Le·la commerçant·e est informé·e par e-mail et l'action est enregistrée dans l'historique du commerce.
+  step  [Opération] Réponse
+  OP POST /shops/{id}/suspension | suspendShop | Bearer ; Back-office | ShopSuspension ; reason | 200 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 commerce déjà suspendu | Commerce retiré de la carte et de la liste, ses dotations retirées, et LE SCAN DE SES QR CODES BLOQUÉ ; Motif obligatoire, envoyé par e-mail au·à la commerçant·e : c'est la seule explication qu'il·elle recevra ; Action enregistrée à l'historique du commerce | Non, réseau requis | UN COMMERCE N'EST JAMAIS SUPPRIMÉ : l'historique des échanges est conservé, et le·la commerçant·e garde l'accès à sa comptabilité
+  OP POST /shops/{id}/reactivation | reactivateShop | Bearer ; Back-office | — | 200 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 commerce déjà actif | Commerce remis en ligne, ses dotations ACTIVES remises en circulation ; Le·la commerçant·e est informé·e par e-mail | Non, réseau requis | Les dotations en pause ou archivées restent comme elles étaient
+
+== UC-COM-02 Modifier son commerce 
+  step UC-COM-02-5 [shops ; shop_photos] PUT /shops/{id}/storefront ; updateStorefront
+POST: Les modifications autorisées sont enregistrées et les informations actualisées sont affichées dans la vitrine du commerce
+  step  [Opération] Réponse
+  OP PUT /shops/{id}/storefront | updateStorefront | Bearer ; Commerçant·e de CE commerce | StorefrontUpdate ; description ; openingHours ; photoUrls | 200 Shop ; id ; name ; address ; latitude ; longitude ; districtId ; status ; suspensionReason ; description ; openingHours ; photoUrls ; merchantUserId ; invitationSentAt ; invitationAcceptedAt ; isTrustModeEnabled | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 autre commerçant·e — un·e admin passe par updateShop ; 409 commerce suspendu ; 400 plus de cinq photos | Description, horaires et photos mis à jour | Non, réseau requis | NI NOM NI ADRESSE : un·e commerçant·e qui pourrait déplacer son commerce changerait son quartier sur la carte ; Un PUT : retirer une photo se fait en l'omettant ; Format et poids (JPG ou PNG, 5 Mo) contrôlés à la demande d'URL signée, le fichier ne passe pas par l'API
+
+== UC-COM-03 Afficher les informations d'un·e commerçant·e
+POST: L'utilisateur·rice a pu consulter les informations disponibles sur le·la commerçant·e sans modifier sa fiche
+  step  [Opération] Réponse
+
+### Fonctionnalité : Gérer les produits 
+
+== UC-COM-04 Créer une offre
+  step UC-COM-04-7 [perks ; levels] POST /shops/{id}/perks ; createPerk
+POST: L'offre est enregistrée au statut Active et proposée aux bénévoles
+  step  [Opération] Réponse
+  OP POST /shops/{id}/perks | createPerk | Bearer ; Commerçant·e du commerce, ou admin | PerkWrite ; type ; title ; description ; photoUrl ; pointsCost ; discountType ; discountValue ; minLevelNumber ; minCleanupCount ; cleanupPeriodDays ; perUserLimit ; stockQuantity ; allergens ; realUnitCost | 201 Perk ; id ; shopId ; type ; title ; description ; photoUrl ; pointsCost ; status ; discountType ; discountValue ; minLevelNumber ; minCleanupCount ; cleanupPeriodDays ; perUserLimit ; stockQuantity ; allergens ; realUnitCost ; isEligible | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 commerce suspendu ; 400 produit offert sans ses allergènes ni son stock ; 400 remise sans type, valeur ou niveau minimum | Dotation créée et PUBLIÉE DIRECTEMENT, sans validation de l'association | Non, réseau requis | Le coût unitaire réel est exigé : sans lui, la valeur annuelle ne se calcule pas et le reçu fiscal n'a pas de base ; Il n'existe aucune opération d'approbation de dotation
+
+== UC-COM-05 Mettre à jour les offres
+  step UC-COM-05-5 [perks ; levels] PUT /perks/{id} ; updatePerk
+POST: Les modifications autorisées sont enregistrées et les informations de l'offre sont actualisées
+  step  [Opération] Réponse
+  OP PUT /perks/{id} | updatePerk | Bearer ; Commerçant·e du commerce, ou admin | PerkWrite ; type ; title ; description ; photoUrl ; pointsCost ; discountType ; discountValue ; minLevelNumber ; minCleanupCount ; cleanupPeriodDays ; perUserLimit ; stockQuantity ; allergens ; realUnitCost | 200 Perk ; id ; shopId ; type ; title ; description ; photoUrl ; pointsCost ; status ; discountType ; discountValue ; minLevelNumber ; minCleanupCount ; cleanupPeriodDays ; perUserLimit ; stockQuantity ; allergens ; realUnitCost ; isEligible | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 dotation ARCHIVÉE : elle est retirée définitivement ; 400 mêmes règles conditionnelles qu'à la création | Caractéristiques remplacées et publiées directement ; LES ÉCHANGES DÉJÀ RÉALISÉS GARDENT LEURS CONDITIONS : coût en points et coût unitaire sont copiés dans chaque échange à la validation | Non, réseau requis | UN PUT et non un PATCH : les champs dépendent du type, une modification partielle aurait pu laisser une remise sans niveau minimum
+
+== UC-COM-06 Archiver ou mettre en pause une offre
+  step UC-COM-06-4 [perks] PUT /perks/{id}/status ; setPerkStatus
+  step UC-COM-06-6 [perks] PUT /perks/{id}/status ; setPerkStatus
+POST: L'offre est En pause ou Archivée : elle n'est plus proposée aux bénévoles et son historique est conservé
+  step  [Opération] Réponse
+  OP PUT /perks/{id}/status | setPerkStatus | Bearer ; Commerçant·e du commerce, ou admin | status | 200 Perk ; id ; shopId ; type ; title ; description ; photoUrl ; pointsCost ; status ; discountType ; discountValue ; minLevelNumber ; minCleanupCount ; cleanupPeriodDays ; perUserLimit ; stockQuantity ; allergens ; realUnitCost ; isEligible | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 tentative de réactiver une dotation ARCHIVÉE : le retrait est définitif | En pause : masquée temporairement, réactivable ; Archivée : retirée DÉFINITIVEMENT ; Dans les deux cas la dotation n'est plus proposée, et L'HISTORIQUE DES ÉCHANGES EST CONSERVÉ | Non, réseau requis | Idempotente : poser le statut courant renvoie 200 ; L'un des rares points où le contrat refuse une marche arrière
+  OP PUT /perks/{id}/status | setPerkStatus | Bearer ; Commerçant·e du commerce, ou admin | status | 200 Perk ; id ; shopId ; type ; title ; description ; photoUrl ; pointsCost ; status ; discountType ; discountValue ; minLevelNumber ; minCleanupCount ; cleanupPeriodDays ; perUserLimit ; stockQuantity ; allergens ; realUnitCost ; isEligible | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 tentative de réactiver une dotation ARCHIVÉE : le retrait est définitif | En pause : masquée temporairement, réactivable ; Archivée : retirée DÉFINITIVEMENT ; Dans les deux cas la dotation n'est plus proposée, et L'HISTORIQUE DES ÉCHANGES EST CONSERVÉ | Non, réseau requis | Idempotente : poser le statut courant renvoie 200 ; L'un des rares points où le contrat refuse une marche arrière
+
+### Fonctionnalité : Gérer les transactions
+
+== UC-COM-07 Réaliser une transaction - produit offert
+  step UC-COM-07-5 [transactions ; contains ; perks ; point_operations] POST /transactions/{id}/validation ; validateTransaction
+POST: Si la transaction est validée, les points du·de la bénévole sont débités, le stock est mis à jour et la transaction est enregistrée. En cas de refus, aucun débit ni changement de stock n'est effectué
+  step  [Opération] Réponse
+  OP POST /transactions/{id}/validation | validateTransaction | Bearer ; Commerce concerné, avec le jeton du QR code | TransactionValidation ; token | 200 Transaction ; id ; shopId ; volunteerFirstName ; volunteerUserId ; status ; lines ; totalPointsCost ; amountDue ; qrToken ; qrExpiresAt ; validatedAt ; cancelledAt ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 autre commerce ; 403 commerce suspendu ; 409 jeton expiré ou déjà utilisé ; 409 stock épuisé ou conditions qui ne sont plus remplies : rien n'est débité | Points débités, stock décrémenté et compteurs mis à jour EN UNE SEULE OPÉRATION — tout ou rien ; Le·la bénévole reçoit une notification de confirmation ; L'opération entre dans son historique de points | Non, réseau requis | LE JETON AUTORISE, PAS L'IDENTIFIANT : sans lui, un commerce pourrait débiter quelqu'un qui n'est jamais venu ; Jeton à usage unique, valable cinq minutes ; Le·la commerçant·e ne voit que le PRÉNOM ; Le reste à payer d'une remise est encaissé en caisse, hors application
+
+== UC-COM-08 Réaliser une transaction avec une remise
+  step UC-COM-08-5 [transactions ; contains ; perks ; point_operations] POST /transactions/{id}/validation ; validateTransaction
+POST: Si la transaction est validée, les points sont débités et l'échange est enregistré. Le paiement complémentaire a été effectué directement en caisse
+  step  [Opération] Réponse
+  OP POST /transactions/{id}/validation | validateTransaction | Bearer ; Commerce concerné, avec le jeton du QR code | TransactionValidation ; token | 200 Transaction ; id ; shopId ; volunteerFirstName ; volunteerUserId ; status ; lines ; totalPointsCost ; amountDue ; qrToken ; qrExpiresAt ; validatedAt ; cancelledAt ; cancellationReason ; createdAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 autre commerce ; 403 commerce suspendu ; 409 jeton expiré ou déjà utilisé ; 409 stock épuisé ou conditions qui ne sont plus remplies : rien n'est débité | Points débités, stock décrémenté et compteurs mis à jour EN UNE SEULE OPÉRATION — tout ou rien ; Le·la bénévole reçoit une notification de confirmation ; L'opération entre dans son historique de points | Non, réseau requis | LE JETON AUTORISE, PAS L'IDENTIFIANT : sans lui, un commerce pourrait débiter quelqu'un qui n'est jamais venu ; Jeton à usage unique, valable cinq minutes ; Le·la commerçant·e ne voit que le PRÉNOM ; Le reste à payer d'une remise est encaissé en caisse, hors application
+
+== UC-COM-09 Accéder aux transactions passées
+POST: Le·la commerçant·e a consulté l'historique des échanges correspondant aux critères sélectionnés. Aucune transaction n'est modifiée par cette consultation
+  step  [Opération] Réponse
+
+### Fonctionnalité : Demander une note de défiscalisation
+
+== UC-COM-10 Demande de note de défiscalisation
+  step UC-COM-10-3 [tax_receipts ; transactions ; contains] POST /shops/{id}/tax-receipts ; requestTaxReceipt
+  step UC-COM-10-5 [tax_receipts ; transactions ; contains] POST /tax-receipts/{id}/preparation ; prepareTaxReceipt
+  step UC-COM-10-6 [tax_receipts ; users] POST /tax-receipts/{id}/signature ; signTaxReceipt
+POST: Un récapitulatif annuel est généré et transmis à l'association pour vérification et signature. Le justificatif définitif est disponible après validation par l'association
+  step  [Opération] Réponse
+  OP POST /shops/{id}/tax-receipts | requestTaxReceipt | Bearer ; Commerçant·e de ce commerce | TaxReceiptRequest ; year | 201 TaxReceipt ; id ; type ; shopId ; donorId ; year ; status ; amount ; receiptNumber ; pdfUrl ; refusalReason ; cancellationReason ; replacedByTaxReceiptId ; requestedAt ; signedAt ; sentAt | 400 VALIDATION_ERROR ; 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 aucune dotation sur l'année ; 409 coût unitaire manquant sur une dotation échangée : mieux vaut bloquer que produire un reçu sous-évalué ; 409 reçu déjà demandé pour cette année, avec son avancement | Demande enregistrée ; Le SERVEUR calcule la valeur annuelle : coût unitaire déclaré × dotations accordées, annulations EXCLUES ; Récapitulatif préparé pour vérification par l'association | Non, réseau requis | Le montant n'est pas envoyé par le commerce : le laisser déclarer transformerait un calcul vérifiable en déclaration sur l'honneur ; Le numéro d'ordre est attribué à la signature, pas ici
+  OP POST /tax-receipts/{id}/preparation | prepareTaxReceipt | Bearer ; Back-office | — | 200 TaxReceipt ; id ; type ; shopId ; donorId ; year ; status ; amount ; receiptNumber ; pdfUrl ; refusalReason ; cancellationReason ; replacedByTaxReceiptId ; requestedAt ; signedAt ; sentAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 409 éligibilité au mécénat non activée : « Reçu impossible : éligibilité non validée » — le verrou le plus important du lot ; 409 reçu déjà signé : il n'est plus modifiable | Valeur du don calculée par le SERVEUR, dossier rassemblé, reçu placé « À signer » ; Les lots au coût « À justifier » sont EXCLUS et listés, le reçu est préparé sans eux | Non, réseau requis | Idempotente avant signature, refusée après : rejouable tant que le reçu n'est pas signé ; Une erreur se corrige par annulation et nouveau reçu
+  OP POST /tax-receipts/{id}/signature | signTaxReceipt | Bearer ; Super administrateur·ice seulement — 403 pour un·e admin | — | 200 TaxReceipt ; id ; type ; shopId ; donorId ; year ; status ; amount ; receiptNumber ; pdfUrl ; refusalReason ; cancellationReason ; replacedByTaxReceiptId ; requestedAt ; signedAt ; sentAt | 401 UNAUTHORIZED ; 403 FORBIDDEN ; 404 NOT_FOUND ; 409 CONFLICT | 403 compte administrateur·ice ; 409 reçu déjà émis : il n'est plus modifiable | LE NUMÉRO D'ORDRE EST ATTRIBUÉ ICI, unique et continu par année (2026-0001, 2026-0002) : un reçu refusé n'en consomme aucun, et le numéro n'est jamais réattribué ; Reçu inscrit au registre et envoyé ; Si l'envoi échoue, il reste signé et numéroté, sentAt absent — état « Signé, à envoyer » : on relance l'envoi, on ne resigne pas | Non, réseau requis | Trois personnes dans la chaîne : le commerce ou l'association demande, un·e admin prépare, le ou la super administrateur·ice signe ; Une erreur se corrige par annulation et nouveau reçu

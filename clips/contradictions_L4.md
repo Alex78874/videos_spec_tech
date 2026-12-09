@@ -1,0 +1,9 @@
+- **UC-MSG-06** : la règle métier (RG-MSG-14) et l'étape 2 limitent le message à 500 caractères, l'exception dit 2 000. Le clip montre 500 (RG).
+- **UC-MSG-12** : la limite du texte modifié est de 2 000 caractères, alors qu'un message de brigade est limité à 500 à l'envoi (UC-MSG-06) ; modifier permettrait de dépasser la limite. Le clip ne montre pas cette limite.
+- **UC-MSG-12** : la règle RG-MSG-16 autorise la suppression « à tout moment », l'exception n'autorise aucune action si la conversation est en lecture seule. Le clip suit la RG.
+- **UC-MSG-10** : sans accord, la règle bloque seulement l'écriture, l'exception rend toute la Messagerie inaccessible. L'API ne refuse que l'envoi de messages. Le clip montre la messagerie fermée (étapes, exception et postcondition).
+- **UC-MSG-07** : seul·e l'auteur·rice clôt le sondage selon la règle RG-MSG-25, l'API l'autorise aussi aux admins. Le clip ne montre que la clôture à la date de fin.
+- **UC-MSG-07** : le nombre de réponses possibles est paramétrable, mais la table `polls` n'a pas de colonne pour le stocker. Le clip montre un choix unique.
+- **UC-MSG-04** : « Conserver » un message signalé, la suspension à durée libre et l'exclusion de la messagerie n'ont pas d'opération dans le tableau API (`removal` ne fait que supprimer, avec 24 h de suspension au plus). Le clip montre la suppression et la suspension de 24 h.
+- **UC-MSG-04** : un message signalé et jugé acceptable est « rétabli » ; or avant trois signalements il n'est masqué que pour la personne qui l'a signalé (UC-MSG-05). La spec ne dit pas s'il réapparaît chez elle. Non montré.
+- **UC-MSG-03 / UC-MSG-05** : le chat est supprimé 48 h après le ramassage, mais le message signalé et son contexte doivent rester dans la file de modération ; `users_messages` ne garde que la copie du message, pas les 5 messages avant et après. Non montré.

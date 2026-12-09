@@ -1,0 +1,23 @@
+
+### Fonctionnalité : Consulter la FAQ dans l'application (lecture)
+
+== UC-FAQ-01 Consulter la FAQ
+POST: • La FAQ publiée est affichée. ; • Aucune donnée n'est modifiée.
+  step  [Opération] Réponse
+
+== UC-FAQ-02 Rechercher une FAQ par mot-clé
+POST: • Les résultats correspondent au mot-clé. ; • Aucune donnée n'est modifiée.
+  step  [Opération] Réponse
+
+### Fonctionnalité : Poser une question à l'association
+
+== UC-FAQ-03 Poser une question à l'association
+POST: • Un ticket « Non traité » existe avec son #numéro, rattaché à son auteur·rice. ; • L'auteur·rice a reçu le mail d'accusé de réception. ; • La création est tracée.
+
+### Fonctionnalité : Répercuter dans l'application les publications et dépublications du Back-Office
+
+== UC-FAQ-04 Afficher dans l'application une FAQ publiée
+POST: • La FAQ est visible dans l'application et trouvée par la recherche.
+
+== UC-FAQ-05 Retirer de l'application une FAQ dépubliée
+POST: • La FAQ n'est plus visible dans l'application. ; • Elle est au statut « Dépublié » au Back-Office.

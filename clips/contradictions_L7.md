@@ -1,0 +1,9 @@
+- **UC-CAR-00** : la carte s'ouvre « toujours » à l'échelle 1:1000, soit quelques rues, alors qu'elle doit montrer tous les quartiers. Le clip montre plusieurs quartiers, sans échelle chiffrée.
+- **UC-CAR-00, UC-CAR-10** : renvois à UC-CAR-12-2 et UC-CAR-13-2, qui n'existent pas (UC-CAR-12 et UC-CAR-13).
+- **UC-CAR-10** : les étapes comptent les personnes dont c'est le quartier de référence (`users`) ; l'annexe lit `users_brigades_join` (membres d'une brigade). Le clip montre `users`.
+- **UC-CAR-11** : le quartier repasse au vert quand la fin du ramassage est validée (étapes), ou quand le bilan est validé (annexe, UC-RAM-14). Le clip suit les étapes : fin du ramassage.
+- **UC-CAR-11** : le délai moyen D n'a pas de valeur tant qu'il n'y a pas deux ramassages. Le clip prend D = 20 jours.
+- **UC-CAR-13** : le solde baisse à la sélection des produits, puis de nouveau « au scan ». L'API ne débite qu'au scan. Le clip montre le solde affiché qui baisse à la sélection, et le débit en base au scan.
+- **UC-CAR-13** : les étapes du scan et du mode confiance n'ont ni table ni opération dans l'annexe. Le clip montre le scan, pas le mode confiance.
+- **UC-CAR-20** : « échelle maximale 1:2000, minimale 1:≈5 » : 1:5 est pourtant le plus grossi. Le clip montre une butée, sans chiffre.
+- **UC-CAR-20** : une ligne « Cas d'utilisation : Se déplacer sur la carte » s'est glissée dans la fiche du zoom.

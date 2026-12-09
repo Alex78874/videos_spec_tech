@@ -1,0 +1,21 @@
+Mode demploi
+A1=Spécification technique — document hydraté
+A3=D'où vient chaque colonne
+A4=A à H | B4=Le référentiel des fonctionnalités, recopié tel quel. Jamais saisi deux fois : les onglets sont exportés du Google Sheets dans docs/specs/referentiel/.
+A5=I — Table cible | B5=Saisie à la main, une fois par étape : les tables que l'étape touche.
+A6=J — Donnée | B6=Le contrat. Les champs échangés par l'opération, requête puis réponse.
+A7=K — Type | B7=Le modèle de données. Le type SQL de chaque champ, aligné ligne à ligne sur la colonne Donnée. Une ligne qui commence par « — » dit que le champ ne se stocke pas, et pourquoi.
+A8=L — Validation | B8=Le contrat. Obligatoire, longueurs, bornes, énumérations, jeton requis. Les conditions métier — qui a le droit, quand, dans quel état — sont dans le tableau « Opérations API », colonnes Accès et Exceptions.
+A9=M — Opération | B9=Le contrat. Verbe, chemin et operationId. Une étape sans opération porte à la place la raison : côté client, côté serveur, ou un écart à trancher.
+A11=Opérations API | B11=Sous chaque cas d'utilisation, en colonnes I à R : une ligne par opération appelée.
+A12=  Accès | B12=Le contrat dit si un jeton est exigé ; la seconde ligne dit qui a le droit — saisie dans operations.csv, parce que le contrat ne sait pas l'exprimer.
+A13=  Erreurs | B13=Le contrat. Les codes HTTP déclarés par l'opération.
+A14=  Exceptions | B14=Le traitement technique des exceptions : à quelle condition chaque refus tombe. Saisi dans operations.csv.
+A15=  Conséquences | B15=Le traitement technique des post-conditions : ce que l'opération écrit, notifie, envoie ou met en file. Saisi dans operations.csv.
+A16=  Hors ligne | B16=Le contrat. Déduit de la clé d'idempotence et du verbe.
+A17=  Informations techniques | B17=Le reste de ce qu'il faut savoir pour l'implémenter : idempotence, journalisation, mise en cache, non-rétroactivité.
+A19=Comment le mettre à jour
+A20=1 | B20=Réexporter l'onglet modifié du référentiel dans docs/specs/referentiel/, ou corriger etapes.csv / operations.csv, les deux seules saisies à la main.
+A21=2 | B21=python3 docs/specs/technique/generate.py <lot>
+A22=3 | B22=python3 docs/specs/technique/export_xlsx.py, puis réimporter ce classeur.
+B23=Le git diff des CSV montre exactement ce qui a changé. Une colonne remplie à la main, elle, vieillit sans le dire.

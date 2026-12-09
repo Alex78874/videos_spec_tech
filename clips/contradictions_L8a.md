@@ -1,0 +1,15 @@
+- **UC-BKO-02** : toute consultation de fiche doit être tracée, mais `GET /users/{id}` est annoncé « lecture seule » sans trace. Le clip montre la trace dans `audit_logs`.
+- **UC-BKO-03** : le motif de désactivation reste invisible pour la personne ; pourtant, si c'est un·e commerçant·e, son commerce est suspendu et UC-COM-12 lui envoie un motif obligatoire. Le clip montre le cas d'une bénévole.
+- **UC-BKO-03, UC-BKO-04** : les étapes ne citent pas toutes les tables touchées : `users_cleanups_register` manque pour UC-BKO-03, `audit_logs` pour UC-BKO-04, dont la suppression n'est donc pas journalisée. Les clips montrent les inscriptions annulées, et aucune trace pour UC-BKO-04.
+- **UC-BKO-04** : l'annexe API pose `deleted_at` sur le compte, mais `users` n'a que `anonymized_at`. Le clip montre des données effacées.
+- **UC-BKO-07** : les règles interdisent d'attribuer ici le rôle Commerçant·e (invitation), mais l'étape 2 propose le champ « fiche du commerce » pour ce rôle. Le clip montre seulement le rôle de référente.
+- **UC-BKO-07** : « un seul rôle actif par compte », et l'annexe API de `PATCH /users/{id}` ne mentionne ni brigade, ni journal, ni notification. Le clip suit les étapes.
+- **UC-BKO-08** : les quartiers limitrophes serviraient aux notifications d'UC-BKO-23, qui dit qu'aucune notification n'est envoyée. Le clip ne montre pas leur usage.
+- **UC-BKO-08** : l'étape 1 affiche une carte de polygones, alors que le périmètre n'est pas dessiné en V1. Le clip montre des quartiers reliés, sans polygones.
+- **UC-BKO-08, UC-BKO-18** : l'archivage d'un quartier et la désactivation d'une catégorie n'ont pas d'opération dans le cas. Les clips les montrent.
+- **UC-BKO-11** : le retrait d'un·e référent·e n'a pas d'opération dans le cas. Le clip le montre.
+- **UC-BKO-13** : l'étape 4 envoie l'invitation par `POST /shops/{id}/invitation` (renvoi), alors que `POST /shops` l'envoie déjà à la création. Le clip montre un envoi à la création, puis un renvoi possible.
+- **UC-BKO-17** : l'annexe API cite `blocksRegistration`, absent de la spec et de `equipment`. Le clip l'ignore.
+- **UC-BKO-21** : l'admin ouvre la liste par `GET /cleanups/{id}/registrations`, dont l'accès est donné à l'organisateur·rice et aux référent·es seulement. Le clip suit les étapes.
+- **UC-BKO-21** : l'annexe API refuse une présence hors brigade (409), alors que tout·e bénévole peut s'inscrire (RG-RAM-34). Le clip ne montre pas ce refus.
+- **UC-BKO-23** : la liste du matériel à préparer n'a ni règle de calcul ni source : un grand événement n'a pas d'inscription. Le clip invente des quantités.
