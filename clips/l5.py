@@ -79,8 +79,23 @@ class UC_GAM_01(Jeu):
         x = self.actor("Alex")
         self.cap("Alex récompense aussi un événement", "C")
         self.add_row(t, ["Léa", "Halloween"], x, "Halloween")
-        self.cap("Sans présence validée, pas de badge", "X")
-        self.refuse(x, t, "Tom")
+        self.cap("Pas deux fois pour la même édition", "X")
+        self.refuse(x, t, "Halloween")
+
+        # correction d'une présence annulée : l'XP baisse, jamais sous le seuil du niveau
+        self.wipe(x)
+        v = m.ValueTracker(560)
+        lvl = G(m.Circle(radius=.8, fill_color=GOLD, fill_opacity=1, stroke_width=0), T("5", 62, "#FFFFFF", bold=True)).move_to(P(3.6, -.2))
+        self.play(m.FadeIn(lvl), run_time=.3)
+        self.counter(v, P(.4, -.2), "{} XP", 72)
+        self.cap("Alex annule une présence de Léa", "D")
+        tok = pill("−100 XP", D, 28).move_to(P(-2.4, -1.75))
+        self.play(m.FadeIn(tok, scale=.6), run_time=.25)
+        self.play(tok.animate.move_to(P(.4, -1.75)), run_time=.6)
+        self.play(m.FadeOut(tok), v.animate.set_value(500), run_time=.9)
+        self.cap("Jamais sous le seuil du niveau 5", "U")
+        self.play(m.Indicate(lvl, color=GOLD, scale_factor=1.15), run_time=.6)
+        self.wait(.4)
 
 
 class UC_GAM_02(Jeu):
@@ -170,6 +185,14 @@ class UC_GAM_03(Jeu):
         self.notify(P(0, 1.2), pe)
         self.wipe()
 
+        a = self.actor("Alex")
+        t = self.table("point_operations", [("motif", 2.3), ("points", 1.4), ("solde", 1.3)], [["tirage", "−50", "0"]])
+        self.cap("Alex annule une présence déjà dépensée", "U")
+        self.add_row(t, ["annulation", "−10", "−10"], a, "−10", D)
+        self.cap("Le solde passe sous zéro, puis remonte", "U")
+        self.add_row(t, ["ramassage", "+10", "0"])
+        self.wipe()
+
         a = self.actor("Sam")
         t = self.table("point_operations", [("motif", 2.3), ("points", 1.4), ("solde", 1.3)], [["ramassage", "+10", "50"]])
         self.cap("Une sortie ne rapporte qu'une fois", "X")
@@ -224,6 +247,8 @@ class UC_GAM_05(Jeu):
         x = self.actor("Alex")
         self.cap("Alex programme aussi juin", "C")
         self.add_row(t, ["juin", "palmes", ("programmé", GREY)], x, "juin")
+        self.cap("Avant l'ouverture, Alex peut le modifier", "U")
+        self.change(t, 1, 1, "tuba", U, x, "tuba")
         self.play(m.FadeOut(x.g), run_time=.3)
         # l'éphéméride
         def page(d, mo):
@@ -283,7 +308,7 @@ class UC_GAM_06(Jeu):
 
 
 class UC_GAM_07(Jeu):
-    uc, titre, api = "UC-GAM-07", "Clore le tirage au sort", "POST /draws/{id}/closure"
+    uc, titre, api = "UC-GAM-07", "Clore le tirage, désigner qui gagne", "POST /draws/{id}/closure"
 
     def story(self):
         ck = self.icon(clock(U), "31 mai", "L", 3.2)
@@ -314,27 +339,38 @@ class UC_GAM_07(Jeu):
         self.cap("Chaque ticket a la même chance")
         # le secteur 7 (indice 6) s'arrête en face de la flèche (angle 0)
         self.play(m.Rotate(wheel, angle=-(6.5 * st) - 4 * 2 * np.pi, about_point=o), run_time=3, rate_func=lambda t: 1 - (1 - t) ** 3)
-        self.cap("Léa gagne avec le ticket 7", "U")
-        win = G(person(C, 2.3), T("Léa", 36, bold=True)).arrange(m.DOWN, buff=.2).move_to(P(3.6, 0))
-        self.play(m.Indicate(wheel[12], color=GOLD, scale_factor=1.06), m.FadeIn(win, scale=.6), run_time=.8)
+        self.cap("Léa gagne le kayak avec le ticket 7", "U")
+
+        def win(name, lot, y, c):
+            g = G(person(c, 1.4), G(T(name, 34, bold=True), T(lot, 28, MUTED)).arrange(m.DOWN, buff=.15, aligned_edge=m.LEFT))
+            return g.arrange(m.RIGHT, buff=.35).move_to(P(3.9, y))
+        self.play(m.Indicate(wheel[12], color=GOLD, scale_factor=1.06), m.FadeIn(win("Léa", "kayak", 1.2, C), scale=.6), run_time=.8)
+        self.wait(.4)
+        self.cap("Second lot : le ticket de Léa s'écarte")
+        self.play(wheel[12].animate.set_fill(GREY, .35), wheel[13].animate.set_opacity(.35), run_time=.5)
+        self.play(m.Rotate(wheel, angle=-3 * np.pi, about_point=o), run_time=2.2, rate_func=lambda t: 1 - (1 - t) ** 3)
+        self.cap("Tom gagne les palmes avec le ticket 3", "U")
+        self.play(m.Indicate(wheel[4], color=GOLD, scale_factor=1.06), m.FadeIn(win("Tom", "palmes", -1.2, U), scale=.6), run_time=.8)
+        self.wait(.4)
         self.wipe()
 
-        t = self.table("draws", [("mois", 1.3), ("statut", 1.5), ("gagnant·e", 2.2)], [["mai", ("clos", GREY), ""]], side="L")
+        t = self.table("prizes", [("lot", 2.1), ("ticket", 1.9)], [["kayak", ""], ["palmes", ""]], side="L")
         self.cap("Le résultat ne change plus jamais", "U")
-        self.change(t, 0, 2, "Léa")
+        self.change(t, 0, 1, "n° 7")
+        self.change(t, 1, 1, "n° 3")
         lk = lock(INK, 1.3).move_to(P(t.x + t.w / 2, -1.6))
         self.play(m.FadeIn(lk, scale=.6), run_time=.4)
-        self.cap("Léa et Alex l'apprennent")
-        ps = [G(person(c, 1.9), T(s, 30, bold=True)).arrange(m.DOWN, buff=.15).move_to(P(x, 0)) for c, s, x in ((C, "Léa", 2.4), (R, "Alex", 4.8))]
+        self.cap("Léa, Tom et Alex l'apprennent")
+        ps = [G(person(c, 1.9), T(s, 30, bold=True)).arrange(m.DOWN, buff=.15).move_to(P(x, 0)) for c, s, x in ((C, "Léa", 1.3), (U, "Tom", 3.3), (R, "Alex", 5.3))]
         self.play(*[m.FadeIn(q) for q in ps], run_time=.3)
         bs = [bell(U, 1.5).move_to(t.slot(0)) for _ in ps]
         self.play(*[m.FadeIn(b) for b in bs], run_time=.2)
         self.play(*[b.animate(path_arc=-.4).move_to(q.get_top() + P(0, .5)) for b, q in zip(bs, ps)], run_time=.8)
         self.wait(.4)
         self.play(*[m.FadeOut(q) for q in (*ps, *bs)], run_time=.3)
-        self.cap("Les participant·es voient son prénom", "R")
+        self.cap("Les participant·es voient leurs prénoms", "R")
         crowd = G(*[person(GREY, 1.4) for _ in range(6)]).arrange_in_grid(rows=2, cols=3, buff=.5).move_to(P(3.5, -.6))
-        bub = G(box(2.3, .9, C, C, 0, .25), T("Léa", 38, "#FFFFFF", bold=True)).move_to(P(3.5, 1.5))
+        bub = G(box(3.2, .9, C, C, 0, .25), T("Léa et Tom", 36, "#FFFFFF", bold=True)).move_to(P(3.5, 1.5))
         self.play(m.FadeIn(crowd), m.FadeIn(bub, shift=m.DOWN * .2), run_time=.5)
         self.wipe()
 

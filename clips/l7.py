@@ -265,10 +265,10 @@ class UC_CAR_11(Plan):
         self.cap("Endoume attend depuis 32 jours")
         self.play(*[m.FadeOut(q) for q in (seg, avg)], run_time=.01)
         self.remove(mark, num)
-        s = self.actor("Sam", "R")
-        self.cap("Sam termine un ramassage", "U")
+        s = self.icon(clock(INK), "12 h, fin de la sortie", "R", 2.4)
+        self.cap("Un ramassage d'Endoume se termine", "U")
         self.wait(.4)
-        self.play(m.FadeOut(s.g), run_time=.3)
+        self.play(m.FadeOut(s), run_time=.3)
         t = self.table("cleanups", [("quartier", 2.3), ("statut", 2.3)], [["Endoume", ("en cours", U)]])
         self.change(t, 0, 1, ("terminé", C), C)
         pk = pill("terminé", C, 28).move_to(t.slot(0))
@@ -279,7 +279,7 @@ class UC_CAR_11(Plan):
         v.set_value(0)
         self.play(m.FadeIn(seg), m.FadeIn(avg), run_time=.3)
         self.add(mark, num)
-        self.cap("Endoume redevient vert foncé", "U")
+        self.cap("Endoume redevient vert, sans attendre le bilan", "U")
         self.wait(.2)
         self.cap("Les jours passent, la couleur change", "U")
         for p, col in ((75, LG), (100, YE), (125, OR), (155, RD)):
@@ -296,17 +296,40 @@ class UC_CAR_12(Plan):
     def story(self):
         a = self.actor("Léa")
         d, c, ps = self.phone_map(pins=[(EVENTS[0], EV), ((-.6, 1.4), EV)])
-        self.cap("Léa touche un événement", "R")
+        self.cap("Léa touche un ramassage de brigade", "R")
         self.touch(ps[0].get_center())
         self.play(m.Indicate(ps[0], color=EV, scale_factor=1.3), run_time=.4)
-        sh = self.sheet(d, 2.5)
-        x = [self.put_text(sh, 0, "dim. 10 h", bold=True), self.put_text(sh, 1, "14 inscrit·es")]
-        x.append(self.sheet_button(sh, "Rejoindre"))
-        self.cap("Elle déplie la fiche", "R")
-        full = self.sheet(d, 4.15, [*x, sh])
-        for i, (s, b) in enumerate((("dim. 10 h", True), ("14 inscrit·es", False), ("avec Sam", False), ("au Vallon", False))):
-            self.put_text(full, i, s, bold=b)
-        self.sheet_button(full, "Rejoindre")
+        sh = self.sheet(d, 4.15)
+        x = [sh]
+        for i, (s, b) in enumerate((("dim. 10 h", True), ("au Vallon", False), ("14 inscrit·es", False), ("avec Sam", False))):
+            x.append(self.put_text(sh, i, s, bold=b))
+        bt = self.sheet_button(sh, "Rejoindre")
+        x.append(bt)
+        self.cap("Rejoindre l'inscrit au ramassage", "C")
+        self.touch(bt.get_center())
+        self.play(m.Indicate(bt, color=C, scale_factor=1.1), run_time=.4)
+        self.play(*[m.FadeOut(o) for o in x], run_time=.4)
+
+        self.cap("Le grand événement est en venue libre", "R")
+        self.touch(ps[1].get_center())
+        self.play(m.Indicate(ps[1], color=EV, scale_factor=1.3), run_time=.4)
+        sh = self.sheet(d, 4.15)
+        x = [sh]
+        for i, (s, col, b) in enumerate((("sam. 9 h", INK, True), ("à la plage", INK, False),
+                                          ("Venue libre", C, True), ("par l'asso", MUTED, False))):
+            x.append(self.put_text(sh, i, s, col, bold=b))
+        bt = self.sheet_button(sh, "Rejoindre")
+        x.append(bt)
+        self.cap("Ni inscription, ni référent·e", "R")
+        self.cap("Rejoindre ouvre seulement la fiche", "R")
+        self.touch(bt.get_center())
+        full = self.sheet(d, 4.15, x)
+        self.put_text(full, 0, "sam. 9 h", bold=True)
+        self.put_text(full, 1, "Sur place :", MUTED)
+        code = qr(1.3).move_to(full[0].get_center() + P(0, -.75))
+        self.play(m.FadeIn(code, scale=.6), run_time=.35)
+        self.cap("Elle validera sa présence par QR code", "R")
+        self.wait(.4)
         self.wipe()
 
         c = self.carte(x=-3.5, w=5.0, h=4.2, c=(-.2, .2))
@@ -321,25 +344,29 @@ class UC_CAR_12(Plan):
 
 
 class UC_CAR_13(Plan):
-    uc, titre, api = "UC-CAR-13", "Commander chez un commerçant", "POST /shops/{id}/redemption"
+    uc, titre, api = "UC-CAR-13", "Utiliser ses points chez un commerçant", "POST /shops/{id}/redemption"
 
     def story(self):
         a = self.actor("Léa")
         d, c, ps = self.phone_map(pins=[((-.7, .6), SH), ((-.9, -1.4), SH)])
         self.cap("Léa touche le Café Rose", "R")
         self.touch(ps[0].get_center())
-        sh = self.sheet(d, 2.7)
+        sh = self.sheet(d, 3.2)
         self.put_text(sh, 0, "Café Rose", bold=True)
-        self.put_text(sh, 1, G(T("niveau 3", 28, C, bold=True), check(C, .16, 7)).arrange(m.RIGHT, buff=.2))
+        self.cap("Chaque offre a ses propres conditions", "R")
+        self.put_text(sh, 1, G(T("Café", 28), T("niv. 1", 26, C, bold=True)).arrange(m.RIGHT, buff=.25))
+        self.put_text(sh, 2, G(T("Brunch", 28), T("niv. 5", 26, D, bold=True)).arrange(m.RIGHT, buff=.25))
         self.sheet_button(sh, "Commander", GREY)
+        self.cap("Rien choisi : « Commander » reste bloqué", "R")
+        self.wait(.4)
         self.wipe()
 
         p = self.device("phone", "L")
         self.line(p, "Café Rose", SQL, True)
-        self.line(p, "Solde : 50")
-        self.cap("Elle choisit deux cafés")
+        self.line(p, "Solde : 50 pts")
+        self.cap("Elle choisit deux cafés", "R")
         self.line(p, "2 cafés", bold=True)
-        self.rewrite(p, 1, "Solde : 30")
+        self.rewrite(p, 1, "Solde : 30 pts")
         self.button(p, "Commander")
         self.cap("Elle commande", "C")
         self.tap(p)
@@ -351,7 +378,8 @@ class UC_CAR_13(Plan):
         p = self.device("phone")
         code = qr(2.1).move_to(p.at + P(0, .1))
         self.play(m.FadeIn(code), run_time=.3)
-        self.cap("Rose scanne le QR code", "U")
+        self.cap("QR code signé, valable cinq minutes", "R")
+        self.cap("Rose le scanne une seule fois", "U")
         ln = m.Line(p.at + P(-1.2, 1.4), p.at + P(1.2, 1.4), color=C, stroke_width=8)
         self.play(m.FadeIn(ln), run_time=.15)
         self.play(ln.animate.shift(P(0, -2.6)), run_time=.9)
@@ -363,7 +391,7 @@ class UC_CAR_13(Plan):
 
         t = self.table("transactions", [("bénévole", 2.1), ("statut", 2.6)], [["Léa", ("en attente", U)]], side="L")
         o = self.table("point_operations", [("motif", 2.4), ("points", 1.4), ("solde", 1.3)])
-        self.cap("Léa paie vingt points", "U")
+        self.cap("Léa dépense vingt points", "U")
         self.change(t, 0, 1, ("validée", C), C)
         self.add_row(o, ["commerce", "−20", "30"])
         self.link(t, 0, o, 0)
@@ -371,11 +399,19 @@ class UC_CAR_13(Plan):
 
         p = self.device("phone", "L")
         self.line(p, "Café Rose", SQL, True)
-        self.line(p, G(T("niveau 5", 28, D, bold=True), cross(D, .14, 7)).arrange(m.RIGHT, buff=.25))
-        self.button(p, "Commander", GREY)
+        self.line(p, "Solde : 30 pts")
+        self.line(p, "4 cafés", bold=True)
+        self.cap("Le panier peut dépasser le solde", "R")
+        self.rewrite(p, 1, "Solde : −10 pts", X, True)
+        self.wait(.5)
+        self.rewrite(p, 2, "1 croissant", bold=True)
+        self.rewrite(p, 1, "Solde : 25 pts")
+        self.button(p, "Commander")
         t = self.table("transactions", [("bénévole", 2.1), ("statut", 2.6)], [["Léa", ("validée", C)]])
-        self.cap("Il faut le bon niveau pour commander", "X")
-        self.refuse(P(-.9, t.ry(0)), t, "café")
+        self.tap(p)
+        self.cap("Plus de croissants : échange refusé", "X")
+        self.refuse(P(-.9, t.ry(0)), t, "croissant")
+        self.line(p, "Stock épuisé", X, True, 26)
 
 
 class UC_CAR_20(Plan):
